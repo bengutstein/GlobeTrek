@@ -82,6 +82,13 @@ describe("transport validation", () => {
     expect(canCompleteJourney("honolulu", "new-york", 4, ["los-angeles", "san-francisco", "tokyo"])).toBe(false);
     expect(canCompleteJourney("paris", "rome", 0)).toBe(false);
   });
+
+  it("provides direct transport between Rome and Naples", () => {
+    const connection = getConnections("rome", "naples-it").find((connection) => connection.mode === "train" || connection.mode === "fly");
+    expect(connection).toBeDefined();
+    expect(validateMove("rome", "naples-it", "train", ["rome"], 0).valid).toBe(true);
+    expect(validateMove("rome", "naples-it", "fly", ["rome"], 0).valid).toBe(true);
+  });
 });
 
 describe("journey scoring", () => {

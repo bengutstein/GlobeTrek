@@ -168,6 +168,9 @@ landDrive("auckland", "wellington", 640, 94, 510, "State Highway 1, North Island
 landWalk("auckland", "wellington", 640, 8200, "Continuous North Island public-road pedestrian corridor");
 landDrive("picton", "christchurch", 340, 55, 270, "State Highway 1, South Island route");
 landWalk("picton", "christchurch", 340, 4400, "Continuous South Island public-road pedestrian corridor");
+landDrive("rome", "naples-it", 225, 40, 120, "A1 motorway corridor");
+landWalk("rome", "naples-it", 225, 270, "Continuous public-road pedestrian corridor on the A1 parallel route");
+rail("rome", "naples-it", 225, 29, 70, "Direct high-speed Frecciarossa service");
 
 rail("london", "edinburgh", 670, 95, 270, "Direct LNER passenger rail service");
 rail("london", "brussels", 373, 110, 125, "Direct Eurostar service through the Channel Tunnel");
