@@ -7,7 +7,7 @@ export type City = {
   country: string;
   countryCode: string;
   coordinates: GeoPoint;
-  region: "Europe" | "North America" | "Asia" | "Oceania";
+  region: "Europe" | "North America" | "Central America" | "Caribbean" | "South America" | "Africa" | "Asia" | "Oceania" | "Antarctica";
 };
 
 export type Connection = {

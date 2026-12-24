@@ -1,4 +1,5 @@
 import type { City, Connection, GeoPoint, TransportMode } from "./types";
+import { expandedCities, expandedCommercialFlightIds } from "./expanded-cities";
 
 export const cities: City[] = [
   { id: "london", name: "London", country: "United Kingdom", countryCode: "GB", coordinates: [51.5072, -0.1276], region: "Europe" },
@@ -39,11 +40,13 @@ export const cities: City[] = [
   { id: "wellington", name: "Wellington", country: "New Zealand", countryCode: "NZ", coordinates: [-41.2866, 174.7756], region: "Oceania" },
   { id: "picton", name: "Picton", country: "New Zealand", countryCode: "NZ", coordinates: [-41.2906, 174.0047], region: "Oceania" },
   { id: "christchurch", name: "Christchurch", country: "New Zealand", countryCode: "NZ", coordinates: [-43.5321, 172.6362], region: "Oceania" },
+  ...expandedCities,
 ];
 
 export const citiesWithCommercialFlights = [
   "london", "edinburgh", "dublin", "paris", "brussels", "amsterdam", "berlin", "lyon", "rome", "milan", "madrid", "barcelona", "lisbon", "athens", "santorini", "istanbul",
   "new-york", "boston", "chicago", "miami", "los-angeles", "san-francisco", "honolulu", "tokyo", "osaka", "seoul", "hong-kong", "sydney", "auckland", "wellington", "christchurch",
+  ...expandedCommercialFlightIds,
 ];
 
 const cityById = new Map(cities.map((city) => [city.id, city]));
@@ -282,6 +285,59 @@ flight("auckland", "los-angeles", 10500, 700, 880, "Direct scheduled airport-pai
 flight("auckland", "christchurch", 746, 82, 185, "Direct scheduled airport-pair service; includes airport processing");
 flight("auckland", "wellington", 490, 75, 165, "Direct scheduled airport-pair service; includes airport processing");
 flight("wellington", "christchurch", 305, 70, 150, "Direct scheduled airport-pair service; includes airport processing");
+flight("london", "buenos-aires-ar", 11100, 850, 780, "Direct scheduled airport-pair service; includes airport processing");
+flight("london", "johannesburg-za", 9060, 760, 700, "Direct scheduled airport-pair service; includes airport processing");
+
+// Generated cities receive only direct spokes to nearby regional hubs.
+// They do not receive a flight to every other city, so connecting itineraries
+// must be planned through the hub network.
+function haversineKm(first: City, second: City): number {
+  const toRadians = (degrees: number) => degrees * Math.PI / 180;
+  const lat1 = toRadians(first.coordinates[0]);
+  const lat2 = toRadians(second.coordinates[0]);
+  const latDelta = lat2 - lat1;
+  const lonDelta = toRadians(second.coordinates[1] - first.coordinates[1]);
+  const a = Math.sin(latDelta / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(lonDelta / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+const regionalHubIds = new Set<string>();
+for (const regionName of ["Europe", "North America", "Central America", "Caribbean", "South America", "Africa", "Asia", "Oceania"] as const) {
+  let count = 0;
+  for (const city of expandedCities) {
+    if (city.region !== regionName) continue;
+    regionalHubIds.add(city.id);
+    count += 1;
+    if (count >= 8) break;
+  }
+}
+
+for (const hubId of ["london", "paris", "istanbul", "new-york", "los-angeles", "san-francisco", "sao-paulo", "buenos-aires", "johannesburg", "cairo", "dubai", "delhi", "bangkok", "singapore", "hong-kong", "tokyo", "sydney", "auckland"] as string[]) {
+  if (cityById.has(hubId)) regionalHubIds.add(hubId);
+}
+
+const flightPairs = new Set(connections.filter((connection) => connection.mode === "fly").map((connection) => `${connection.origin}|${connection.destination}`));
+
+for (const cityId of expandedCommercialFlightIds) {
+  const city = cityById.get(cityId);
+  if (!city) continue;
+  const candidates = [...regionalHubIds]
+    .map((hubId) => ({ hub: cityById.get(hubId), distance: 0 }))
+    .filter((candidate): candidate is { hub: City; distance: number } => Boolean(candidate.hub) && candidate.hub.id !== city.id)
+    .map((candidate) => ({ hub: candidate.hub, distance: haversineKm(city, candidate.hub) }))
+    .sort((first, second) => first.distance - second.distance)
+    .slice(0, 2);
+
+  for (const candidate of candidates) {
+    const pairForward = `${city.id}|${candidate.hub.id}`;
+    const pairReverse = `${candidate.hub.id}|${city.id}`;
+    if (flightPairs.has(pairForward) || flightPairs.has(pairReverse)) continue;
+    const cost = Math.round(90 + candidate.distance * 0.055);
+    const duration = Math.round(120 + candidate.distance / 790 * 60);
+    flight(city.id, candidate.hub.id, Math.round(candidate.distance), cost, duration, "Direct scheduled airport-pair service; includes airport processing");
+    flightPairs.add(pairForward);
+  }
+}
 
 export const transportConnections = connections;
 
