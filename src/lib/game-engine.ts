@@ -74,6 +74,14 @@ export function enumerateParetoJourneys(origin: string, destination: string, max
   const pending = [initial];
   let destinationLabels: RouteLabel[] = [];
 
+  // Seed the destination frontier with direct legs so it can safely prune
+  // partial journeys that already cost at least as much and take as long.
+  for (const connection of getConnections(origin, destination)) {
+    const candidate: RouteLabel = { cityId: destination, visited: new Set([origin, destination]), legs: [connection], costUsd: connection.costUsd, durationMinutes: connection.durationMinutes, distanceKm: connection.distanceKm };
+    if (destinationLabels.some((label) => dominatesJourney(label, candidate))) continue;
+    destinationLabels = destinationLabels.filter((label) => !dominatesJourney(candidate, label)).concat(candidate);
+  }
+
   while (pending.length) {
     const current = pending.pop()!;
     if (!labels.get(current.cityId)?.includes(current)) continue;
@@ -83,6 +91,7 @@ export function enumerateParetoJourneys(origin: string, destination: string, max
       destinationLabels.push(current);
       continue;
     }
+    if (destinationLabels.some((label) => dominatesJourney(label, current))) continue;
     if (current.legs.length >= maxLegs) continue;
 
     for (const connection of getOutgoingConnections(current.cityId)) {

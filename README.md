@@ -1,6 +1,6 @@
-# GlobeTrek
+# GlobalTourist
 
-GlobeTrek is a daily geography strategy game built with Next.js, TypeScript, and Leaflet. Route each day's start and destination through a curated 38-city transport network. Every leg has a fixed estimated cost, duration, distance, and route; the challenge is to arrive within six legs while balancing expense against time.
+GlobalTourist is a daily geography strategy game built with Next.js, TypeScript, and Leaflet. Route each day's start and destination through a global atlas of up to 300 locations. Every leg has a fixed estimated cost, duration, distance, and schematic route; the challenge is to arrive within six legs while balancing expense against time.
 
 ## Run locally
 
@@ -33,7 +33,7 @@ The app is statically prerendered by Next.js; game state, the daily date, and pl
 ## Game rules and scoring
 
 - Pick any city marker or search for a city, then choose one of the explicitly listed modes for that city pair.
-- Walking, driving, rail, ferry, and direct airport-pair connections are separate graph edges. Road links include connected land corridors and the vehicle-carrying Channel Tunnel; pedestrian links are only added where a public walking route is available. Ferry journeys start and end at named ports; land access to ports is a separate leg. Airport-served cities connect to regional or international flight hubs; port-only towns do not get invented flights.
+- Walking, driving, rail, ferry, and flight connections are separate graph edges. Walking and driving journeys can combine existing same-mode corridors into one game leg; the displayed route passes through the intermediate cities and sums their estimates. Driving links include the vehicle-carrying Channel Tunnel; walking cannot use it. Ferry and flight edges are not used to infer land journeys.
 - Cities cannot be revisited, a journey is capped at six legs, and the game ends on arrival or when the cap is reached. Undo is available before the game ends.
 - Daily categories rotate through regional, cross-country, international, island, and intercontinental trips. A date-stable hash chooses among curated pairs in each category. The engine checks that each selected pair has a valid journey within the leg limit.
 - Benchmarks use a visited-set-aware Pareto label search over simple (loop-free) paths up to six legs, pruning routes dominated in both cost and time.
@@ -42,7 +42,11 @@ The app is statically prerendered by Next.js; game state, the daily date, and pl
 
 ## Data and estimates
 
-The prototype contains hand-curated road corridors, pedestrian routes, passenger rail and ferry services, and direct airport pairs. The evidence string on each edge records the intended road, pedestrian corridor, port service, rail line, or airport-pair connection. These are static gameplay assumptions, not a guarantee of current service. Distances, costs, and durations are deterministic balancing estimates; flight durations include airport-processing time. They are not live prices, timetables, or turn-by-turn navigation.
+The prototype contains hand-entered corridors; proximity-generated flight services have been removed. Many cities therefore do not yet have any mapped connections. Selected edges link to operator sources checked on 24 December 2026; other legacy corridors still need a service-by-service audit. Sources establish the existence of a service, not the game's prices or all its assumptions. Ferry times are crossing times and exclude check-in and transfers. Distances, costs, and durations are static gameplay estimates, not live prices, timetables, or turn-by-turn navigation. The Dover–Calais DFDS option requires a vehicle; the game does not yet track vehicle ownership between legs.
+
+Every listed city in the contiguous US has a driving and walking option to every other listed mainland city. Newly generated options use straight-line distance multipliers and are not verified road or pedestrian routes; times omit rest stops. Passenger trains are offered only on represented service corridors, not automatically between all cities. Honolulu is excluded from mainland land links.
+
+Inferred land connections require an existing chain of road or pedestrian links. A missing route does not mean a journey is impossible: many cities have no mapped land corridors yet. Inferred routes inherit the uncertainty of their underlying estimates and are not independently verified. Since intermediate cities are passed through rather than selected as stops, a combined land route counts as one game leg.
 
 The map uses OpenStreetMap raster tiles and displays OpenStreetMap contributor attribution. Connection lines are schematic illustrations between curated city coordinates, with an arced midpoint for flights; they are not road geometry. For a public, high-traffic deployment, follow the OpenStreetMap tile usage policy or configure a tile service that permits the expected traffic.
 

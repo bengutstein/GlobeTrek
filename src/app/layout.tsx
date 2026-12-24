@@ -3,7 +3,7 @@ import "leaflet/dist/leaflet.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "GlobeTrek | A daily geography strategy game",
+  title: "GlobalTourist | A daily geography strategy game",
   description: "Plan a six-leg journey across a curated world transport network. Every day brings a new route.",
 };
 

@@ -35,14 +35,28 @@ function slug(value) {
 
 const usedIds = new Set(existingIds);
 const selected = [];
+const existingCenters = [
+  { countryCode: "US", coordinates: [40.7128, -74.006] },
+  { countryCode: "JP", coordinates: [35.6762, 139.6503] },
+  { countryCode: "HK", coordinates: [22.3193, 114.1694] },
+];
 const ranked = [...cities].sort((a, b) => (b.population || 0) - (a.population || 0));
+// Preserve cities referenced by the curated network and spread the remaining
+// slots across countries instead of selecting only the largest metropolitan areas.
+const requiredIds = new Set(["naples-it", "buenos-aires-ar", "montevideo-uy", "johannesburg-za", "toronto-ca", "montre-al-ca", "philadelphia-us", "kyoto-jp", "nagoya-jp"]);
+const countryCounts = new Map();
+const ordered = [...ranked.filter((city) => requiredIds.has(slug(`${city.name}-${city.country?.toLowerCase()}`))), ...ranked];
 
-for (const city of ranked) {
-  if (selected.length >= 497) break;
+for (const city of ordered) {
+  if (selected.length >= 262) break;
   if (!city.name || !city.country || city.country === "AQ") continue;
   const id = slug(`${city.name}-${city.country.toLowerCase()}`);
   if (usedIds.has(id) || usedIds.has(slug(city.name))) continue;
+  if (!requiredIds.has(id) && (countryCounts.get(city.country) ?? 0) >= 4) continue;
+  // Avoid duplicate city centres and boroughs in the same urban area.
+  if (!requiredIds.has(id) && [...selected, ...existingCenters].some((other) => other.countryCode === city.country && Math.abs(other.coordinates[0] - city.loc.coordinates[1]) < 0.08 && Math.abs(other.coordinates[1] - city.loc.coordinates[0]) < 0.08)) continue;
   usedIds.add(id);
+  countryCounts.set(city.country, (countryCounts.get(city.country) ?? 0) + 1);
   selected.push({
     id,
     name: city.name,
@@ -52,12 +66,6 @@ for (const city of ranked) {
     region: region(city.country),
   });
 }
-
-selected.push(
-  { id: "mc-murdo-station", name: "McMurdo Station", country: "Antarctica", countryCode: "AQ", coordinates: [-77.8419, 166.6863], region: "Antarctica" },
-  { id: "amundsen-scott-station", name: "Amundsen-Scott South Pole Station", country: "Antarctica", countryCode: "AQ", coordinates: [-90, 0], region: "Antarctica" },
-  { id: "esperanza-base", name: "Esperanza Base", country: "Antarctica", countryCode: "AQ", coordinates: [-63.398, -56.996], region: "Antarctica" },
-);
 
 const escapeString = (value) => JSON.stringify(value);
 const lines = [

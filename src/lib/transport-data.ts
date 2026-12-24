@@ -1,5 +1,5 @@
 import type { City, Connection, GeoPoint, TransportMode } from "./types";
-import { expandedCities, expandedCommercialFlightIds } from "./expanded-cities";
+import { expandedCities } from "./expanded-cities";
 
 export const cities: City[] = [
   { id: "london", name: "London", country: "United Kingdom", countryCode: "GB", coordinates: [51.5072, -0.1276], region: "Europe" },
@@ -43,12 +43,6 @@ export const cities: City[] = [
   ...expandedCities,
 ];
 
-export const citiesWithCommercialFlights = [
-  "london", "edinburgh", "dublin", "paris", "brussels", "amsterdam", "berlin", "lyon", "rome", "milan", "madrid", "barcelona", "lisbon", "athens", "santorini", "istanbul",
-  "new-york", "boston", "chicago", "miami", "los-angeles", "san-francisco", "honolulu", "tokyo", "osaka", "seoul", "hong-kong", "sydney", "auckland", "wellington", "christchurch",
-  ...expandedCommercialFlightIds,
-];
-
 const cityById = new Map(cities.map((city) => [city.id, city]));
 
 function routeCoordinates(origin: City, destination: City, mode: TransportMode): GeoPoint[][] {
@@ -90,6 +84,66 @@ function routeCoordinates(origin: City, destination: City, mode: TransportMode):
 
 const connections: Connection[] = [];
 
+// Operator sources establish the service; game prices and times remain estimates.
+const verifiedSources: Record<string, string> = {
+  "train|london|paris": "https://www.eurostar.com/uk-en/about-eurostar/our-company",
+  "train|london|brussels": "https://www.eurostar.com/uk-en/about-eurostar/our-company",
+  "train|london|amsterdam": "https://www.eurostar.com/uk-en/about-eurostar/our-company",
+  "train|paris|brussels": "https://www.eurostar.com/uk-en/about-eurostar/our-company",
+  "train|paris|amsterdam": "https://www.eurostar.com/uk-en/about-eurostar/our-company",
+  "train|brussels|amsterdam": "https://www.eurostar.com/uk-en/about-eurostar/our-company",
+  "boat|dover|calais": "https://www.dfds.com/en-gb/passenger-ferries/ferry-crossings/ferries-to-france/dover-calais",
+  "boat|harwich|hook-of-holland": "https://www.stenaline.co.uk/rail-and-sail/to-holland/faqs",
+  "boat|holyhead|dublin": "https://www.irishferries.com/ie-en/routes-and-times/dublin-holyhead/",
+  "boat|naples-it|palermo-it": "https://www.gnv.it/en/ferries-destinations/sicily/naples-palermo",
+  "boat|genoa-it|palermo-it": "https://www.gnv.it/en/ferries-destinations/sicily/genoa-palermo",
+  "boat|genoa-it|tunis-tn": "https://www.gnv.it/en/ferries-destinations/tunisia/genoa-tunis",
+  "boat|genoa-it|barcelona": "https://www.gnv.it/it/porti/liguria/genova",
+  "boat|palermo-it|tunis-tn": "https://www.gnv.it/en/ferries-destinations/tunisia/palermo-tunis",
+  "boat|barcelona|algiers-dz": "https://www.balearia.com/en/routes-timetables/ferry-barcelona-algiers",
+  "boat|valencia-es|algiers-dz": "https://www.balearia.com/en/routes-timetables/ferry-valencia-algiers",
+  "boat|algiers-dz|valencia-es": "https://www.balearia.com/en/routes-timetables/ferry-algiers-valencia",
+  "boat|valencia-es|oran-dz": "https://www.balearia.com/en/routes-timetables/ferry-valencia-oran",
+  "train|new-york|boston": "https://www.amtrak.com/northeast-regional-train",
+  "train|new-york|philadelphia-us": "https://www.amtrak.com/northeast-regional-train",
+  "train|los-angeles|houston-us": "https://www.amtrak.com/sunset-limited-train",
+  "fly|houston-us|los-angeles": "https://www.southwest.com/en/flights/flights-from-houston-hobby-to-los-angeles",
+  "fly|singapore-sg|london": "https://www.singaporeair.com/sg/en/plan-travel/destinations/flights-to-london/",
+  "fly|sydney|melbourne-au": "https://www.qantas.com/en-au/book/flight-deals/from-melbourne-to-sydney",
+  "fly|tokyo|sapporo-jp": "https://www.ana.co.jp/guide/plan/fare/domestic/pdf/sale_26w_01_261208.pdf",
+  "fly|sydney|singapore-sg": "https://flightrewardfinder.qantas.com/?d=SIN&o=SYD&pg=1&st=direct",
+  "fly|dubai-ae|cape-town-za": "https://www.flysaa.com/about-us/leading-carrier/media-center/media-releases/newsroom",
+  "fly|johannesburg-za|cape-town-za": "https://www.flysaa.com/cyber-monday",
+  "fly|dubai-ae|mumbai-in": "https://www.emirates.com/english/destinations/dxb/bom/flights-from-dubai-to-mumbai/",
+  "fly|dubai-ae|cairo-eg": "https://www.emirates.com/english/destinations/dxb/cai/flights-from-dubai-to-cairo/",
+  "fly|dubai-ae|bangkok-th": "https://www.emirates.com/english/destinations/dxb/bkk/flights-from-dubai-to-bangkok/",
+  "fly|sydney|brisbane-au": "https://www.qantas.com/en-au/book/flight-deals/from-sydney-to-brisbane",
+  "fly|madrid|casablanca-ma": "https://www.iberia.com/es/cheap-flights/Madrid-Casablanca/",
+  "fly|new-york|casablanca-ma": "https://www.royalairmaroc.com/en_us/flights-from-new-york-to-casablanca",
+  "fly|new-york|dakar-sn": "https://news.delta.com/three-countries-20-years-connection-delta-strengthens-its-commitment-africa",
+  "fly|new-york|accra-gh": "https://news.delta.com/three-countries-20-years-connection-delta-strengthens-its-commitment-africa",
+  "fly|new-york|santo-domingo-do": "https://www.jetblue.com/en/flights-from-new-york-to-santo-domingo",
+  "fly|dubai-ae|nairobi-ke": "https://www.emirates.com/english/destinations/dxb/nbo/flights-from-dubai-to-nairobi/",
+  "fly|sydney|santiago-cl": "https://www.qantas.com/en-au/book/flight-deals/from-sydney-to-santiago",
+  "fly|chicago|tokyo": "https://united.mediaroom.com/2026-05-14-United-Adds-Nonstop-Service-to-Sapporo%2C-New-Flight-Between-Chicago-and-Tokyo-Narita",
+  "fly|new-york|johannesburg-za": "https://www.airportoverview.com/flights/track/UA/188",
+  "fly|madrid|guatemala-city-gt": "https://www.airportoverview.com/routes/MAD/GUA",
+  "train|new-york|chicago": "https://www.amtrak.com/lake-shore-limited-train",
+  "train|new-york|miami": "https://www.amtrak.com/silver-meteor-train",
+  "train|beijing-cn|shanghai-cn": "https://www.seat61.com/beijing-to-shanghai-by-train.htm",
+  "train|paris|lyon": "https://www.sncf-connect.com/train/trajet/paris/lyon",
+  "train|madrid|barcelona": "https://www.renfe.com/es/en/promociones/rebajas-en-tren",
+  "train|toronto-ca|montre-al-ca": "https://www.viarail.ca/en/plan/train-schedules/toronto-kingston-montreal",
+  "train|tokyo|osaka": "https://global.jr-central.co.jp/en/onlinebooking/contents/kyoto/",
+  "train|tokyo|kyoto-jp": "https://global.jr-central.co.jp/en/onlinebooking/contents/kyoto/",
+  "train|kyoto-jp|osaka": "https://global.jr-central.co.jp/en/onlinebooking/contents/kyoto/",
+  "train|tokyo|nagoya-jp": "https://global.jr-central.co.jp/en/onlinebooking/contents/kyoto/",
+  "train|auckland|wellington": "https://www.greatjourneysnz.com/scenic-trains/northern-explorer-train/",
+  "train|picton|christchurch": "https://www.greatjourneysnz.com/travel-experience/booking-help/",
+  "boat|wellington|picton": "https://www.interislander.co.nz/about/interislander-ferry-faqs",
+  "boat|buenos-aires-ar|montevideo-uy": "https://www.buquebus.com/info/arribos-y-partidas",
+};
+
 function corridor(originId: string, destinationId: string, mode: TransportMode, distanceKm: number, costUsd: number, durationMinutes: number, evidence: string, bidirectional = true) {
   const origin = cityById.get(originId);
   const destination = cityById.get(destinationId);
@@ -104,6 +158,8 @@ function corridor(originId: string, destinationId: string, mode: TransportMode, 
     durationMinutes,
     route: routeCoordinates(from, to, mode),
     evidence,
+    sourceUrl: verifiedSources[`${mode}|${originId}|${destinationId}`],
+    checkedOn: verifiedSources[`${mode}|${originId}|${destinationId}`] ? "2026-12-24" : undefined,
   });
   add(origin, destination);
   if (bidirectional) add(destination, origin);
@@ -124,24 +180,24 @@ landWalk("brussels", "berlin", 820, 10500, "Public-road pedestrian corridor via 
 landDrive("berlin", "amsterdam", 655, 102, 420, "A2 / E30 road corridor via Hanover");
 landWalk("berlin", "amsterdam", 700, 9000, "Public-road pedestrian corridor via Osnabrück and Deventer");
 landDrive("paris", "lyon", 465, 68, 285, "A6 motorway corridor");
-landWalk("paris", "lyon", 465, 0, "Continuous public-road pedestrian corridor on the central route");
+landWalk("paris", "lyon", 465, 5580, "Estimated pedestrian corridor on the central route");
 landDrive("lyon", "milan", 450, 78, 330, "A43 / Fréjus road tunnel / A32 corridor");
 landDrive("milan", "rome", 570, 84, 360, "A1 motorway corridor");
-landWalk("milan", "rome", 570, 0, "Continuous public-road pedestrian corridor on the A1 parallel route");
+landWalk("milan", "rome", 570, 6840, "Estimated pedestrian corridor on the A1 parallel route");
 landDrive("madrid", "barcelona", 620, 91, 390, "A-2 motorway corridor");
-landWalk("madrid", "barcelona", 620, 0, "Continuous public-road pedestrian corridor via Zaragoza");
+landWalk("madrid", "barcelona", 620, 7440, "Estimated pedestrian corridor via Zaragoza");
 landDrive("madrid", "lisbon", 625, 88, 390, "A-5 / A6 motorway corridor");
-landWalk("madrid", "lisbon", 625, 0, "Continuous public-road pedestrian corridor via Badajoz");
+landWalk("madrid", "lisbon", 625, 7500, "Estimated pedestrian corridor via Badajoz");
 landDrive("barcelona", "lyon", 530, 82, 330, "AP-7 / A7 motorway corridor");
 landDrive("london", "edinburgh", 670, 110, 420, "A1 / M1 motorway corridor");
-landWalk("london", "edinburgh", 670, 0, "Continuous public-road pedestrian corridor on the east coast route");
+landWalk("london", "edinburgh", 670, 8040, "Estimated pedestrian corridor on the east coast route");
 landDrive("london", "paris", 455, 185, 390, "M20 / LeShuttle vehicle-carrying Channel Tunnel / A16 corridor");
 rail("london", "paris", 495, 130, 175, "Direct Eurostar service through the Channel Tunnel; includes station processing");
 landDrive("london", "calais", 290, 160, 250, "M20 / LeShuttle vehicle-carrying Channel Tunnel / A16 corridor");
 landDrive("london", "brussels", 375, 195, 300, "M20 / LeShuttle vehicle-carrying Channel Tunnel / E40 corridor");
 landDrive("london", "amsterdam", 540, 210, 420, "M20 / LeShuttle vehicle-carrying Channel Tunnel / A4 corridor");
 landDrive("london", "dover", 123, 22, 105, "A2 / M2 road corridor");
-landWalk("london", "dover", 155, 0, "North Downs Way and connecting public footpaths");
+landWalk("london", "dover", 155, 1860, "North Downs Way and connecting public footpaths");
 landDrive("london", "holyhead", 425, 67, 310, "M40 / M6 / A55 road corridor");
 landDrive("london", "harwich", 136, 24, 115, "A12 road corridor");
 landDrive("hook-of-holland", "amsterdam", 84, 13, 65, "A4 road corridor");
@@ -152,12 +208,12 @@ landWalk("athens", "istanbul", 1120, 15000, "Public-road pedestrian corridor via
 landDrive("istanbul", "berlin", 1715, 260, 1080, "E80 / E75 / A1 road corridor via the Bosphorus bridges and Balkans");
 landWalk("istanbul", "berlin", 1840, 24000, "Public-road pedestrian corridor via Sofia, Belgrade, and Budapest");
 landDrive("calais", "paris", 300, 44, 200, "A26 / A1 motorway corridor");
-landWalk("calais", "paris", 300, 0, "Continuous public-road pedestrian corridor via Arras");
+landWalk("calais", "paris", 300, 3600, "Estimated pedestrian corridor via Arras");
 landDrive("new-york", "chicago", 1270, 188, 780, "I-80 / I-90 interstate corridor");
 landDrive("chicago", "los-angeles", 2800, 410, 1680, "I-40 interstate corridor");
 landWalk("chicago", "los-angeles", 2800, 36000, "Historic Route 66 and connecting public roads");
-landDrive("miami", "new-york", 1280, 190, 810, "I-95 interstate corridor");
-landWalk("miami", "new-york", 1450, 19000, "US-1 and connecting public-road pedestrian corridor");
+landDrive("miami", "new-york", 2060, 300, 1200, "Estimated I-95 road corridor");
+landWalk("miami", "new-york", 2200, 26400, "Estimated pedestrian journey via public roads; route not verified");
 landDrive("boston", "new-york", 350, 55, 245, "I-95 / US-1 connected road corridor");
 landWalk("boston", "new-york", 350, 4500, "Public-road pedestrian corridor via New Haven and coastal towns");
 landDrive("los-angeles", "san-francisco", 615, 92, 390, "US-101 / I-5 corridor");
@@ -169,7 +225,7 @@ landWalk("auckland", "wellington", 640, 8200, "Continuous North Island public-ro
 landDrive("picton", "christchurch", 340, 55, 270, "State Highway 1, South Island route");
 landWalk("picton", "christchurch", 340, 4400, "Continuous South Island public-road pedestrian corridor");
 landDrive("rome", "naples-it", 225, 40, 120, "A1 motorway corridor");
-landWalk("rome", "naples-it", 225, 270, "Continuous public-road pedestrian corridor on the A1 parallel route");
+landWalk("rome", "naples-it", 225, 2700, "Estimated pedestrian corridor on the A1 parallel route");
 rail("rome", "naples-it", 225, 29, 70, "Direct high-speed Frecciarossa service");
 
 rail("london", "edinburgh", 670, 95, 270, "Direct LNER passenger rail service");
@@ -177,29 +233,47 @@ rail("london", "brussels", 373, 110, 125, "Direct Eurostar service through the C
 rail("london", "amsterdam", 357, 125, 240, "Direct Eurostar service through the Channel Tunnel");
 rail("calais", "paris", 300, 54, 112, "Passenger rail corridor via Lille");
 rail("paris", "brussels", 264, 62, 82, "Direct high-speed passenger rail service");
+rail("paris", "amsterdam", 510, 95, 200, "Direct Eurostar service; journey time varies");
 rail("brussels", "amsterdam", 210, 70, 115, "Direct high-speed passenger rail service");
 rail("brussels", "berlin", 770, 105, 435, "Passenger rail corridor via Cologne");
 rail("amsterdam", "berlin", 655, 85, 360, "Direct ICE passenger rail service");
-rail("paris", "lyon", 465, 75, 120, "Direct TGV passenger rail service");
+rail("paris", "lyon", 465, 55, 120, "TGV; fares vary, SNCF lists tickets from €10");
 rail("paris", "barcelona", 1030, 140, 390, "Direct TGV passenger rail service");
 rail("barcelona", "lyon", 530, 95, 310, "Cross-border TGV passenger rail corridor");
 rail("lyon", "milan", 450, 110, 300, "Cross-border passenger rail through the Alps");
 rail("milan", "rome", 570, 65, 180, "Direct Frecciarossa passenger rail service");
-rail("madrid", "barcelona", 620, 70, 165, "Direct AVE high-speed passenger rail service");
+rail("madrid", "barcelona", 620, 70, 165, "Direct AVE; fares vary, Renfe lists promotional tickets from €35");
 rail("athens", "piraeus", 12, 2, 20, "Athens Metro Line 1 passenger rail service");
 rail("new-york", "boston", 306, 88, 240, "Direct Amtrak Northeast Regional service");
+rail("new-york", "philadelphia-us", 150, 45, 90, "Amtrak Northeast Regional; estimated station-to-station journey");
+rail("toronto-ca", "montre-al-ca", 540, 90, 330, "VIA Rail corridor; estimated station-to-station journey");
 rail("new-york", "chicago", 1270, 125, 1140, "Direct Amtrak Lake Shore Limited service");
 rail("new-york", "miami", 1755, 150, 1650, "Direct Amtrak Silver Service corridor");
 rail("chicago", "los-angeles", 3280, 160, 2400, "Direct Amtrak Southwest Chief service");
+rail("los-angeles", "houston-us", 2570, 190, 2200, "Amtrak Sunset Limited; service runs three times weekly, travel time varies");
 rail("tokyo", "osaka", 505, 120, 150, "Direct Tokaido Shinkansen service");
+rail("beijing-cn", "shanghai-cn", 1318, 96, 300, "High-speed train; second-class online example $96, fare and departure vary");
+rail("tokyo", "kyoto-jp", 476, 110, 140, "Tokaido Shinkansen; estimated station-to-station journey");
+rail("kyoto-jp", "osaka", 43, 25, 20, "Tokaido Shinkansen between Kyoto and Shin-Osaka");
+rail("tokyo", "nagoya-jp", 366, 90, 105, "Tokaido Shinkansen; estimated station-to-station journey");
 rail("auckland", "wellington", 681, 105, 600, "Northern Explorer passenger rail service");
 rail("picton", "christchurch", 340, 70, 300, "Coastal Pacific passenger rail service");
 
-ferry("dover", "calais", 42, 68, 90, "Scheduled Dover–Calais passenger ferry service");
-ferry("harwich", "hook-of-holland", 190, 115, 360, "Scheduled Harwich–Hook of Holland passenger ferry service");
-ferry("holyhead", "dublin", 108, 92, 195, "Scheduled Holyhead–Dublin passenger ferry service");
+ferry("dover", "calais", 50, 130, 100, "DFDS Dover–Calais ferry; vehicle required, crossing time only");
+ferry("harwich", "hook-of-holland", 190, 115, 390, "Stena Line ferry; approximate crossing time only");
+ferry("holyhead", "dublin", 108, 92, 210, "Irish Ferries cruise ferry; crossing time only");
 ferry("piraeus", "santorini", 235, 58, 330, "Scheduled Piraeus–Santorini passenger ferry service");
 ferry("wellington", "picton", 92, 51, 210, "Scheduled Cook Strait passenger ferry service");
+ferry("buenos-aires-ar", "montevideo-uy", 215, 90, 165, "Buquebus direct ferry; crossing time only");
+ferry("naples-it", "palermo-it", 315, 75, 660, "GNV Naples–Palermo ferry; crossing time only, foot-passenger fare is an estimate");
+ferry("genoa-it", "palermo-it", 790, 110, 1230, "GNV Genoa–Palermo ferry; crossing time only, foot-passenger fare is an estimate");
+ferry("genoa-it", "tunis-tn", 850, 140, 1425, "GNV Genoa–Tunis ferry, may stop at Palermo; crossing time and fare are estimates");
+ferry("genoa-it", "barcelona", 650, 120, 1230, "GNV Genoa–Barcelona ferry; crossing time only, departures vary seasonally");
+ferry("palermo-it", "tunis-tn", 320, 85, 720, "GNV Palermo–Tunis ferry; crossing time only, fare is an estimate");
+ferry("barcelona", "algiers-dz", 520, 110, 840, "Baleària Barcelona–Algiers ferry; seasonal schedule, crossing time and fare are estimates");
+corridor("valencia-es", "algiers-dz", "boat", 425, 105, 840, "Baleària Valencia–Algiers ferry; crossing time only, fare is an estimate", false);
+corridor("algiers-dz", "valencia-es", "boat", 425, 105, 930, "Baleària Algiers–Valencia ferry; crossing time only, fare is an estimate", false);
+ferry("valencia-es", "oran-dz", 414, 120, 480, "Baleària Valencia–Oran ferry; crossing time only, fare is an estimate");
 
 flight("london", "rome", 1435, 128, 300, "Direct scheduled airport-pair service; includes airport processing");
 flight("london", "new-york", 5570, 438, 535, "Direct scheduled airport-pair service; includes airport processing");
@@ -212,6 +286,7 @@ flight("madrid", "rome", 1365, 118, 285, "Direct scheduled airport-pair service;
 flight("new-york", "boston", 306, 90, 205, "Direct scheduled airport-pair service; includes airport processing");
 flight("new-york", "chicago", 1145, 145, 260, "Direct scheduled airport-pair service; includes airport processing");
 flight("new-york", "los-angeles", 3945, 265, 430, "Direct scheduled airport-pair service; includes airport processing");
+flight("houston-us", "los-angeles", 2237, 210, 330, "Southwest HOU–LAX nonstop; estimated duration includes airport processing");
 flight("new-york", "miami", 1755, 165, 300, "Direct scheduled airport-pair service; includes airport processing");
 flight("boston", "chicago", 1365, 155, 275, "Direct scheduled airport-pair service; includes airport processing");
 flight("chicago", "miami", 1910, 175, 315, "Direct scheduled airport-pair service; includes airport processing");
@@ -288,12 +363,82 @@ flight("auckland", "los-angeles", 10500, 700, 880, "Direct scheduled airport-pai
 flight("auckland", "christchurch", 746, 82, 185, "Direct scheduled airport-pair service; includes airport processing");
 flight("auckland", "wellington", 490, 75, 165, "Direct scheduled airport-pair service; includes airport processing");
 flight("wellington", "christchurch", 305, 70, 150, "Direct scheduled airport-pair service; includes airport processing");
-flight("london", "buenos-aires-ar", 11100, 850, 780, "Direct scheduled airport-pair service; includes airport processing");
 flight("london", "johannesburg-za", 9060, 760, 700, "Direct scheduled airport-pair service; includes airport processing");
+flight("singapore-sg", "london", 10890, 700, 960, "Singapore Airlines SIN–LHR nonstop; duration includes estimated airport processing");
+flight("sydney", "melbourne-au", 710, 110, 210, "Qantas SYD–MEL service; duration includes estimated airport processing");
+flight("tokyo", "sapporo-jp", 830, 130, 220, "ANA HND–CTS nonstop; example promotional fare ¥11,770 on selected dates, plus estimated airport processing");
+flight("sydney", "singapore-sg", 6300, 430, 605, "Qantas SYD–SIN nonstop; duration includes estimated airport processing");
+flight("dubai-ae", "cape-town-za", 7650, 650, 755, "Emirates DXB–CPT nonstop; duration includes estimated airport processing");
+flight("johannesburg-za", "cape-town-za", 1270, 130, 260, "SAA JNB–CPT service; promotional one-way fares from ZAR 1,499, availability varies");
+flight("dubai-ae", "mumbai-in", 1930, 240, 310, "Emirates DXB–BOM nonstop; fare and airport processing are estimates");
+flight("dubai-ae", "cairo-eg", 2420, 300, 365, "Emirates DXB–CAI nonstop; fare and airport processing are estimates");
+flight("dubai-ae", "bangkok-th", 4900, 380, 510, "Emirates DXB–BKK nonstop; fare and airport processing are estimates");
+flight("sydney", "brisbane-au", 735, 120, 215, "Qantas SYD–BNE service; fare and airport processing are estimates");
+flight("madrid", "casablanca-ma", 835, 140, 225, "Iberia MAD–CMN service; fare and airport processing are estimates");
+flight("new-york", "casablanca-ma", 5810, 570, 580, "Royal Air Maroc JFK–CMN nonstop; fare and airport processing are estimates");
+flight("new-york", "dakar-sn", 6150, 650, 600, "Delta JFK–DSS nonstop; frequency varies seasonally, fare and airport processing are estimates");
+flight("new-york", "accra-gh", 8200, 750, 760, "Delta JFK–ACC nonstop; fare and airport processing are estimates");
+flight("new-york", "santo-domingo-do", 2500, 210, 340, "JetBlue JFK–SDQ service; fare and airport processing are estimates");
+flight("dubai-ae", "nairobi-ke", 3550, 350, 435, "Emirates DXB–NBO nonstop; fare and airport processing are estimates");
+flight("sydney", "santiago-cl", 11350, 900, 870, "Qantas SYD–SCL nonstop; fare and airport processing are estimates");
+flight("chicago", "tokyo", 10140, 750, 940, "United ORD–NRT nonstop; fare and airport processing are estimates");
+flight("new-york", "johannesburg-za", 12850, 950, 1005, "United EWR–JNB nonstop; fare and airport processing are estimates");
+flight("madrid", "guatemala-city-gt", 8530, 650, 830, "Iberia MAD–GUA nonstop; fare and airport processing are estimates");
 
-// Generated cities receive only direct spokes to nearby regional hubs.
-// They do not receive a flight to every other city, so connecting itineraries
-// must be planned through the hub network.
+// Explicitly published nonstop destinations, with fixed economy game estimates.
+// Distances are approximate city-to-city air distances; airport access and
+// schedules are not represented as separate legs.
+const singaporeServices: [string, number, number, number][] = [
+  ["jakarta-id", 900, 120, 230],
+  ["kuala-lumpur-my", 315, 90, 180],
+  ["bangkok-th", 1430, 170, 270],
+  ["surabaya-id", 1370, 150, 260],
+  ["ho-chi-minh-city-vn", 1090, 140, 245],
+  ["hanoi-vn", 2200, 210, 325],
+  ["medan-id", 625, 110, 205],
+  ["phnom-penh-kh", 1140, 155, 245],
+  ["da-nang-vn", 1700, 190, 295],
+  ["yangon-mm", 1930, 210, 310],
+  ["tokyo", 5310, 410, 540],
+  ["shanghai-cn", 3820, 290, 445],
+  ["hong-kong", 2580, 230, 350],
+  ["beijing-cn", 4490, 340, 495],
+  ["seoul", 4660, 330, 505],
+  ["taipei-tw", 3230, 275, 405],
+  ["osaka", 4930, 370, 520],
+  ["guangzhou-cn", 2640, 230, 350],
+  ["melbourne-au", 6050, 430, 590],
+  ["perth-au", 3920, 300, 440],
+  ["brisbane-au", 6150, 450, 600],
+];
+for (const [destination, distance, cost, duration] of singaporeServices) {
+  verifiedSources[`fly|singapore-sg|${destination}`] = "https://www.singaporeair.com/sg/en/plan-travel/destinations/flights-from-singapore/";
+  flight("singapore-sg", destination, distance, cost, duration, "Singapore Airlines nonstop service; economy fare and total duration are game estimates");
+}
+
+verifiedSources["fly|buenos-aires-ar|santiago-cl"] = "https://www.latamairlines.com/ar/es/destinos/chile/vuelos-desde-buenos-aires-a-santiago";
+flight("buenos-aires-ar", "santiago-cl", 1140, 200, 270, "LATAM nonstop EZE–SCL; fare and airport processing are estimates");
+verifiedSources["fly|sa-o-paulo-br|buenos-aires-ar"] = "https://www.latamairlines.com/br/pt/destinos/argentina/voos-de-sao-paulo-para-buenos-aires";
+flight("sa-o-paulo-br", "buenos-aires-ar", 1680, 240, 300, "LATAM nonstop GRU–AEP; fare and airport processing are estimates");
+verifiedSources["fly|sa-o-paulo-br|santiago-cl"] = "https://www.latamairlines.com/br/pt/destinos/chile/voos-para-santiago";
+flight("sa-o-paulo-br", "santiago-cl", 2610, 280, 375, "LATAM nonstop GRU–SCL; fare and airport processing are estimates");
+verifiedSources["fly|sa-o-paulo-br|johannesburg-za"] = "https://voyager.flysaa.com/en/web/south-african-airways/manage-fly/before-flying/at-the-airport/sao-paulo-guarulhos-international-airport";
+flight("sa-o-paulo-br", "johannesburg-za", 7450, 700, 750, "SAA nonstop GRU–JNB; fare and airport processing are estimates");
+verifiedSources["fly|london|dubai-ae"] = "https://www.emirates.com/english/destinations/lgw/dxb/flights-from-london-gatwick-to-dubai/";
+flight("london", "dubai-ae", 5500, 510, 540, "Emirates LGW–DXB nonstop; fare and airport processing are estimates");
+
+const addisServices: [string, number, number, number, string][] = [
+  ["nairobi-ke", 1170, 260, 250, "https://www.ethiopianairlines.com/en-us/flights-to-addis-ababa"],
+  ["kigali-rw", 1610, 370, 280, "https://www.airportoverview.com/routes/ADD/KGL"],
+  ["lagos-ng", 3890, 450, 445, "https://www.airportoverview.com/routes/ADD/LOS"],
+  ["johannesburg-za", 4070, 450, 450, "https://www.airportoverview.com/routes/ADD/JNB"],
+  ["dubai-ae", 2530, 310, 370, "https://www.trip.com/hot/ethiopian-airlines%28et%29-flights-from-addis-ababa-to-dubai/"],
+];
+for (const [destination, distance, cost, duration, source] of addisServices) {
+  verifiedSources[`fly|addis-ababa-et|${destination}`] = source;
+  flight("addis-ababa-et", destination, distance, cost, duration, "Ethiopian Airlines nonstop; economy fare and airport processing are estimates");
+}
+
 function haversineKm(first: City, second: City): number {
   const toRadians = (degrees: number) => degrees * Math.PI / 180;
   const lat1 = toRadians(first.coordinates[0]);
@@ -304,54 +449,84 @@ function haversineKm(first: City, second: City): number {
   return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-const regionalHubIds = new Set<string>();
-for (const regionName of ["Europe", "North America", "Central America", "Caribbean", "South America", "Africa", "Asia", "Oceania"] as const) {
-  let count = 0;
-  for (const city of expandedCities) {
-    if (city.region !== regionName) continue;
-    regionalHubIds.add(city.id);
-    count += 1;
-    if (count >= 8) break;
+// Continental road links are approximate game estimates, not routed directions.
+// Explicit exclusion keeps Honolulu and any future non-contiguous US city out.
+const continentalUsIds = ["new-york", "boston", "chicago", "miami", "los-angeles", "san-francisco", "philadelphia-us", "houston-us", "queens-us", "phoenix-us"];
+const existingModes = new Set(connections.map((edge) => `${edge.origin}|${edge.destination}|${edge.mode}`));
+for (let i = 0; i < continentalUsIds.length; i += 1) {
+  for (let j = i + 1; j < continentalUsIds.length; j += 1) {
+    const from = cityById.get(continentalUsIds[i]);
+    const to = cityById.get(continentalUsIds[j]);
+    if (!from || !to) continue;
+    const directKm = haversineKm(from, to);
+    if (!existingModes.has(`${from.id}|${to.id}|drive`)) {
+      const km = Math.max(1, Math.round(directKm * 1.3));
+      landDrive(from.id, to.id, km, Math.max(2, Math.round(km * 0.15)), Math.max(1, Math.round(km / 80 * 60)), "Estimated continental road journey; distance and map line are approximate, not routed directions");
+    }
+    if (!existingModes.has(`${from.id}|${to.id}|walk`)) {
+      const km = Math.max(1, Math.round(directKm * 1.4));
+      landWalk(from.id, to.id, km, Math.max(1, Math.round(km / 5 * 60)), "Estimated walking journey; pedestrian route and access not verified");
+    }
   }
 }
 
-for (const hubId of ["london", "paris", "istanbul", "new-york", "los-angeles", "san-francisco", "sao-paulo", "buenos-aires", "johannesburg", "cairo", "dubai", "delhi", "bangkok", "singapore", "hong-kong", "tokyo", "sydney", "auckland"] as string[]) {
-  if (cityById.has(hubId)) regionalHubIds.add(hubId);
-}
-
-const flightPairs = new Set(connections.filter((connection) => connection.mode === "fly").map((connection) => `${connection.origin}|${connection.destination}`));
-
-for (const cityId of expandedCommercialFlightIds) {
-  const city = cityById.get(cityId);
-  if (!city) continue;
-  const candidates = [...regionalHubIds].flatMap((hubId) => {
-      const hub = cityById.get(hubId);
-      return hub && hub.id !== city.id ? [{ hub, distance: haversineKm(city, hub) }] : [];
-    })
-    .sort((first, second) => first.distance - second.distance)
-    .slice(0, 2);
-
-  for (const candidate of candidates) {
-    const pairForward = `${city.id}|${candidate.hub.id}`;
-    const pairReverse = `${candidate.hub.id}|${city.id}`;
-    if (flightPairs.has(pairForward) || flightPairs.has(pairReverse)) continue;
-    const cost = Math.round(90 + candidate.distance * 0.055);
-    const duration = Math.round(120 + candidate.distance / 790 * 60);
-    flight(city.id, candidate.hub.id, Math.round(candidate.distance), cost, duration, "Direct scheduled airport-pair service; includes airport processing");
-    flightPairs.add(pairForward);
+// Combine only existing edges of the same land mode. A connection is one game
+// leg even when it passes through other mapped cities; its geometry and totals
+// are assembled from the underlying edges, which may themselves be estimates.
+for (const mode of ["drive", "walk"] as const) {
+  const baseEdges = connections.filter((edge) => edge.mode === mode);
+  const outgoing = new Map<string, Connection[]>();
+  for (const edge of baseEdges) outgoing.set(edge.origin, [...(outgoing.get(edge.origin) ?? []), edge]);
+  for (const origin of outgoing.keys()) {
+    const paths = new Map<string, { distance: number; edges: Connection[] }>([[origin, { distance: 0, edges: [] }]]);
+    const settled = new Set<string>();
+    while (true) {
+      let next: string | undefined;
+      for (const [cityId, path] of paths) {
+        if (!settled.has(cityId) && (next === undefined || path.distance < paths.get(next)!.distance)) next = cityId;
+      }
+      if (next === undefined) break;
+      settled.add(next);
+      const path = paths.get(next)!;
+      for (const edge of outgoing.get(next) ?? []) {
+        const distance = path.distance + edge.distanceKm;
+        if (distance < (paths.get(edge.destination)?.distance ?? Infinity)) paths.set(edge.destination, { distance, edges: [...path.edges, edge] });
+      }
+    }
+    for (const [destination, path] of paths) {
+      if (path.edges.length < 2 || baseEdges.some((edge) => edge.origin === origin && edge.destination === destination)) continue;
+      const via = path.edges.slice(0, -1).map((edge) => cityById.get(edge.destination)?.name ?? edge.destination).join(" → ");
+      connections.push({
+        id: `${origin}-${destination}-${mode}`,
+        origin,
+        destination,
+        mode,
+        distanceKm: path.distance,
+        costUsd: path.edges.reduce((sum, edge) => sum + edge.costUsd, 0),
+        durationMinutes: path.edges.reduce((sum, edge) => sum + edge.durationMinutes, 0),
+        route: path.edges.flatMap((edge) => edge.route),
+        evidence: `Inferred ${mode === "drive" ? "driving" : "walking"} journey via ${via}; combined estimates, route not independently verified`,
+      });
+    }
   }
 }
 
 export const transportConnections = connections;
+const outgoingByCity = new Map<string, Connection[]>();
+for (const connection of connections) {
+  const outgoing = outgoingByCity.get(connection.origin) ?? [];
+  outgoing.push(connection);
+  outgoingByCity.set(connection.origin, outgoing);
+}
 
 export function getCity(id: string): City | undefined {
   return cityById.get(id);
 }
 
 export function getConnections(origin: string, destination: string): Connection[] {
-  return connections.filter((connection) => connection.origin === origin && connection.destination === destination);
+  return (outgoingByCity.get(origin) ?? []).filter((connection) => connection.destination === destination);
 }
 
 export function getOutgoingConnections(origin: string): Connection[] {
-  return connections.filter((connection) => connection.origin === origin);
+  return outgoingByCity.get(origin) ?? [];
 }

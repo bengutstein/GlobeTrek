@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DAILY_CHALLENGE_PAIRS, generateDailyChallenge } from "./daily-challenge";
 import { calculateScore, canCompleteJourney, enumerateJourneys, enumerateParetoJourneys, getChallengeBenchmarks, validateMove } from "./game-engine";
 import { normalizeSavedLegs } from "./persistence";
-import { cities, citiesWithCommercialFlights, getConnections, getOutgoingConnections } from "./transport-data";
+import { cities, getConnections, getOutgoingConnections } from "./transport-data";
 
 describe("transport validation", () => {
   it("migrates legacy saved legs back to canonical multipart route geometry", () => {
@@ -42,10 +42,7 @@ describe("transport validation", () => {
     }
   });
 
-  it("gives every commercial-airport city a direct flight and connects every city within six legs", () => {
-    for (const cityId of citiesWithCommercialFlights) {
-      expect(getOutgoingConnections(cityId).some((connection) => connection.mode === "fly"), cityId).toBe(true);
-    }
+  it("keeps representative cities and established rail connections available", () => {
     for (const city of cities.filter((candidate) => ["Buenos Aires", "Tokyo", "Sydney", "Johannesburg", "Santiago"].includes(candidate.name))) {
       expect(city.id).toBeTruthy();
     }
@@ -77,6 +74,19 @@ describe("transport validation", () => {
     }
   });
 
+  it("matches exhaustive scoring after adding inferred land routes", () => {
+    for (const [origin, destination] of [["london", "rome"], ["calais", "amsterdam"], ["new-york", "chicago"]]) {
+      const all = enumerateJourneys(origin, destination, 3);
+      const nondominated = all.filter((candidate) => !all.some((other) =>
+        other.costUsd <= candidate.costUsd && other.durationMinutes <= candidate.durationMinutes &&
+        (other.costUsd < candidate.costUsd || other.durationMinutes < candidate.durationMinutes)));
+      const key = (cost: number, duration: number) => `${cost}|${duration}`;
+      const expected = new Set(nondominated.map((journey) => key(journey.costUsd, journey.durationMinutes)));
+      const actual = new Set(enumerateParetoJourneys(origin, destination, 3).map((journey) => key(journey.costUsd, journey.durationMinutes)));
+      expect(actual, `${origin} → ${destination}`).toEqual(expected);
+    }
+  });
+
   it("detects when visited cities or the remaining leg cap make arrival impossible", () => {
     expect(canCompleteJourney("brussels", "amsterdam", 2, ["paris"])).toBe(true);
     expect(canCompleteJourney("honolulu", "new-york", 4, ["los-angeles", "san-francisco", "tokyo"])).toBe(false);
@@ -87,7 +97,104 @@ describe("transport validation", () => {
     const connection = getConnections("rome", "naples-it").find((connection) => connection.mode === "train" || connection.mode === "fly");
     expect(connection).toBeDefined();
     expect(validateMove("rome", "naples-it", "train", ["rome"], 0).valid).toBe(true);
-    expect(validateMove("rome", "naples-it", "fly", ["rome"], 0).valid).toBe(true);
+    expect(validateMove("rome", "naples-it", "walk", ["rome"], 0).valid).toBe(true);
+  });
+
+  it("keeps operator-backed Channel services sourced and walking durations positive", () => {
+    for (const [origin, destination, mode] of [["dover", "calais", "boat"], ["holyhead", "dublin", "boat"], ["harwich", "hook-of-holland", "boat"], ["paris", "amsterdam", "train"]] as const) {
+      const connection = getConnections(origin, destination).find((edge) => edge.mode === mode);
+      expect(connection?.sourceUrl).toMatch(/^https:\/\//);
+      expect(connection?.checkedOn).toBe("2026-12-24");
+      expect(getConnections(destination, origin).find((edge) => edge.mode === mode)?.sourceUrl).toBe(connection?.sourceUrl);
+    }
+    for (const city of cities) {
+      for (const edge of getOutgoingConnections(city.id)) expect(edge.durationMinutes, edge.id).toBeGreaterThan(0);
+    }
+  });
+
+  it("limits the atlas and retains sourced connections across several regions", () => {
+    expect(cities.length).toBeLessThanOrEqual(300);
+    expect(new Set(cities.map((city) => city.id)).size).toBe(cities.length);
+    for (const [origin, destination, mode] of [["new-york", "philadelphia-us", "train"], ["toronto-ca", "montre-al-ca", "train"], ["tokyo", "kyoto-jp", "train"], ["buenos-aires-ar", "montevideo-uy", "boat"], ["wellington", "picton", "boat"]] as const) {
+      expect(getConnections(origin, destination).find((edge) => edge.mode === mode)?.sourceUrl).toMatch(/^https:\/\//);
+    }
+  });
+
+  it("connects every listed contiguous US city by road and walking but not Honolulu", () => {
+    const mainland = cities.filter((city) => city.countryCode === "US" && city.id !== "honolulu");
+    for (const from of mainland) {
+      for (const to of mainland) {
+        if (from.id === to.id) continue;
+        const modes = getConnections(from.id, to.id).map((edge) => edge.mode);
+        expect(modes, `${from.id} to ${to.id}`).toContain("drive");
+        expect(modes, `${from.id} to ${to.id}`).toContain("walk");
+      }
+      expect(getConnections(from.id, "honolulu").some((edge) => edge.mode === "walk" || edge.mode === "drive")).toBe(false);
+    }
+    expect(getConnections("houston-us", "los-angeles").find((edge) => edge.mode === "fly")?.sourceUrl).toContain("southwest.com");
+    expect(getConnections("houston-us", "los-angeles").find((edge) => edge.mode === "train")?.sourceUrl).toContain("amtrak.com");
+  });
+
+  it("combines connected land corridors without inventing sea crossings", () => {
+    const inferred = getConnections("paris", "milan").find((edge) => edge.mode === "drive");
+    const first = getConnections("paris", "lyon").find((edge) => edge.mode === "drive")!;
+    const second = getConnections("lyon", "milan").find((edge) => edge.mode === "drive")!;
+    expect(inferred?.evidence).toContain("via Lyon");
+    expect(inferred?.distanceKm).toBe(first.distanceKm + second.distanceKm);
+    expect(inferred?.costUsd).toBe(first.costUsd + second.costUsd);
+    expect(inferred?.durationMinutes).toBe(first.durationMinutes + second.durationMinutes);
+    expect(inferred?.route).toEqual([...first.route, ...second.route]);
+    expect(getConnections("milan", "paris").some((edge) => edge.mode === "drive")).toBe(true);
+    expect(getConnections("calais", "brussels").some((edge) => edge.mode === "walk" && edge.evidence.includes("via Paris"))).toBe(true);
+    expect(getConnections("london", "rome").some((edge) => edge.mode === "drive")).toBe(true);
+    expect(getConnections("london", "rome").some((edge) => edge.mode === "walk")).toBe(false);
+    expect(getConnections("athens", "santorini").some((edge) => edge.mode === "drive" || edge.mode === "walk")).toBe(false);
+  });
+
+  it("does not invent airport services from geographic proximity", () => {
+    expect(getOutgoingConnections("kyiv-ua").filter((edge) => edge.mode === "fly")).toEqual([]);
+    expect(getOutgoingConnections("queens-us").filter((edge) => edge.mode === "fly")).toEqual([]);
+    expect(getConnections("london", "buenos-aires-ar").filter((edge) => edge.mode === "fly")).toEqual([]);
+    expect(getConnections("singapore-sg", "london").find((edge) => edge.mode === "fly")?.sourceUrl).toContain("singaporeair.com");
+  });
+
+  it("connects the reviewed international hubs through source-backed routes", () => {
+    for (const [origin, destination] of [["singapore-sg", "jakarta-id"], ["singapore-sg", "tokyo"], ["addis-ababa-et", "nairobi-ke"], ["addis-ababa-et", "johannesburg-za"], ["buenos-aires-ar", "santiago-cl"], ["london", "dubai-ae"]]) {
+      const forward = getConnections(origin, destination).find((edge) => edge.mode === "fly");
+      const reverse = getConnections(destination, origin).find((edge) => edge.mode === "fly");
+      expect(forward?.sourceUrl, `${origin}–${destination}`).toMatch(/^https:\/\//);
+      expect(reverse?.sourceUrl).toBe(forward?.sourceUrl);
+      expect(forward?.costUsd).toBeGreaterThan(0);
+      expect(forward?.durationMinutes).toBeGreaterThan(0);
+    }
+    expect(canCompleteJourney("nairobi-ke", "tokyo", 6)).toBe(true);
+    expect(canCompleteJourney("santiago-cl", "london", 6)).toBe(true);
+  });
+
+  it("offers cross-continent connections through airport hubs", () => {
+    for (const [origin, destination] of [["madrid", "casablanca-ma"], ["new-york", "casablanca-ma"], ["new-york", "dakar-sn"], ["new-york", "accra-gh"], ["new-york", "santo-domingo-do"], ["dubai-ae", "nairobi-ke"], ["sydney", "santiago-cl"], ["chicago", "tokyo"], ["new-york", "johannesburg-za"], ["madrid", "guatemala-city-gt"]]) {
+      for (const [from, to] of [[origin, destination], [destination, origin]]) {
+        const flight = getConnections(from, to).find((edge) => edge.mode === "fly");
+        expect(flight?.sourceUrl, `${from} → ${to}`).toMatch(/^https:\/\//);
+        expect(flight?.costUsd).toBeGreaterThan(0);
+      }
+    }
+    for (const [origin, destination] of [["chicago", "casablanca-ma"], ["los-angeles", "dakar-sn"], ["santo-domingo-do", "sydney"], ["madrid", "nairobi-ke"], ["guatemala-city-gt", "tokyo"]]) {
+      expect(canCompleteJourney(origin, destination, 6), `${origin} → ${destination}`).toBe(true);
+    }
+  });
+
+  it("exposes documented airport and Mediterranean ferry links in both directions", () => {
+    for (const [origin, destination, mode] of [["naples-it", "palermo-it", "boat"], ["genoa-it", "palermo-it", "boat"], ["genoa-it", "tunis-tn", "boat"], ["genoa-it", "barcelona", "boat"], ["palermo-it", "tunis-tn", "boat"], ["barcelona", "algiers-dz", "boat"], ["valencia-es", "oran-dz", "boat"], ["dubai-ae", "mumbai-in", "fly"], ["dubai-ae", "cairo-eg", "fly"], ["dubai-ae", "bangkok-th", "fly"], ["sydney", "brisbane-au", "fly"]] as const) {
+      const forward = getConnections(origin, destination).find((edge) => edge.mode === mode);
+      const reverse = getConnections(destination, origin).find((edge) => edge.mode === mode);
+      expect(forward?.sourceUrl, `${origin} → ${destination}`).toMatch(/^https:\/\//);
+      expect(reverse?.sourceUrl).toBe(forward?.sourceUrl);
+      expect(forward?.durationMinutes).toBeGreaterThan(0);
+      expect(forward?.costUsd).toBeGreaterThan(0);
+    }
+    expect(getConnections("valencia-es", "algiers-dz").find((edge) => edge.mode === "boat")?.durationMinutes).toBe(840);
+    expect(getConnections("algiers-dz", "valencia-es").find((edge) => edge.mode === "boat")?.durationMinutes).toBe(930);
   });
 });
 

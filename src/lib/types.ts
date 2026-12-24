@@ -20,6 +20,8 @@ export type Connection = {
   durationMinutes: number;
   route: GeoPoint[][];
   evidence: string;
+  sourceUrl?: string;
+  checkedOn?: string;
 };
 
 export type Journey = {

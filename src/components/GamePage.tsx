@@ -143,7 +143,7 @@ export default function GamePage() {
   const nextPuzzleAt = Math.floor(clock / 86_400_000) * 86_400_000 + 86_400_000;
   const dailyCompleted = stats.completedDates.includes(challenge.date);
   const activeSessionKey = mode === "daily" ? `globetrek:daily:${challenge.date}` : "globetrek:practice";
-  const shareText = `🌍 GlobeTrek #${challenge.number}\n${origin.name} → ${destination.name}\n${legs.map((leg) => ({ walk: "🚶", drive: "🚗", fly: "✈️", boat: "⛴️", train: "🚆" })[leg.mode]).join(" ") || "—"}\nScore: ${score}/1000`;
+  const shareText = `🌍 GlobalTourist #${challenge.number}\n${origin.name} → ${destination.name}\n${legs.map((leg) => ({ walk: "🚶", drive: "🚗", fly: "✈️", boat: "⛴️", train: "🚆" })[leg.mode]).join(" ") || "—"}\nScore: ${score}/1000`;
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -281,7 +281,7 @@ export default function GamePage() {
 
   return <main className="app-shell">
     <header className="topbar">
-      <a className="brand" href="#top" aria-label="GlobeTrek home"><span className="brand-mark"><Globe2 size={21} strokeWidth={1.7} /></span><span>globe<span>trek</span></span></a>
+      <a className="brand" href="#top" aria-label="GlobalTourist home"><span className="brand-mark"><Globe2 size={21} strokeWidth={1.7} /></span><span>Global<span>Tourist</span></span></a>
       <div className="topbar-center"><span className="topbar-kicker">A DAILY GEOGRAPHY GAME</span><span className="topbar-divider" /><span className="issue-number">{mode === "daily" ? `FIELD NOTE Nº ${challenge.number}` : "PRACTICE ATLAS"}</span></div>
       <button className={`mode-switch ${mode === "practice" ? "mode-switch--practice" : ""}`} onClick={mode === "daily" ? startPractice : returnToDaily}>
         <RotateCcw size={15} />{mode === "daily" ? "Practice" : "Daily puzzle"}
@@ -353,8 +353,8 @@ export default function GamePage() {
               <button className="confirm-button" onClick={confirmLeg} disabled={!selectedMode || !currentQuote || !!travelingLeg}>
                 {travelingLeg ? <><span className="button-spinner" />On the way</> : <>Confirm journey leg<ArrowRight size={17} /></>}
               </button>
-              <p className="estimate-note">{currentQuote.evidence}. Estimates are fixed for all players.</p>
-            </div> : <div className="no-connection"><MapPin size={16} /><span>{selectedVisited ? "Choose a city you have not visited yet." : availableConnections.length ? "Choose a transport mode to see the trip estimate." : "No curated connection from here. Try another city."}</span></div>}
+              <p className="estimate-note">{currentQuote.evidence}. Fixed game estimates; fares vary and exclude meals and accommodation. {currentQuote.sourceUrl ? <>Service reference: <a href={currentQuote.sourceUrl} target="_blank" rel="noreferrer">view source</a> (checked {currentQuote.checkedOn}); price is an estimate.</> : "This connection has not yet been source-verified."}</p>
+            </div> : <div className="no-connection"><MapPin size={16} /><span>{selectedVisited ? "Choose a city you have not visited yet." : availableConnections.length ? "Choose a transport mode to see the trip estimate." : "No connection mapped yet. Our network is incomplete; try another city."}</span></div>}
           </div>
 
           <section className="route-ledger">
@@ -391,6 +391,6 @@ export default function GamePage() {
       </section>
     </section>
 
-    <footer className="page-footer"><span>GLOBETREK <i>·</i> PLAN THE PATH, NOT JUST THE ARRIVAL.</span><span>FIXED ESTIMATES · NO LIVE PRICES OR TIMETABLES</span><span className="footer-results">{stats.results.slice(0, 3).map((result) => <span key={result.date}>#{result.number} · {result.score}</span>)}</span></footer>
+    <footer className="page-footer"><span>GLOBALTOURIST <i>·</i> PLAN THE PATH, NOT JUST THE ARRIVAL.</span><span>FIXED ESTIMATES · NO LIVE PRICES OR TIMETABLES</span><span className="footer-results">{stats.results.slice(0, 3).map((result) => <span key={result.date}>#{result.number} · {result.score}</span>)}</span></footer>
   </main>;
 }
