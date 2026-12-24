@@ -321,10 +321,10 @@ const flightPairs = new Set(connections.filter((connection) => connection.mode =
 for (const cityId of expandedCommercialFlightIds) {
   const city = cityById.get(cityId);
   if (!city) continue;
-  const candidates = [...regionalHubIds]
-    .map((hubId) => ({ hub: cityById.get(hubId), distance: 0 }))
-    .filter((candidate): candidate is { hub: City; distance: number } => Boolean(candidate.hub) && candidate.hub.id !== city.id)
-    .map((candidate) => ({ hub: candidate.hub, distance: haversineKm(city, candidate.hub) }))
+  const candidates = [...regionalHubIds].flatMap((hubId) => {
+      const hub = cityById.get(hubId);
+      return hub && hub.id !== city.id ? [{ hub, distance: haversineKm(city, hub) }] : [];
+    })
     .sort((first, second) => first.distance - second.distance)
     .slice(0, 2);
 

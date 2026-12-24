@@ -51,7 +51,7 @@ export const citiesWithCommercialFlights = [
 const cityById = new Map(cities.map((city) => [city.id, city]));
 const connections: Connection[] = [];
 
-function route(origin: City, destination: City, mode: TransportMode): GeoPoint[][] {
+function route(origin: City, destination: City): GeoPoint[][] {
   const lonDelta = ((destination.coordinates[1] - origin.coordinates[1] + 540) % 360) - 180;
   const points: GeoPoint[] = [];
   for (let i = 0; i <= 12; i += 1) {
@@ -66,7 +66,7 @@ function corridor(originId: string, destinationId: string, mode: TransportMode, 
   const destination = cityById.get(destinationId);
   if (!origin || !destination) return;
   for (const [from, to] of [[origin, destination], [destination, origin]] as [City, City][]) {
-    connections.push({ id: `${from.id}-${to.id}-${mode}`, origin: from.id, destination: to.id, mode, distanceKm, costUsd, durationMinutes, route: route(from, to, mode), evidence });
+    connections.push({ id: `${from.id}-${to.id}-${mode}`, origin: from.id, destination: to.id, mode, distanceKm, costUsd, durationMinutes, route: route(from, to), evidence });
   }
 }
 
@@ -152,8 +152,10 @@ for (const regionName of ["Europe","North America","Central America","Caribbean"
 for (const cityId of expandedCommercialFlightIds) {
   const city = cityById.get(cityId);
   if (!city) continue;
-  const candidates = [...regionalHubs].map((id) => cityById.get(id)).filter((hub): hub is City => Boolean(hub) && hub.id !== city.id)
-    .map((hub) => ({ hub, distance: haversine(city, hub) }))
+  const candidates = [...regionalHubs].flatMap((id) => {
+      const hub = cityById.get(id);
+      return hub && hub.id !== city.id ? [{ hub, distance: haversine(city, hub) }] : [];
+    })
     .sort((a,b) => a.distance-b.distance).slice(0,2);
   for (const candidate of candidates) {
     const forward = `${city.id}|${candidate.hub.id}`;
