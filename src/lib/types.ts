@@ -1,4 +1,4 @@
-export type TransportMode = "walk" | "drive" | "fly" | "boat";
+export type TransportMode = "walk" | "drive" | "fly" | "boat" | "train";
 export type GeoPoint = [latitude: number, longitude: number];
 
 export type City = {
@@ -18,7 +18,7 @@ export type Connection = {
   distanceKm: number;
   costUsd: number;
   durationMinutes: number;
-  route: GeoPoint[];
+  route: GeoPoint[][];
   evidence: string;
 };
 
@@ -28,6 +28,8 @@ export type Journey = {
   durationMinutes: number;
   distanceKm: number;
 };
+
+export type ScoreWeights = { cost: number; time: number; imbalance: number };
 
 export type ChallengeCategory = "Regional" | "Cross-country" | "International" | "Island hop" | "Intercontinental";
 
@@ -46,4 +48,5 @@ export type ChallengeBenchmarks = {
   cheapestJourney: Journey;
   fastestJourney: Journey;
   bestBalancedJourney: Journey;
+  weights: ScoreWeights;
 };

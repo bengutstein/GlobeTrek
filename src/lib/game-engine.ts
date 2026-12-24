@@ -1,5 +1,5 @@
 import { getCity, getConnections, getOutgoingConnections } from "./transport-data";
-import type { ChallengeBenchmarks, Connection, Journey, TransportMode } from "./types";
+import type { ChallengeBenchmarks, Connection, Journey, ScoreWeights, TransportMode } from "./types";
 
 export const MAX_LEGS = 6;
 export type MoveError = "unknown-city" | "same-city" | "visited-city" | "leg-limit" | "unavailable-connection";
@@ -45,7 +45,85 @@ export function enumerateJourneys(origin: string, destination: string, maxLegs =
   return journeys;
 }
 
-export type ScoreWeights = { cost: number; time: number; imbalance: number };
+type RouteLabel = {
+  cityId: string;
+  visited: Set<string>;
+  legs: Connection[];
+  costUsd: number;
+  durationMinutes: number;
+  distanceKm: number;
+};
+
+function dominatesLabel(first: RouteLabel, second: RouteLabel): boolean {
+  if (first.legs.length > second.legs.length || first.costUsd > second.costUsd || first.durationMinutes > second.durationMinutes) return false;
+  for (const cityId of first.visited) {
+    if (!second.visited.has(cityId)) return false;
+  }
+  return true;
+}
+
+function dominatesJourney(first: RouteLabel, second: RouteLabel): boolean {
+  return first.costUsd <= second.costUsd && first.durationMinutes <= second.durationMinutes;
+}
+
+export function enumerateParetoJourneys(origin: string, destination: string, maxLegs = MAX_LEGS): Journey[] {
+  if (!getCity(origin) || !getCity(destination) || origin === destination || maxLegs < 1) return [];
+
+  const initial: RouteLabel = { cityId: origin, visited: new Set([origin]), legs: [], costUsd: 0, durationMinutes: 0, distanceKm: 0 };
+  const labels = new Map<string, RouteLabel[]>([[origin, [initial]]]);
+  const pending = [initial];
+  let destinationLabels: RouteLabel[] = [];
+
+  while (pending.length) {
+    const current = pending.pop()!;
+    if (!labels.get(current.cityId)?.includes(current)) continue;
+    if (current.cityId === destination) {
+      if (destinationLabels.some((label) => dominatesJourney(label, current))) continue;
+      destinationLabels = destinationLabels.filter((label) => !dominatesJourney(current, label));
+      destinationLabels.push(current);
+      continue;
+    }
+    if (current.legs.length >= maxLegs) continue;
+
+    for (const connection of getOutgoingConnections(current.cityId)) {
+      if (current.visited.has(connection.destination)) continue;
+      const next: RouteLabel = {
+        cityId: connection.destination,
+        visited: new Set(current.visited).add(connection.destination),
+        legs: [...current.legs, connection],
+        costUsd: current.costUsd + connection.costUsd,
+        durationMinutes: current.durationMinutes + connection.durationMinutes,
+        distanceKm: current.distanceKm + connection.distanceKm,
+      };
+      const frontier = labels.get(next.cityId) ?? [];
+      if (frontier.some((label) => dominatesLabel(label, next))) continue;
+      labels.set(next.cityId, frontier.filter((label) => !dominatesLabel(next, label)).concat(next));
+      pending.push(next);
+    }
+  }
+
+  return destinationLabels.map(({ legs, costUsd, durationMinutes, distanceKm }) => ({ legs, costUsd, durationMinutes, distanceKm }));
+}
+
+export function canCompleteJourney(origin: string, destination: string, maxLegs: number, blockedCities: string[] = []): boolean {
+  if (!getCity(origin) || !getCity(destination) || maxLegs < 0) return false;
+  if (origin === destination) return true;
+  const blocked = new Set(blockedCities.filter((cityId) => cityId !== origin));
+  const visit = (cityId: string, visited: Set<string>, legCount: number): boolean => {
+    if (cityId === destination) return true;
+    if (legCount >= maxLegs) return false;
+    for (const connection of getOutgoingConnections(cityId)) {
+      if (visited.has(connection.destination)) continue;
+      visited.add(connection.destination);
+      const reaches = visit(connection.destination, visited, legCount + 1);
+      visited.delete(connection.destination);
+      if (reaches) return true;
+    }
+    return false;
+  };
+  return visit(origin, new Set(blocked).add(origin), 0);
+}
+
 export const DEFAULT_SCORE_WEIGHTS: ScoreWeights = { cost: 0.5, time: 0.5, imbalance: 0.25 };
 
 export function calculateLoss(costUsd: number, durationMinutes: number, cheapestCostUsd: number, fastestMinutes: number, weights = DEFAULT_SCORE_WEIGHTS): number {
@@ -54,18 +132,18 @@ export function calculateLoss(costUsd: number, durationMinutes: number, cheapest
   return weights.cost * costLoss + weights.time * timeLoss + weights.imbalance * Math.abs(costLoss - timeLoss);
 }
 
-export function getChallengeBenchmarks(origin: string, destination: string, maxLegs = MAX_LEGS): ChallengeBenchmarks | null {
-  const journeys = enumerateJourneys(origin, destination, maxLegs);
+export function getChallengeBenchmarks(origin: string, destination: string, maxLegs = MAX_LEGS, weights = DEFAULT_SCORE_WEIGHTS): ChallengeBenchmarks | null {
+  const journeys = enumerateParetoJourneys(origin, destination, maxLegs);
   if (journeys.length === 0) return null;
   const cheapestJourney = journeys.reduce((best, journey) => journey.costUsd < best.costUsd ? journey : best);
   const fastestJourney = journeys.reduce((best, journey) => journey.durationMinutes < best.durationMinutes ? journey : best);
-  const scoreLoss = (journey: Journey) => calculateLoss(journey.costUsd, journey.durationMinutes, cheapestJourney.costUsd, fastestJourney.durationMinutes);
+  const scoreLoss = (journey: Journey) => calculateLoss(journey.costUsd, journey.durationMinutes, cheapestJourney.costUsd, fastestJourney.durationMinutes, weights);
   const lowestLoss = Math.min(...journeys.map(scoreLoss));
   const bestBalancedJourney = journeys.reduce((best, journey) => scoreLoss(journey) < scoreLoss(best) ? journey : best);
-  return { cheapestCostUsd: cheapestJourney.costUsd, fastestMinutes: fastestJourney.durationMinutes, lowestLoss, cheapestJourney, fastestJourney, bestBalancedJourney };
+  return { cheapestCostUsd: cheapestJourney.costUsd, fastestMinutes: fastestJourney.durationMinutes, lowestLoss, cheapestJourney, fastestJourney, bestBalancedJourney, weights };
 }
 
-export function calculateScore(costUsd: number, durationMinutes: number, benchmarks: ChallengeBenchmarks, weights = DEFAULT_SCORE_WEIGHTS): number {
+export function calculateScore(costUsd: number, durationMinutes: number, benchmarks: ChallengeBenchmarks, weights = benchmarks.weights): number {
   const loss = calculateLoss(costUsd, durationMinutes, benchmarks.cheapestCostUsd, benchmarks.fastestMinutes, weights);
   return Math.max(0, Math.min(1000, Math.round(1000 * Math.exp(-(loss - benchmarks.lowestLoss)))));
 }
