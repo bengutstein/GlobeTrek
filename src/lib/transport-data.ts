@@ -40,6 +40,7 @@ const candidateCities: City[] = [
   { id: "seoul", name: "Seoul", country: "South Korea", countryCode: "KR", coordinates: [37.5665, 126.978], region: "Asia" },
   { id: "hong-kong", name: "Hong Kong", country: "China", countryCode: "HK", coordinates: [22.3193, 114.1694], region: "Asia" },
   { id: "vientiane-la", name: "Vientiane", country: "Laos", countryCode: "LA", coordinates: [17.9757, 102.6331], region: "Asia" },
+  { id: "tel-aviv-il", name: "Tel Aviv", country: "Israel", countryCode: "IL", coordinates: [32.0853, 34.7818], region: "Asia" },
   { id: "sydney", name: "Sydney", country: "Australia", countryCode: "AU", coordinates: [-33.8688, 151.2093], region: "Oceania" },
   { id: "auckland", name: "Auckland", country: "New Zealand", countryCode: "NZ", coordinates: [-36.8509, 174.7645], region: "Oceania" },
   { id: "wellington", name: "Wellington", country: "New Zealand", countryCode: "NZ", coordinates: [-41.2866, 174.7756], region: "Oceania" },
@@ -241,6 +242,11 @@ const landWalk = (from: string, to: string, km: number, minutes: number, evidenc
 const flight = (from: string, to: string, km: number, usd: number, minutes: number, evidence: string) => corridor(from, to, "fly", km, usd, minutes, evidence);
 const ferry = (from: string, to: string, km: number, usd: number, minutes: number, evidence: string) => corridor(from, to, "boat", km, usd, minutes, evidence);
 const rail = (from: string, to: string, km: number, usd: number, minutes: number, evidence: string) => corridor(from, to, "train", km, usd, minutes, evidence);
+
+verifiedSources["bus|tel-aviv-il|jerusalem-il"] = "https://visit.tel-aviv.gov.il/move/jerusalem";
+corridor("tel-aviv-il", "jerusalem-il", "bus", 65, 5, 65, "Intercity buses 405 or 480; one-way fare and travel time are estimates, schedules vary");
+verifiedSources["train|tel-aviv-il|jerusalem-il"] = "https://visit.tel-aviv.gov.il/move/jerusalem";
+rail("tel-aviv-il", "jerusalem-il", 65, 7, 50, "Israel Railways passenger train; station access, fare and travel time are estimates, schedules vary");
 
 landDrive("paris", "brussels", 312, 48, 210, "A1 / E19 motorway corridor");
 landWalk("paris", "brussels", 312, 3900, "Continuous public-road pedestrian corridor via Arras and Mons");
@@ -752,6 +758,32 @@ const asianFlightServices: [string, string, number, number, number, string][] = 
   ["vientiane-la", "hanoi-vn", 480, 135, 200, "VTE-HAN"],
   ["vientiane-la", "phnom-penh-kh", 780, 180, 235, "VTE-KTI"],
   ["vientiane-la", "singapore-sg", 1870, 190, 320, "VTE-SIN"],
+  ["riyadh-sa", "jeddah-sa", 850, 100, 240, "RUH-JED"],
+  ["riyadh-sa", "medina-sa", 720, 100, 225, "RUH-MED"],
+  ["riyadh-sa", "dubai-ae", 870, 150, 245, "RUH-DXB"],
+  ["riyadh-sa", "cairo-eg", 1620, 190, 300, "RUH-CAI"],
+  ["riyadh-sa", "amman-jo", 1300, 180, 275, "RUH-AMM"],
+  ["riyadh-sa", "istanbul", 2440, 240, 380, "RUH-IST"],
+  ["riyadh-sa", "london", 4950, 410, 570, "RUH-LHR"],
+  ["riyadh-sa", "paris", 4670, 390, 540, "RUH-CDG"],
+  ["riyadh-sa", "new-york", 10540, 800, 990, "RUH-JFK"],
+  ["riyadh-sa", "delhi-in", 3050, 260, 405, "RUH-DEL"],
+  ["riyadh-sa", "mumbai-in", 2800, 250, 390, "RUH-BOM"],
+  ["riyadh-sa", "dhaka-bd", 4220, 310, 480, "RUH-DAC"],
+  ["tel-aviv-il", "athens", 1200, 150, 250, "TLV-ATH"],
+  ["tel-aviv-il", "rome", 2270, 200, 345, "TLV-FCO"],
+  ["tel-aviv-il", "milan", 2660, 220, 370, "TLV-MXP"],
+  ["tel-aviv-il", "paris", 3290, 260, 400, "TLV-CDG"],
+  ["tel-aviv-il", "london", 3580, 280, 420, "TLV-LHR"],
+  ["tel-aviv-il", "amsterdam", 3300, 270, 410, "TLV-AMS"],
+  ["tel-aviv-il", "frankfurt-am-main-de", 3000, 240, 380, "TLV-FRA"],
+  ["tel-aviv-il", "barcelona", 3070, 250, 390, "TLV-BCN"],
+  ["tel-aviv-il", "budapest-hu", 2160, 180, 330, "TLV-BUD"],
+  ["tel-aviv-il", "new-york", 9130, 720, 825, "TLV-JFK"],
+  ["tel-aviv-il", "boston", 8870, 690, 820, "TLV-BOS"],
+  ["tel-aviv-il", "toronto-ca", 9250, 740, 850, "TLV-YYZ"],
+  ["tel-aviv-il", "dubai-ae", 2130, 280, 320, "TLV-DXB"],
+  ["tel-aviv-il", "bangkok-th", 6980, 575, 840, "TLV-BKK"],
 ];
 for (const [origin, destination, distance, fare, duration, airportPair] of asianFlightServices) {
   if (connections.some((edge) => edge.origin === origin && edge.destination === destination && edge.mode === "fly")) throw new Error(`Duplicate Asian flight: ${origin} -> ${destination}`);

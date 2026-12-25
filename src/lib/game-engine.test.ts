@@ -204,6 +204,33 @@ describe("transport validation", () => {
     }
   });
 
+  it("connects Tel Aviv and Jerusalem and adds Riyadh and Tel Aviv flights", () => {
+    expect(getCity("tel-aviv-il")?.name).toBe("Tel Aviv");
+    for (const [origin, destination] of [["tel-aviv-il", "jerusalem-il"], ["jerusalem-il", "tel-aviv-il"]]) {
+      const options = getConnections(origin, destination);
+      expect(options.map((edge) => edge.mode)).toEqual(expect.arrayContaining(["bus", "train", "walk"]));
+      expect(options.find((edge) => edge.mode === "bus")?.sourceUrl).toBe("https://visit.tel-aviv.gov.il/move/jerusalem");
+      expect(validateMove(origin, destination, "bus", [origin], 0).valid).toBe(true);
+    }
+    for (const [origin, destination, pair] of [
+      ["riyadh-sa", "jeddah-sa", "RUH-JED"], ["riyadh-sa", "dubai-ae", "RUH-DXB"],
+      ["riyadh-sa", "london", "RUH-LHR"], ["riyadh-sa", "new-york", "RUH-JFK"],
+      ["tel-aviv-il", "athens", "TLV-ATH"], ["tel-aviv-il", "rome", "TLV-FCO"],
+      ["tel-aviv-il", "paris", "TLV-CDG"], ["tel-aviv-il", "new-york", "TLV-JFK"],
+      ["tel-aviv-il", "dubai-ae", "TLV-DXB"],
+      ["tel-aviv-il", "bangkok-th", "TLV-BKK"],
+    ]) {
+      for (const [from, to] of [[origin, destination], [destination, origin]]) {
+        const flights = getConnections(from, to).filter((edge) => edge.mode === "fly");
+        expect(flights).toHaveLength(1);
+        expect(flights[0].sourceUrl).toBe(`https://www.flightsfrom.com/${pair}`);
+        expect(flights[0].costUsd).toBeGreaterThan(0);
+        expect(validateMove(from, to, "fly", [from], 0).valid).toBe(true);
+      }
+    }
+    expect(getConnections("riyadh-sa", "tel-aviv-il").some((edge) => edge.mode === "fly")).toBe(false);
+  });
+
   it("offers Houston–New York flights in both directions", () => {
     for (const [origin, destination] of [["houston-us", "new-york"], ["new-york", "houston-us"]]) {
       const flight = getConnections(origin, destination).find((edge) => edge.mode === "fly");

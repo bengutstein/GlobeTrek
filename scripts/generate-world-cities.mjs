@@ -6,7 +6,7 @@ const outputPath = path.join(process.cwd(), "src/lib/expanded-cities.ts");
 
 const existingIds = new Set([
   "london", "dover", "edinburgh", "holyhead", "dublin", "harwich", "hook-of-holland", "calais", "paris", "brussels", "amsterdam", "berlin", "lyon", "rome", "milan", "madrid", "barcelona", "lisbon", "athens", "piraeus", "santorini", "istanbul", "new-york", "boston", "chicago", "miami", "los-angeles", "san-francisco", "honolulu", "tokyo", "osaka", "seoul", "hong-kong", "sydney", "auckland", "wellington", "picton", "christchurch",
-  "fort-lauderdale-port", "bimini-port", "san-juan-port", "panama-city-pa", "vientiane-la",
+  "fort-lauderdale-port", "bimini-port", "san-juan-port", "panama-city-pa", "vientiane-la", "tel-aviv-il",
 ]);
 
 // Remove boroughs that are already represented by a city node. Filter after
