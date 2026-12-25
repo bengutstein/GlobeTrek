@@ -594,23 +594,23 @@ body { background: var(--paper); font-family: -apple-system, BlinkMacSystemFont,
 @media (max-width: 760px) {
   body { background: var(--paper); }
   .app-shell { width: 100%; padding: 0 18px; }
-  .topbar { min-height: 66px; margin: 0 -18px; padding: 0 18px; border-bottom: 1px solid #dadcd3; background: transparent; }
+  .topbar { min-height: 54px; margin: 0 -18px; padding: 0 18px; border-bottom: 1px solid #dadcd3; background: transparent; }
   .brand { gap: 7px; font-family: "Iowan Old Style", "Baskerville", Georgia, serif; font-size: 23px; font-weight: 600; letter-spacing: -0.7px; }
   .brand-mark { width: 28px; height: 28px; color: #b65b42; }
   .brand > span:last-child > span { color: var(--ink); }
-  .mode-switch { min-height: 42px; padding: 0 12px; border-color: #bec9bc; border-radius: 4px; color: #304a40; font-size: 12px; }
-  .trip-heading { gap: 13px; padding: 21px 0 0; }
+  .mode-switch { min-height: 44px; padding: 0 12px; border-color: #bec9bc; border-radius: 4px; color: #304a40; font-size: 12px; }
+  .trip-heading { gap: 5px; padding: 9px 0 0; }
   .eyebrow { font-size: 10px; letter-spacing: 0.8px; }
-  .destination-line { gap: 10px; margin-top: 17px; }
+  .destination-line { gap: 10px; margin-top: 5px; }
   .endpoint-label { font-size: 9px; }
-  .city-endpoint h1 { color: #203b36; font-size: clamp(25px, 7vw, 34px); line-height: 1.04; letter-spacing: -0.7px; }
+  .city-endpoint h1 { color: #203b36; font-size: clamp(21px, 5.8vw, 28px); line-height: 1.04; letter-spacing: -0.5px; }
   .city-endpoint--arrival h1 { color: #a95740; }
-  .city-endpoint p { font-size: 12px; }
+  .city-endpoint p { margin-top: 2px; font-size: 11px; }
   .trip-connector { margin-top: 4px; }
-  .daily-status { min-height: 0; gap: 6px; padding: 11px 0 0; border: 0; border-top: 1px solid #daddd3; }
+  .daily-status { min-height: 0; gap: 6px; padding: 0; border: 0; }
   .daily-status-head, .daily-status-foot { font-size: 9px; }
   .daily-status > strong { font-size: 12px; }
-  .play-layout { display: flex; flex-direction: column; align-items: stretch; gap: 15px; padding: 14px 0 24px; }
+  .play-layout { display: flex; flex-direction: column; align-items: stretch; gap: 15px; padding: 8px 0 24px; }
   .map-column, .control-column { display: contents; }
   .map-frame { order: -5; }
   .map-caption { order: -4; }

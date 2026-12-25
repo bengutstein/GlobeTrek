@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { searchCities } from "./city-search";
+import { getAvailableHelpDestinations, getHelpLine, HELP_MODES } from "./connection-help";
 import { DAILY_MIN_LEGS, generateDailyChallenge } from "./daily-challenge";
 import { calculateLoss, calculateScore, canCompleteJourney, canCompleteWithMinimum, destinationLocked, enumerateJourneys, enumerateParetoJourneys, getChallengeBenchmarks, getJourneyStatus, getReferenceBenchmarks, MAX_LEGS, validateMove } from "./game-engine";
 import { findBestRoute } from "./best-route";
@@ -340,6 +341,30 @@ describe("transport validation", () => {
     expect(getConnections("hanoi-vn", "shanghai-cn").some((edge) => edge.mode === "walk")).toBe(true);
     expect(getConnections("singapore-sg", "bangkok-th").some((edge) => edge.mode === "walk")).toBe(false);
     expect(getConnections("bangkok-th", "phnom-penh-kh").some((edge) => edge.mode === "walk")).toBe(false);
+  });
+
+  it("keeps Ho Chi Minh City connections usable and follows the Vietnam land corridor", () => {
+    const saigon = "ho-chi-minh-city-vn";
+    for (const [destination, modes] of [["da-nang-vn", ["walk", "bus", "train", "fly"]], ["hanoi-vn", ["walk", "bus", "train", "fly"]], ["phnom-penh-kh", ["walk", "bus", "fly"]]] as const) {
+      for (const mode of modes) {
+        for (const [from, to] of [[saigon, destination], [destination, saigon]]) {
+          const result = validateMove(from, to, mode, [from], 0);
+          expect(result.valid, `${from} to ${to} by ${mode}`).toBe(true);
+        }
+      }
+      expect(getAvailableHelpDestinations(saigon, HELP_MODES, [saigon], 0, "london", 0).find((item) => item.city.id === destination)?.modes).toEqual(expect.arrayContaining([...modes]));
+    }
+    const bus = getConnections(saigon, "hanoi-vn").find((edge) => edge.mode === "bus")!;
+    expect(expandConnection(bus).map((edge) => edge.destination)).toEqual(["da-nang-vn", "hanoi-vn"]);
+    expect(bus.costUsd).toBe(54);
+    expect(validateMove(saigon, "hanoi-vn", "bus", [saigon, "da-nang-vn"], 1)).toEqual({ valid: false, reason: "visited-city" });
+    expect(validateMove(saigon, "hanoi-vn", "walk", [saigon, "da-nang-vn"], 1).valid).toBe(true);
+    const walk = getConnections(saigon, "hanoi-vn").find((edge) => edge.mode === "walk")!;
+    expect(walk.costUsd).toBe(0);
+    expect(walk.showRouteInHelp).toBe(true);
+    expect(getHelpLine(walk)).toEqual(walk.route);
+    expect(walk.route.length).toBeGreaterThan(2);
+    expect(getConnections(saigon, "phnom-penh-kh").find((edge) => edge.mode === "fly")?.sourceUrl).toBe("https://www.flightsfrom.com/SGN-KTI");
   });
 
   it("connects South American cities with sourced coaches, walking estimates, and operating rail", () => {

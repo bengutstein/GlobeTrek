@@ -1180,6 +1180,28 @@ for (let index = connections.length - 1; index >= 0; index -= 1) {
   if (omittedMetroCities.has(connections[index].origin) || omittedMetroCities.has(connections[index].destination)) connections.splice(index, 1);
 }
 
+// Schematic land corridors follow Vietnam's north–south route and the
+// Cambodia border crossing instead of cutting directly across the coastline.
+const vietnamLandRoutes: [string, string, GeoPoint[]][] = [
+  ["hanoi-vn", "da-nang-vn", [[18.68, 105.68], [16.46, 107.59]]],
+  ["da-nang-vn", "ho-chi-minh-city-vn", [[13.78, 109.22], [12.24, 109.19], [10.95, 108.10]]],
+  ["hanoi-vn", "ho-chi-minh-city-vn", [[18.68, 105.68], [16.46, 107.59], [16.06778, 108.22083], [13.78, 109.22], [12.24, 109.19], [10.95, 108.10]]],
+  ["phnom-penh-kh", "ho-chi-minh-city-vn", [[11.25, 105.31], [11.08, 106.18]]],
+];
+for (const [from, to, via] of vietnamLandRoutes) {
+  for (const edge of connections) {
+    if (edge.mode === "fly" || edge.mode === "boat") continue;
+    if (!((edge.origin === from && edge.destination === to) || (edge.origin === to && edge.destination === from))) continue;
+    const points = [cityById.get(edge.origin)!.coordinates, ...(edge.origin === from ? via : [...via].reverse()), cityById.get(edge.destination)!.coordinates];
+    edge.route = points.slice(1).flatMap((point, index) => routeCoordinates(
+      { ...cityById.get(edge.origin)!, coordinates: points[index] },
+      { ...cityById.get(edge.destination)!, coordinates: point },
+      edge.mode,
+    ));
+    edge.showRouteInHelp = true;
+  }
+}
+
 // Combine existing edges of the same land mode. Combined bus itineraries keep
 // their base legs so mapped intermediate cities count; walking remains one leg.
 for (const mode of ["bus", "walk"] as const) {
@@ -1214,6 +1236,7 @@ for (const mode of ["bus", "walk"] as const) {
         costUsd: path.edges.reduce((sum, edge) => sum + edge.costUsd, 0),
         durationMinutes: path.edges.reduce((sum, edge) => sum + edge.durationMinutes, 0),
         route: path.edges.flatMap((edge) => edge.route),
+        ...(path.edges.some((edge) => edge.showRouteInHelp) ? { showRouteInHelp: true } : {}),
         ...(mode === "bus" ? { segments: path.edges } : {}),
         evidence: mode === "bus" ? `Estimated bus itinerary via ${via}; combined per-passenger fares and times, transfers and services not independently verified` : `Inferred walking journey via ${via}; combined estimates, route not independently verified`,
       });
