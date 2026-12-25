@@ -372,7 +372,7 @@ export default function GamePage() {
         <h2 id="rules-title" tabIndex={-1}>See the world, one stop at a time.</h2>
         <p id="rules-intro" className="rules-intro">Reach your destination while balancing time and cost.</p>
         <ol className="rules-list">
-          <li><strong>Choose a city.</strong> Tap a colored city; grey means unavailable. Purple marks your start. Use filters or tap ? for connection lines.</li>
+          <li><strong>Choose a city.</strong> Tap a colored city; grey means unavailable. Purple marks your start; orange marks your destination. Use filters or tap ? for connection lines.</li>
           <li><strong>Travel.</strong> Pick a mode and confirm. You have {MAX_LEGS} legs and can revisit cities. Bus stops count as legs; walks count as one.</li>
           <li><strong>Score.</strong> Reach your destination with a good balance of time and money. Routes and prices are estimates.</li>
         </ol>

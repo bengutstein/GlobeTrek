@@ -9,9 +9,11 @@ describe("map city availability", () => {
     journeyComplete: false, selectionEnabled: true,
   };
 
-  it("greys unavailable cities even when they are the destination, selected, or a hub", () => {
-    expect(mapCityKind("tokyo", context)).toBe("unreachable");
+  it("greys unavailable cities while keeping the destination identifiable", () => {
+    expect(mapCityKind("tokyo", context)).toBe("destination-unreachable");
     expect(canSelectMapCity("tokyo", context)).toBe(false);
+    expect(mapCityKind("tokyo", { ...context, reachableCities: new Set(["tokyo"]) })).toBe("destination");
+    expect(mapCityKind("tokyo", { ...context, currentId: "tokyo", journeyComplete: true })).toBe("destination-current");
     expect(mapCityKind("brussels", context)).toBe("reachable-hub");
     expect(canSelectMapCity("brussels", context)).toBe(true);
     expect(canSelectMapCity("paris", context)).toBe(true); // Returning to a visited city is allowed.
