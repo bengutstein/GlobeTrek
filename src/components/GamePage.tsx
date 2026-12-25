@@ -255,6 +255,10 @@ export default function GamePage() {
     }
   }
 
+  function openTripPlanner() {
+    document.getElementById("trip-planner")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  }
+
   function handleSearch(value: string) {
     setSearchValue(value);
     setSelectedCityId(findExactCity(value)?.id ?? "");
@@ -410,9 +414,10 @@ export default function GamePage() {
               {(Object.keys(MODE_INFO) as TransportMode[]).map((transport) => {
                 const option = MODE_INFO[transport];
                 const Icon = option.icon;
-                const available = availableConnections.some((connection) => connection.mode === transport);
+                const connection = availableConnections.find((item) => item.mode === transport);
+                const available = !!connection;
                 return <button key={transport} type="button" aria-pressed={selectedMode === transport} className={`transport-option transport-option--${option.className} ${selectedMode === transport ? "is-selected" : ""} ${!available ? "is-unavailable" : ""}`} disabled={!available || travelingLeg !== null} onClick={() => setSelectedMode(transport)} title={available ? `Travel by ${option.label.toLowerCase()}` : `No curated ${option.label.toLowerCase()} connection for this city pair`}>
-                  <Icon size={18} strokeWidth={1.8} /><span>{option.label}</span>{selectedMode === transport && <Check className="transport-check" size={13} />}
+                  <Icon size={18} strokeWidth={1.8} /><span>{option.label}</span>{connection && <small>{formatMoney(connection.costUsd)} · {formatDuration(connection.durationMinutes)}</small>}{selectedMode === transport && <Check className="transport-check" size={13} />}
                 </button>;
               })}
             </div>
@@ -456,6 +461,7 @@ export default function GamePage() {
           <div className="map-legend"><span><i className="legend-start" />START</span><span><i className="legend-current" />YOU</span><span><i className="legend-destination" />DESTINATION</span></div>
         </div>
         <div className="map-caption"><div><span className="caption-number">MAP</span><span>{finished ? (routeView === "best" && bestRoute && (mode !== "daily" || searchComplete) ? `Showing ${bestRouteLabel.toLowerCase()}.` : "Showing your completed route.") : `Lines show available connections from ${currentCity.name}. Tap a city to plan your next stop.`}</span></div><span className="map-scale-note">ROUTES ARE APPROXIMATE</span></div>
+        {!finished && selectedCity && selectedCityId !== currentCityId && <button type="button" className="map-plan-button" onClick={openTripPlanner}>Plan a trip to {selectedCity.name}<ArrowRight size={16} /></button>}
 
         <section className="connection-help" id="connection-help" aria-labelledby="connection-help-heading">
           <div className="help-header"><div><span className="help-kicker">AVAILABLE CONNECTIONS</span><h2 id="connection-help-heading">From {currentCity.name}</h2></div><span className="help-count">{helpDestinations.length} {helpDestinations.length === 1 ? "DESTINATION" : "DESTINATIONS"}</span></div>
