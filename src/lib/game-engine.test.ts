@@ -9,6 +9,32 @@ import { generatePracticeRoute } from "./practice-challenge";
 import { cities, expandConnection, getCity, getConnections, getOutgoingConnections, transportConnections } from "./transport-data";
 
 describe("transport validation", () => {
+  it("connects Mbuji-Mayi to Kinshasa and Lubumbashi by road and air", () => {
+    for (const [from, to] of [["kinshasa-cd", "mbuji-mayi-cd"], ["mbuji-mayi-cd", "kinshasa-cd"], ["lubumbashi-cd", "mbuji-mayi-cd"], ["mbuji-mayi-cd", "lubumbashi-cd"]]) {
+      for (const mode of ["fly", "bus", "walk"] as const) {
+        const edge = getConnections(from, to).find((connection) => connection.mode === mode && !connection.segments);
+        expect(edge, `${from} to ${to} by ${mode}`).toBeDefined();
+        expect(validateMove(from, to, mode, [from], 0).valid).toBe(true);
+        if (mode !== "fly") {
+          expect(edge!.evidence).toContain("not independently verified");
+          expect(edge!.showRouteInHelp).toBe(true);
+          expect(edge!.route.length).toBeGreaterThan(1);
+        }
+      }
+    }
+    for (const origin of ["johannesburg-za", "nairobi-ke", "kinshasa-cd"]) {
+      const flightToLubumbashi = getConnections(origin, "lubumbashi-cd").find((edge) => edge.mode === "fly");
+      expect(flightToLubumbashi?.sourceUrl, origin).toMatch(/^https:\/\//);
+      expect(validateMove(origin, "lubumbashi-cd", "fly", [origin], 0).valid).toBe(true);
+    }
+    const flight = getConnections("lubumbashi-cd", "mbuji-mayi-cd").find((edge) => edge.mode === "fly")!;
+    expect(flight.sourceUrl).toBe("https://www.flightsfrom.com/FBM-MJM");
+    expect(flight.durationMinutes).toBe(200);
+    const bus = getConnections("kinshasa-cd", "lubumbashi-cd").find((edge) => edge.mode === "bus");
+    expect(bus).toBeDefined();
+    expect(expandConnection(bus!).map((edge) => edge.destination)).toEqual(["mbuji-mayi-cd", "lubumbashi-cd"]);
+  });
+
   it("offers additional European hub flights to Africa with independently sourced return services", () => {
     for (const [origin, destination, forwardAirports, returnAirports] of [
       ["lisbon", "luanda-ao", "LIS-NBJ", "NBJ-LIS"],

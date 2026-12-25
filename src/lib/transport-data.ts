@@ -1152,6 +1152,40 @@ for (const [origin, destination, distance, cost, duration, description, source] 
   landDrive(origin, destination, distance, cost, duration, `${description}; distance, fuel, tolls and time are estimates, not turn-by-turn routing`);
 }
 
+// RN1 links Mbuji-Mayi to both Kinshasa and Lubumbashi. The source establishes
+// the road corridor only: coach availability and walkability are not verified.
+// Distances and journey times are approximate and conditions can be poor.
+const mbujiRoadCorridors: [string, string, number, number, number, GeoPoint[]][] = [
+  ["kinshasa-cd", "mbuji-mayi-cd", 1300, 85, 2880, [[-5.04, 18.82], [-6.42, 20.80], [-5.90, 22.42]]],
+  ["mbuji-mayi-cd", "lubumbashi-cd", 1050, 70, 2400, [[-7.00, 23.45], [-8.74, 24.99], [-10.98, 26.73]]],
+];
+for (const [origin, destination, distance, fare, busMinutes, via] of mbujiRoadCorridors) {
+  for (const mode of ["bus", "walk"] as const) {
+    const evidence = mode === "bus"
+      ? "Estimated passenger itinerary via the RN1 road corridor; bus service, transfers and current road access are not independently verified; fare and duration vary"
+      : "Estimated walking journey along the RN1 road corridor; pedestrian access and current road conditions are not independently verified; time excludes rest and accommodation";
+    corridor(origin, destination, mode, distance, mode === "bus" ? fare : 0,
+      mode === "bus" ? busMinutes : Math.round(distance / 4 * 60), evidence);
+    for (const edge of connections.slice(-2)) {
+      edge.sourceUrl = "https://wiki.openstreetmap.org/wiki/Congo-Kinshasa/Routes";
+      edge.checkedOn = "2026-12-25";
+      const points = [cityById.get(edge.origin)!.coordinates, ...(edge.origin === origin ? via : [...via].reverse()), cityById.get(edge.destination)!.coordinates];
+      edge.route = points.slice(1).flatMap((point, index) => routeCoordinates(
+        { ...cityById.get(edge.origin)!, coordinates: points[index] },
+        { ...cityById.get(edge.destination)!, coordinates: point },
+        mode,
+      ));
+      edge.showRouteInHelp = true;
+    }
+  }
+}
+
+// Both airports publish the domestic service; schedules are limited and vary.
+verifiedSources["fly|lubumbashi-cd|mbuji-mayi-cd"] = "https://www.flightsfrom.com/FBM-MJM";
+flight("lubumbashi-cd", "mbuji-mayi-cd", 751, 205, 200,
+  "FBM–MJM nonstop; limited departures; estimated one-way fare and duration include airport processing");
+for (const edge of connections.slice(-2)) edge.checkedOn = "2026-12-25";
+
 // Walks are deliberately separate from driving: a road or motorway alone does
 // not establish pedestrian access. These are provisional same-country routes,
 // not verified footpaths; walking times exclude rest, meals and accommodation.
@@ -1442,6 +1476,9 @@ const southAmericaAfricaFlightServices: SouthAmericaAfricaService[] = [
   ["sa-o-paulo-br", "rio-de-janeiro-br", 340, 70, 175, "GRU–GIG nonstop", "https://www.flightsfrom.com/GRU/destinations"],
   ["sa-o-paulo-br", "salvador-br", 1450, 110, 255, "GRU–SSA nonstop", "https://www.flightsfrom.com/GRU/destinations"],
   ["sa-o-paulo-br", "fortaleza-br", 2370, 150, 315, "GRU–FOR nonstop", "https://www.flightsfrom.com/GRU/destinations"],
+  ["johannesburg-za", "lubumbashi-cd", 1570, 320, 280, "JNB–FBM nonstop", "https://www.flightsfrom.com/JNB-FBM"],
+  ["nairobi-ke", "lubumbashi-cd", 1900, 300, 270, "NBO–FBM nonstop; limited weekly departures", "https://www.flightsfrom.com/NBO-FBM"],
+  ["kinshasa-cd", "lubumbashi-cd", 1561, 260, 270, "FIH–FBM nonstop", "https://www.flightsfrom.com/FIH-FBM"],
   ["johannesburg-za", "durban-za", 480, 95, 185, "JNB–DUR nonstop", "https://www.flightsfrom.com/JNB/destinations"],
   ["johannesburg-za", "harare-zw", 960, 180, 220, "JNB–HRE nonstop", "https://www.flightsfrom.com/JNB/destinations"],
   ["johannesburg-za", "lusaka-zm", 1200, 200, 240, "JNB–LUN nonstop", "https://www.flightsfrom.com/JNB/destinations"],
