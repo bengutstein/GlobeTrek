@@ -201,18 +201,15 @@ a { color: inherit; text-decoration: none; }
 .leaflet-control-attribution { color: #596d61 !important; background: rgba(248, 250, 245, 0.83) !important; font-size: 8px !important; }
 .leaflet-control-attribution a { color: #315d4c !important; }
 .atlas-marker-shell { border: 0; background: transparent; }
-.atlas-marker { position: relative; display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid rgba(39, 67, 54, 0.35); border-radius: 50%; background: rgba(251, 252, 248, 0.82); box-shadow: 0 1px 4px rgba(23, 46, 36, 0.2); }
-.atlas-marker i { width: 6px; height: 6px; border-radius: 50%; background: #668c78; }
-.atlas-marker--reachable { border-color: #326d5d; background: #fffefa; box-shadow: 0 0 0 2px rgba(50, 109, 93, 0.2); }
-.atlas-marker--reachable i { width: 8px; height: 8px; background: #326d5d; }
-.atlas-marker--start { border-color: #163e36; background: #163e36; box-shadow: 0 0 0 3px rgba(22, 62, 54, 0.18); }
-.atlas-marker--start i { background: #f2cf84; }
-.atlas-marker--current { border-color: #25745d; background: #25745d; box-shadow: 0 0 0 4px rgba(37, 116, 93, 0.2); }
-.atlas-marker--current i { background: white; }
-.atlas-marker--destination { border: 2px solid #ac563f; background: #fff8f1; box-shadow: 0 0 0 4px rgba(172, 86, 63, 0.17); }
-.atlas-marker--destination i { width: 7px; height: 7px; background: #b7563c; }
-.atlas-marker--selected { border-color: #b6863f; box-shadow: 0 0 0 4px rgba(182, 134, 63, 0.2); }
-.atlas-marker--selected i { background: #c29a55; }
+.atlas-marker { display: grid; place-items: center; width: 22px; height: 22px; }
+.atlas-marker i { width: 9px; height: 9px; border: 2px solid #fffefa; border-radius: 50%; background: #87978b; box-shadow: 0 1px 3px rgba(24, 45, 36, 0.3); }
+.atlas-marker--reachable i { width: 12px; height: 12px; background: #356e5c; box-shadow: 0 1px 4px rgba(24, 45, 36, 0.3); }
+.atlas-marker--hub i, .atlas-marker--reachable-hub i { width: 12px; height: 12px; background: #496f99; box-shadow: 0 1px 4px rgba(24, 45, 36, 0.3); }
+.atlas-marker--reachable-hub i { width: 14px; height: 14px; box-shadow: 0 0 0 2px rgba(73, 111, 153, 0.24), 0 1px 4px rgba(24, 45, 36, 0.3); }
+.atlas-marker--start i { width: 14px; height: 14px; background: #203d38; box-shadow: 0 0 0 2px rgba(32, 61, 56, 0.2), 0 1px 4px rgba(24, 45, 36, 0.25); }
+.atlas-marker--current i { width: 16px; height: 16px; background: #2c765e; box-shadow: 0 0 0 3px rgba(44, 118, 94, 0.24), 0 1px 4px rgba(24, 45, 36, 0.25); }
+.atlas-marker--destination i { width: 16px; height: 16px; background: #b75b42; box-shadow: 0 0 0 3px rgba(183, 91, 66, 0.22), 0 1px 4px rgba(24, 45, 36, 0.25); }
+.atlas-marker--selected i { width: 15px; height: 15px; background: #b7863e; box-shadow: 0 0 0 3px rgba(183, 134, 62, 0.22), 0 1px 4px rgba(24, 45, 36, 0.25); }
 .traveler-glyph { display: grid; place-items: center; width: 30px; height: 30px; border: 2px solid white; border-radius: 50%; color: white; background: #264e42; box-shadow: 0 2px 9px rgba(19, 49, 37, 0.35); font-size: 16px; animation: traveler-pulse 820ms ease-in-out infinite alternate; }
 .leaflet-tooltip { padding: 5px 8px !important; border: 1px solid #d6dfd6 !important; border-radius: 2px !important; color: #294439 !important; background: rgba(251, 252, 248, 0.96) !important; box-shadow: 0 3px 9px rgba(30, 51, 41, 0.1) !important; font-size: 10px !important; }
 .leaflet-tooltip-top::before { border-top-color: #d6dfd6 !important; }
@@ -232,7 +229,8 @@ a { color: inherit; text-decoration: none; }
 .map-legend i { width: 7px; height: 7px; border: 1px solid #6b8f7b; border-radius: 50%; background: #f8fbf6; }
 .map-legend .legend-start { border-color: #173f36; background: #173f36; }
 .map-legend .legend-current { border-color: #28745d; background: #28745d; box-shadow: 0 0 0 2px rgba(40, 116, 93, 0.2); }
-.map-legend .legend-destination { border: 2px solid #b45a40; }
+.map-legend .legend-destination { border-color: #b75b42; background: #b75b42; }
+.map-legend .legend-hub { border-color: #496f99; background: #496f99; }
 .map-caption { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 35px; color: #718077; font-size: 9px; }
 .map-caption > div { display: flex; align-items: center; gap: 9px; }
 .map-plan-button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 46px; padding: 10px 14px; border: 1px solid #b9c9be; border-radius: 4px; background: #f5f8f2; color: #254c3e; font-size: 13px; font-weight: 650; text-align: left; cursor: pointer; }

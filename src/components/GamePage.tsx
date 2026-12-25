@@ -458,7 +458,7 @@ export default function GamePage() {
           <div className="map-current-tag"><MapPin size={14} /><span>YOU ARE HERE</span><strong>{currentCity.name}</strong></div>
           {travelingLeg && <div className="map-travel-status"><span className="travel-status-pulse" />TRAVEL IN PROGRESS</div>}
           <div className="map-mode-key" aria-label="Connection colors">{HELP_MODES.filter((transport) => helpModes.includes(transport)).map((transport) => <span key={transport}><i style={{ backgroundColor: MODE_COLORS[transport] }} />{MODE_INFO[transport].label}</span>)}</div>
-          <div className="map-legend"><span><i className="legend-start" />START</span><span><i className="legend-current" />YOU</span><span><i className="legend-destination" />DESTINATION</span></div>
+          <div className="map-legend"><span><i className="legend-start" />START</span><span><i className="legend-current" />YOU</span><span><i className="legend-destination" />DESTINATION</span><span><i className="legend-hub" />HUB</span></div>
         </div>
         <div className="map-caption"><div><span className="caption-number">MAP</span><span>{finished ? (routeView === "best" && bestRoute && (mode !== "daily" || searchComplete) ? `Showing ${bestRouteLabel.toLowerCase()}.` : "Showing your completed route.") : `Lines show available connections from ${currentCity.name}. Tap a city to plan your next stop.`}</span></div><span className="map-scale-note">ROUTES ARE APPROXIMATE</span></div>
         {!finished && selectedCity && selectedCityId !== currentCityId && <button type="button" className="map-plan-button" onClick={openTripPlanner}>Plan a trip to {selectedCity.name}<ArrowRight size={16} /></button>}

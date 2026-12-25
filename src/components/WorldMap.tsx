@@ -6,7 +6,7 @@ import { MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap, useMapEvent
 import { getHelpLine, MODE_COLORS } from "@/lib/connection-help";
 import { cityCountry } from "@/lib/city-search";
 import { minimumWorldZoom } from "@/lib/map-bounds";
-import { cities, getCity } from "@/lib/transport-data";
+import { cities, getCity, transportConnections } from "@/lib/transport-data";
 import type { Connection, GeoPoint } from "@/lib/types";
 
 type WorldMapProps = {
@@ -25,7 +25,17 @@ type WorldMapProps = {
 // Web Mercator's usable latitude range, with just one copy of the world.
 const WORLD_BOUNDS: L.LatLngBoundsExpression = [[-85.05112878, -180], [85.05112878, 180]];
 
-function markerIcon(kind: "city" | "reachable" | "start" | "current" | "destination" | "selected" | "traveler") {
+// A hub has flights to at least eight distinct cities in the game network.
+const flightDestinations = new Map<string, Set<string>>();
+for (const connection of transportConnections) {
+  if (connection.mode !== "fly") continue;
+  const destinations = flightDestinations.get(connection.origin) ?? new Set<string>();
+  destinations.add(connection.destination);
+  flightDestinations.set(connection.origin, destinations);
+}
+const hubCities = new Set([...flightDestinations].filter(([, destinations]) => destinations.size >= 8).map(([id]) => id));
+
+function markerIcon(kind: "city" | "reachable" | "hub" | "reachable-hub" | "start" | "current" | "destination" | "selected" | "traveler") {
   const icon = kind === "traveler"
     ? "<span class=\"traveler-glyph\">✦</span>"
     : `<span class="atlas-marker atlas-marker--${kind}"><i></i></span>`;
@@ -165,7 +175,7 @@ export default function WorldMap({ originId, destinationId, currentId, selectedI
     <MapInteractions onSelectCity={onSelectCity} />
     <RouteLines legs={completedLegs} previewLeg={previewLeg} travelingLeg={travelingLeg} helpConnections={helpConnections} />
     {cities.map((city) => {
-      const kind = city.id === currentId ? "current" : city.id === destinationId ? "destination" : city.id === originId ? "start" : city.id === selectedId ? "selected" : reachableCities.has(city.id) ? "reachable" : "city";
+      const kind = city.id === currentId ? "current" : city.id === destinationId ? "destination" : city.id === originId ? "start" : city.id === selectedId ? "selected" : hubCities.has(city.id) ? (reachableCities.has(city.id) ? "reachable-hub" : "hub") : reachableCities.has(city.id) ? "reachable" : "city";
       return <Marker key={city.id} position={city.coordinates} icon={markerIcon(kind)} eventHandlers={{ click: () => onSelectCity(city.id) }}>
         <Tooltip direction="top" offset={[0, -8]}>{city.name}, {cityCountry(city)}</Tooltip>
       </Marker>;
