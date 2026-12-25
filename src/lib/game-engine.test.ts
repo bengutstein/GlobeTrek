@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { searchCities } from "./city-search";
 import { getAvailableHelpDestinations, getHelpLine, HELP_MODES } from "./connection-help";
-import { DAILY_REFERENCE_LEGS, generateDailyChallenge } from "./daily-challenge";
+import { DAILY_MIN_ROUTE_LEGS, generateDailyChallenge } from "./daily-challenge";
 import { calculateLoss, calculateScore, canCompleteJourney, canCompleteWithMinimum, destinationLocked, enumerateJourneys, enumerateParetoJourneys, getChallengeBenchmarks, getJourneyStatus, getReferenceBenchmarks, MAX_LEGS, validateMove } from "./game-engine";
 import { findBestRoute } from "./best-route";
 import { normalizeSavedLegs } from "./persistence";
@@ -604,13 +604,15 @@ describe("daily challenge generation", () => {
     expect(generateDailyChallenge(localDate)).toEqual(generateDailyChallenge(new Date("2026-12-25T00:00:00Z")));
   });
 
-  it("draws worldwide endpoints with a valid five-leg reference", () => {
+  it("draws worldwide endpoints whose shortest route has at least four stops", () => {
     const origins = new Set<string>();
     const regions = new Set<string>();
     for (let offset = 0; offset < 60; offset += 1) {
       const challenge = generateDailyChallenge(new Date(Date.UTC(2026, 0, 1 + offset)));
       const legs = challenge.referenceLegs;
-      expect(legs).toHaveLength(DAILY_REFERENCE_LEGS);
+      expect(legs.length).toBeGreaterThanOrEqual(DAILY_MIN_ROUTE_LEGS);
+      expect(legs.length).toBeLessThanOrEqual(MAX_LEGS);
+      expect(canCompleteJourney(challenge.origin, challenge.destination, DAILY_MIN_ROUTE_LEGS - 1)).toBe(false);
       expect(legs[0].origin).toBe(challenge.origin);
       expect(legs.at(-1)?.destination).toBe(challenge.destination);
       const visited = [challenge.origin];
@@ -618,9 +620,9 @@ describe("daily challenge generation", () => {
         expect(validateMove(visited.at(-1)!, leg.destination, leg.mode, visited, index).valid).toBe(true);
         visited.push(leg.destination);
       }
-      expect(new Set(visited).size).toBe(DAILY_REFERENCE_LEGS + 1);
+      expect(new Set(visited).size).toBe(legs.length + 1);
       if (offset < 10) {
-        for (let index = 0; index < DAILY_REFERENCE_LEGS; index += 1) {
+        for (let index = 0; index < legs.length; index += 1) {
           expect(getJourneyStatus(challenge.origin, challenge.destination, legs.slice(0, index), 0)).toBe("in-progress");
         }
       }

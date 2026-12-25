@@ -1,7 +1,9 @@
-import { cities, getCity, getStepConnections } from "./transport-data";
+import { cities, getStepConnections } from "./transport-data";
+import { MAX_LEGS } from "./game-engine";
 import type { Connection, DailyChallenge } from "./types";
 
-export const DAILY_REFERENCE_LEGS = 5;
+// Four intermediate stops require at least five travel legs.
+export const DAILY_MIN_ROUTE_LEGS = 5;
 export type GeneratedDailyChallenge = DailyChallenge & { referenceLegs: Connection[] };
 
 const epoch = Date.UTC(2025, 0, 1);
@@ -16,8 +18,8 @@ function stableHash(value: string): number {
   return hash >>> 0;
 }
 
-// Use the UTC date as a seed so every player gets the same route. Construct a
-// reference itinerary first so each daily puzzle has a valid route and baseline.
+// Choose a daily pair whose shortest possible journey has four or more stops.
+// This shapes the puzzle itself without imposing an extra rule on the player.
 export function generateDailyChallenge(date = new Date()): GeneratedDailyChallenge {
   const dateKey = date.toISOString().slice(0, 10);
   if (cached?.date === dateKey) return cached;
@@ -30,32 +32,30 @@ export function generateDailyChallenge(date = new Date()): GeneratedDailyChallen
   const start = Math.floor(random() * cities.length);
   for (let offset = 0; offset < cities.length; offset += 1) {
     const origin = cities[(start + offset) % cities.length];
-    const visited = new Set([origin.id]);
-    const referenceLegs: Connection[] = [];
-    let current = origin.id;
-    for (let leg = 0; leg < DAILY_REFERENCE_LEGS; leg += 1) {
-      // Choose the city first so routes with several modes do not dominate.
-      const byDestination = new Map<string, Connection[]>();
+    const paths = new Map<string, Connection[]>([[origin.id, []]]);
+    const queue = [origin.id];
+    for (let index = 0; index < queue.length; index += 1) {
+      const current = queue[index];
+      const path = paths.get(current)!;
+      if (path.length >= MAX_LEGS) continue;
+      const outgoing = new Map<string, Connection>();
       for (const edge of getStepConnections(current)) {
-        if (!visited.has(edge.destination)) byDestination.set(edge.destination, [...(byDestination.get(edge.destination) ?? []), edge]);
+        const previous = outgoing.get(edge.destination);
+        if (!previous || (previous.mode === "walk" && edge.mode !== "walk") || (previous.mode !== "walk" && edge.mode !== "walk" && edge.durationMinutes < previous.durationMinutes)) outgoing.set(edge.destination, edge);
       }
-      const choices = [...byDestination.values()];
-      if (!choices.length) break;
-      const options = choices[Math.floor(random() * choices.length)];
-      // Prefer public transport for a useful cost/time reference; use walking
-      // where it is the only available mode.
-      const transport = options.filter((edge) => edge.mode !== "walk");
-      const available = transport.length ? transport : options;
-      const selected = available[Math.floor(random() * available.length)];
-      referenceLegs.push(selected);
-      current = selected.destination;
-      visited.add(current);
+      for (const edge of outgoing.values()) {
+        if (paths.has(edge.destination)) continue;
+        paths.set(edge.destination, [...path, edge]);
+        queue.push(edge.destination);
+      }
     }
-    if (referenceLegs.length !== DAILY_REFERENCE_LEGS) continue;
-    const destination = getCity(current)!;
+    const destinations = cities.filter((city) => (paths.get(city.id)?.length ?? 0) >= DAILY_MIN_ROUTE_LEGS);
+    if (!destinations.length) continue;
+    const destination = destinations[Math.floor(random() * destinations.length)];
+    const referenceLegs = paths.get(destination.id)!;
     const category = origin.region !== destination.region ? "Intercontinental" : origin.countryCode !== destination.countryCode ? "International" : "Cross-country";
-    cached = { number: dayNumber + 1, date: dateKey, category, origin: origin.id, destination: current, referenceLegs };
+    cached = { number: dayNumber + 1, date: dateKey, category, origin: origin.id, destination: destination.id, referenceLegs };
     return cached;
   }
-  throw new Error(`No ${DAILY_REFERENCE_LEGS}-leg reference journey is available on this map`);
+  throw new Error(`No daily journey requiring ${DAILY_MIN_ROUTE_LEGS} legs is available on this map`);
 }
