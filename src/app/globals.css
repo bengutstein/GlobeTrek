@@ -222,6 +222,7 @@ a { color: inherit; text-decoration: none; }
 .atlas-marker-shell { border: 0; background: transparent; }
 .atlas-marker { display: grid; place-items: center; width: 22px; height: 22px; }
 .atlas-marker i { width: 9px; height: 9px; border: 2px solid #fffefa; border-radius: 50%; background: #87978b; box-shadow: 0 1px 3px rgba(24, 45, 36, 0.3); }
+.atlas-marker--unreachable i { background: #a8aeaa; border-color: #edf0ed; box-shadow: 0 1px 3px rgba(35, 45, 39, 0.16); }
 .atlas-marker--reachable i { width: 12px; height: 12px; background: #356e5c; box-shadow: 0 1px 4px rgba(24, 45, 36, 0.3); }
 .atlas-marker--hub i, .atlas-marker--reachable-hub i { width: 12px; height: 12px; background: #496f99; box-shadow: 0 1px 4px rgba(24, 45, 36, 0.3); }
 .atlas-marker--reachable-hub i { width: 14px; height: 14px; box-shadow: 0 0 0 2px rgba(73, 111, 153, 0.24), 0 1px 4px rgba(24, 45, 36, 0.3); }
@@ -232,20 +233,21 @@ a { color: inherit; text-decoration: none; }
 .traveler-glyph { display: grid; place-items: center; width: 30px; height: 30px; border: 2px solid white; border-radius: 50%; color: white; background: #264e42; box-shadow: 0 2px 9px rgba(19, 49, 37, 0.35); font-size: 16px; animation: traveler-pulse 820ms ease-in-out infinite alternate; }
 .leaflet-tooltip { padding: 5px 8px !important; border: 1px solid #d6dfd6 !important; border-radius: 2px !important; color: #294439 !important; background: rgba(251, 252, 248, 0.96) !important; box-shadow: 0 3px 9px rgba(30, 51, 41, 0.1) !important; font-size: 10px !important; }
 .leaflet-tooltip-top::before { border-top-color: #d6dfd6 !important; }
-.traveling-route { stroke-dasharray: 11 8; animation: route-dash 550ms linear infinite; }
 .map-current-tag { position: absolute; z-index: 500; right: 14px; bottom: 40px; display: grid; grid-template-columns: 18px auto; align-items: center; column-gap: 6px; min-width: 142px; padding: 9px 11px; border: 1px solid rgba(65, 88, 73, 0.25); background: rgba(249, 251, 246, 0.9); box-shadow: 0 4px 15px rgba(31, 52, 42, 0.11); pointer-events: none; }
 .map-current-tag svg { grid-row: span 2; color: #b75b42; }
 .map-current-tag > span { color: #849087; font-size: 6px; font-weight: 700; }
 .map-current-tag > strong { color: #27473a; font-family: "Iowan Old Style", "Baskerville", Georgia, serif; font-size: 13px; font-weight: 500; }
 .map-travel-status { position: absolute; z-index: 500; top: 43px; left: 13px; display: flex; align-items: center; gap: 7px; padding: 7px 9px; border: 1px solid rgba(40, 84, 65, 0.18); background: rgba(248, 251, 246, 0.93); color: #335e49; font-size: 7px; font-weight: 700; letter-spacing: 0.6px; }
 .travel-status-pulse { width: 6px; height: 6px; border-radius: 50%; background: #4b9a70; animation: status-pulse 700ms ease-in-out infinite alternate; }
-.map-legend { position: absolute; z-index: 500; bottom: 12px; left: 12px; display: flex; gap: 11px; padding: 7px 9px; border: 1px solid rgba(64, 83, 69, 0.19); background: rgba(248, 250, 245, 0.86); color: #53675c; font-size: 7px; font-weight: 700; pointer-events: none; }
+.map-legend { position: absolute; z-index: 500; bottom: 12px; left: 12px; display: flex; flex-wrap: wrap; max-width: calc(100% - 24px); gap: 11px; padding: 7px 9px; border: 1px solid rgba(64, 83, 69, 0.19); background: rgba(248, 250, 245, 0.86); color: #53675c; font-size: 7px; font-weight: 700; pointer-events: none; }
 .map-mode-key { position: absolute; z-index: 500; bottom: 48px; left: 12px; display: flex; flex-wrap: wrap; gap: 6px 10px; max-width: calc(100% - 24px); padding: 7px 9px; border: 1px solid rgba(64, 83, 69, 0.19); border-radius: 4px; background: rgba(255, 254, 250, 0.94); color: #344d40; font-size: 10px; font-weight: 600; pointer-events: none; }
 .map-mode-key:empty { display: none; }
 .map-mode-key span { display: inline-flex; align-items: center; gap: 4px; }
 .map-mode-key svg { flex: 0 0 30px; }
 .map-legend span { display: flex; align-items: center; gap: 5px; }
 .map-legend i { width: 7px; height: 7px; border: 1px solid #6b8f7b; border-radius: 50%; background: #f8fbf6; }
+.map-legend .legend-reachable { border-color: #356e5c; background: #356e5c; }
+.map-legend .legend-unreachable { border-color: #a8aeaa; background: #a8aeaa; }
 .map-legend .legend-start { border-color: #173f36; background: #173f36; }
 .map-legend .legend-current { border-color: #28745d; background: #28745d; box-shadow: 0 0 0 2px rgba(40, 116, 93, 0.2); }
 .map-legend .legend-destination { border-color: #b75b42; background: #b75b42; }
@@ -339,7 +341,6 @@ a { color: inherit; text-decoration: none; }
 .footer-results { display: flex; gap: 9px; }
 
 @keyframes reveal-up { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes route-dash { to { stroke-dashoffset: -19; } }
 @keyframes traveler-pulse { to { transform: scale(1.12); } }
 @keyframes status-pulse { to { opacity: 0.4; transform: scale(0.75); } }
 @keyframes compass-turn { to { transform: rotate(360deg); } }

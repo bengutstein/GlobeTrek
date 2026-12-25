@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import { generateDailyChallenge } from "@/lib/daily-challenge";
 import { cityCountry, cityLabel, findExactCity, searchCities } from "@/lib/city-search";
-import { getAvailableHelpDestinations, HELP_MODES, MODE_COLORS, MODE_DASHES } from "@/lib/connection-help";
+import { getAvailableHelpDestinations, HELP_MODES, MODE_COLORS } from "@/lib/connection-help";
 import { calculateLoss, calculateScore, getChallengeBenchmarks, getJourneyStatus, getReferenceBenchmarks, MAX_LEGS, summarizeJourney, validateMove } from "@/lib/game-engine";
 import type { BestRouteResult } from "@/lib/best-route";
 import { normalizeSavedLegs } from "@/lib/persistence";
@@ -181,7 +181,6 @@ export default function GamePage() {
   const availableConnections = moveResults.filter(({ result }) => result.valid).map(({ connection }) => connection);
   const unavailableReason = moveResults.find(({ result }) => !result.valid)?.result;
   const currentQuote = selectedMode ? availableConnections.find((connection) => connection.mode === selectedMode) : undefined;
-  const previewLeg = travelingLeg ?? currentQuote;
   const helpDestinations = useMemo(() => {
     const visitedCities = [challenge.origin, ...legs.map((leg) => leg.destination)];
     return getAvailableHelpDestinations(currentCityId, helpModes, visitedCities, legs.length, challenge.destination, minimumLegs);
@@ -357,6 +356,8 @@ export default function GamePage() {
     }
   }
 
+  const displayedLegs = finished && routeView === "best" && bestRoute && (mode !== "daily" || searchComplete) ? bestRoute.legs : legs;
+  const visibleMapModes = HELP_MODES.filter((transport) => displayedLegs.some((leg) => leg.mode === transport) || travelingLeg?.mode === transport);
   const routeModes = legs.map((leg) => MODE_INFO[leg.mode]);
   const averageScore = stats.scores.length ? Math.round(stats.scores.reduce((total, value) => total + value, 0) / stats.scores.length) : 0;
   const yesterday = new Date(`${challenge.date}T00:00:00Z`);
@@ -370,7 +371,7 @@ export default function GamePage() {
         <h2 id="rules-title" tabIndex={-1}>See the world, one stop at a time.</h2>
         <p id="rules-intro" className="rules-intro">Get from your starting city to your destination while balancing the cost and time of your journey.</p>
         <ol className="rules-list">
-          <li><strong>Choose your next city.</strong> Tap the map or use the list of available connections.</li>
+          <li><strong>Choose your next city.</strong> Colored cities are reachable from your current city; grey cities are unavailable. Tap a colored city or use the connections list. Transport filters change which cities are available.</li>
           <li><strong>Pick how to travel.</strong> Compare the estimated cost and time, then confirm your move.</li>
           <li><strong>Plan your route.</strong> You have up to {MAX_LEGS} legs and can return to cities you have visited. Each trip counts toward your total; bus journeys count the mapped stops they pass through, while walking counts as one leg.</li>
           <li><strong>Reach your destination.</strong> Your score rewards a balance of cost and time. Explore the daily route or try a random practice journey.</li>
@@ -503,14 +504,14 @@ export default function GamePage() {
       <section className="map-column" aria-label="Interactive route map">
         <div className="map-frame">
           <div className="map-topline"><span><i />WORLD ATLAS</span><span>{cities.length} CITIES · {MAX_LEGS} LEGS MAX</span></div>
-          <WorldMap originId={challenge.origin} destinationId={challenge.destination} currentId={currentCityId} selectedId={selectedCityId} completedLegs={finished && routeView === "best" && bestRoute && (mode !== "daily" || searchComplete) ? bestRoute.legs : legs} previewLeg={previewLeg ?? undefined} travelingLeg={travelingLeg ?? undefined} helpConnections={finished ? [] : helpConnections} onSelectCity={chooseCity} onTravelComplete={finishTravel} />
+          <WorldMap originId={challenge.origin} destinationId={challenge.destination} currentId={currentCityId} selectedId={selectedCityId} completedLegs={displayedLegs} travelingLeg={travelingLeg ?? undefined} helpConnections={helpConnections} journeyComplete={finished} selectionEnabled={!finished && !travelingLeg && journeyStatus !== "leg-limit"} onSelectCity={chooseCity} onTravelComplete={finishTravel} />
           <div className="map-current-tag"><MapPin size={14} /><span>YOU ARE HERE</span><strong>{currentCity.name}</strong></div>
           {travelingLeg && <div className="map-travel-status"><span className="travel-status-pulse" />TRAVEL IN PROGRESS</div>}
-          <div className="map-mode-key" aria-label="Connection lines">{HELP_MODES.filter((transport) => helpModes.includes(transport)).map((transport) => <span key={transport}><svg width="30" height="8" viewBox="0 0 30 8" aria-hidden="true"><line x1="1.5" y1="4" x2="28.5" y2="4" stroke={MODE_COLORS[transport]} strokeWidth="3" strokeOpacity="0.8" strokeLinecap="round" strokeDasharray={MODE_DASHES[transport]} /></svg>{MODE_INFO[transport].label}</span>)}</div>
-          <div className="map-legend"><span><i className="legend-start" />START</span><span><i className="legend-current" />YOU</span><span><i className="legend-destination" />DESTINATION</span><span><i className="legend-hub" />HUB</span></div>
+          {visibleMapModes.length > 0 && <div className="map-mode-key" aria-label="Journey route colors">{visibleMapModes.map((transport) => <span key={transport}><svg width="30" height="8" viewBox="0 0 30 8" aria-hidden="true"><line x1="1.5" y1="4" x2="28.5" y2="4" stroke={MODE_COLORS[transport]} strokeWidth="3" strokeOpacity="0.8" strokeLinecap="round" /></svg>{MODE_INFO[transport].label}</span>)}</div>}
+          <div className="map-legend"><span><i className="legend-current" />YOU</span><span><i className="legend-reachable" />AVAILABLE</span><span><i className="legend-hub" />HUB</span><span><i className="legend-unreachable" />UNAVAILABLE</span><span><i className="legend-destination" />DESTINATION</span></div>
         </div>
-        <div className="map-caption"><div><span className="caption-number">MAP</span><span>{finished ? (routeView === "best" && bestRoute && (mode !== "daily" || searchComplete) ? `Showing ${bestRouteLabel.toLowerCase()}.` : "Showing your completed route.") : `Lines show available connections from ${currentCity.name}. Tap a city to plan your next stop.`}</span></div><span className="map-scale-note">ROUTES ARE APPROXIMATE</span></div>
-        {!finished && selectedCity && selectedCityId !== currentCityId && <button type="button" className="map-plan-button" onClick={openTripPlanner}>Plan a trip to {selectedCity.name}<ArrowRight size={16} /></button>}
+        <div className="map-caption"><div><span className="caption-number">MAP</span><span>{finished ? (routeView === "best" && bestRoute && (mode !== "daily" || searchComplete) ? `Showing ${bestRouteLabel.toLowerCase()}.` : "Showing your completed route.") : `Colored cities are reachable from ${currentCity.name}; grey cities are unavailable. Tap a colored city to plan your next stop.`}</span></div><span className="map-scale-note">ROUTES ARE APPROXIMATE</span></div>
+        {!finished && selectedCity && helpDestinations.some((group) => group.city.id === selectedCityId) && <button type="button" className="map-plan-button" onClick={openTripPlanner}>Plan a trip to {selectedCity.name}<ArrowRight size={16} /></button>}
 
         <section className="connection-help" id="connection-help" aria-labelledby="connection-help-heading">
           <div className="help-header"><div><span className="help-kicker">AVAILABLE CONNECTIONS</span><h2 id="connection-help-heading">From {currentCity.name}</h2></div><span className="help-count">{helpDestinations.length} {helpDestinations.length === 1 ? "DESTINATION" : "DESTINATIONS"}</span></div>
@@ -528,7 +529,7 @@ export default function GamePage() {
               <ArrowRight size={15} className="help-city-arrow" />
             </button>
           </li>)}</ul> : <p className="help-empty">No connections match these modes. Turn a mode on to see its destinations.</p>}
-          <p className="help-note">Only available stops are shown. Lines are schematic and may overlap; use the mode filters to isolate them.</p>
+          <p className="help-note">The list and map show available stops for the selected transport modes.</p>
         </section>
 
         {finished && <section className="postgame-panel">

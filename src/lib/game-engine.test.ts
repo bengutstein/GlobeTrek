@@ -9,6 +9,31 @@ import { generatePracticeRoute } from "./practice-challenge";
 import { cities, expandConnection, getCity, getConnections, getOutgoingConnections, transportConnections } from "./transport-data";
 
 describe("transport validation", () => {
+  it("offers Paris–London, Paris–Berlin and other European trains on the map and in both directions", () => {
+    for (const [origin, destination] of [
+      ["paris", "london"], ["paris", "berlin"], ["paris", "frankfurt-am-main-de"],
+      ["paris", "munich-de"], ["paris", "ko-ln-de"], ["berlin", "warsaw-pl"],
+      ["berlin", "munich-de"], ["barcelona", "valencia-es"],
+      ["vienna-at", "zagreb-hr"], ["budapest-hu", "bucharest-ro"],
+    ]) {
+      for (const [from, to] of [[origin, destination], [destination, origin]]) {
+        const trains = getConnections(from, to).filter((edge) => edge.mode === "train");
+        expect(trains, `${from} to ${to}`).toHaveLength(1);
+        expect(trains[0].sourceUrl).toMatch(/^https:\/\//);
+        expect(trains[0].costUsd).toBeGreaterThan(0);
+        expect(trains[0].durationMinutes).toBeGreaterThan(0);
+        expect(validateMove(from, to, "train", [from], 0).valid).toBe(true);
+        const help = getAvailableHelpDestinations(from, HELP_MODES, [from], 0, "honolulu", 0);
+        expect(help.find((item) => item.city.id === to)?.modes).toContain("train");
+      }
+    }
+    const parisBerlin = getConnections("paris", "berlin").find((edge) => edge.mode === "train")!;
+    expect(parisBerlin.evidence).toContain("Direct Paris–Berlin ICE");
+    expect(parisBerlin.durationMinutes).toBe(470);
+    const sweden = getConnections("copenhagen-dk", "stockholm-se").find((edge) => edge.mode === "train")!;
+    expect(sweden.evidence).toContain("change at Malmö");
+  });
+
   it("connects Mbuji-Mayi to Kinshasa and Lubumbashi by road and air", () => {
     for (const [from, to] of [["kinshasa-cd", "mbuji-mayi-cd"], ["mbuji-mayi-cd", "kinshasa-cd"], ["lubumbashi-cd", "mbuji-mayi-cd"], ["mbuji-mayi-cd", "lubumbashi-cd"]]) {
       for (const mode of ["fly", "bus", "walk"] as const) {

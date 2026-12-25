@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import { MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
-import { getHelpLine, MODE_COLORS, MODE_DASHES } from "@/lib/connection-help";
+import { MODE_COLORS } from "@/lib/connection-help";
+import { canSelectMapCity, mapCityKind, type MapCityKind } from "@/lib/map-city-state";
 import { cityCountry } from "@/lib/city-search";
 import { minimumWorldZoom } from "@/lib/map-bounds";
 import { cities, getCity, transportConnections } from "@/lib/transport-data";
@@ -15,9 +16,10 @@ type WorldMapProps = {
   currentId: string;
   selectedId: string;
   completedLegs: Connection[];
-  previewLeg?: Connection;
   travelingLeg?: Connection;
   helpConnections: Connection[];
+  journeyComplete: boolean;
+  selectionEnabled: boolean;
   onSelectCity: (cityId: string) => void;
   onTravelComplete: () => void;
 };
@@ -35,14 +37,14 @@ for (const connection of transportConnections) {
 }
 const hubCities = new Set([...flightDestinations].filter(([, destinations]) => destinations.size >= 8).map(([id]) => id));
 
-function markerIcon(kind: "city" | "reachable" | "hub" | "reachable-hub" | "start" | "current" | "destination" | "selected" | "traveler") {
+function markerIcon(kind: MapCityKind | "traveler") {
   const icon = kind === "traveler"
     ? "<span class=\"traveler-glyph\">✦</span>"
     : `<span class="atlas-marker atlas-marker--${kind}"><i></i></span>`;
   return L.divIcon({ className: "atlas-marker-shell", html: icon, iconSize: kind === "traveler" ? [34, 34] : [22, 22], iconAnchor: kind === "traveler" ? [17, 17] : [11, 11] });
 }
 
-function MapInteractions({ onSelectCity }: { onSelectCity: (cityId: string) => void }) {
+function MapInteractions({ onSelectCity, currentId, reachableCities, journeyComplete, selectionEnabled }: { onSelectCity: (cityId: string) => void; currentId: string; reachableCities: ReadonlySet<string>; journeyComplete: boolean; selectionEnabled: boolean }) {
   useMapEvents({
     click(event) {
       let closest: { id: string; distance: number } | undefined;
@@ -51,7 +53,7 @@ function MapInteractions({ onSelectCity }: { onSelectCity: (cityId: string) => v
         const distance = event.latlng.distanceTo(point);
         if (!closest || distance < closest.distance) closest = { id: city.id, distance };
       }
-      if (closest && closest.distance < 150_000) onSelectCity(closest.id);
+      if (closest && closest.distance < 150_000 && canSelectMapCity(closest.id, { currentId, reachableCities, journeyComplete, selectionEnabled })) onSelectCity(closest.id);
     },
   });
   return null;
@@ -148,18 +150,14 @@ function TravelerAnimation({ connection, onComplete }: { connection: Connection;
   return <Marker position={position} icon={markerIcon("traveler")} zIndexOffset={1200} interactive={false} />;
 }
 
-function RouteLines({ legs, previewLeg, travelingLeg, helpConnections }: { legs: Connection[]; previewLeg?: Connection; travelingLeg?: Connection; helpConnections: Connection[] }) {
-  const lineOptions = useMemo(() => ({ color: "#315f53", weight: 4, opacity: 0.88, lineCap: "round" as const, lineJoin: "round" as const }), []);
-
+function RouteLines({ legs, travelingLeg }: { legs: Connection[]; travelingLeg?: Connection }) {
   return <>
-    {helpConnections.flatMap((connection, index) => getHelpLine(connection).map((segment, segmentIndex) => <Polyline key={`help-${connection.id}-${index}-${segmentIndex}`} positions={segment} pathOptions={{ color: MODE_COLORS[connection.mode], weight: 3, opacity: 0.8, dashArray: MODE_DASHES[connection.mode], interactive: false }} />))}
-    {legs.flatMap((leg, index) => leg.route.map((segment, segmentIndex) => <Polyline key={`${leg.id}-${index}-${segmentIndex}`} positions={segment} pathOptions={{ color: MODE_COLORS[leg.mode], weight: 4, opacity: 0.9, lineCap: "round" }} />))}
-    {previewLeg?.route.map((segment, index) => <Polyline key={`preview-${index}`} positions={segment} pathOptions={{ ...lineOptions, color: MODE_COLORS[previewLeg.mode], dashArray: "8 8", opacity: 0.68 }} />)}
-    {travelingLeg?.route.map((segment, index) => <Polyline key={`traveling-${index}`} positions={segment} className="traveling-route" pathOptions={{ color: MODE_COLORS[travelingLeg.mode], weight: 5, opacity: 0.96 }} />)}
+    {legs.flatMap((leg, index) => leg.route.map((segment, segmentIndex) => <Polyline key={`${leg.id}-${index}-${segmentIndex}`} positions={segment} pathOptions={{ color: MODE_COLORS[leg.mode], weight: 4, opacity: 0.9, lineCap: "round", interactive: false }} />))}
+    {travelingLeg?.route.map((segment, index) => <Polyline key={`traveling-${index}`} positions={segment} pathOptions={{ color: MODE_COLORS[travelingLeg.mode], weight: 5, opacity: 0.96, interactive: false }} />)}
   </>;
 }
 
-export default function WorldMap({ originId, destinationId, currentId, selectedId, completedLegs, previewLeg, travelingLeg, helpConnections, onSelectCity, onTravelComplete }: WorldMapProps) {
+export default function WorldMap({ originId, destinationId, currentId, selectedId, completedLegs, travelingLeg, helpConnections, journeyComplete, selectionEnabled, onSelectCity, onTravelComplete }: WorldMapProps) {
   const origin = getCity(originId);
   const reachableCities = useMemo(() => new Set(helpConnections.map((connection) => connection.destination)), [helpConnections]);
 
@@ -171,11 +169,13 @@ export default function WorldMap({ originId, destinationId, currentId, selectedI
     />
     <KeepMapWithinWorld />
     <ChallengeViewport originId={originId} destinationId={destinationId} currentId={currentId} />
-    <MapInteractions onSelectCity={onSelectCity} />
-    <RouteLines legs={completedLegs} previewLeg={previewLeg} travelingLeg={travelingLeg} helpConnections={helpConnections} />
+    <MapInteractions onSelectCity={onSelectCity} currentId={currentId} reachableCities={reachableCities} journeyComplete={journeyComplete} selectionEnabled={selectionEnabled} />
+    <RouteLines legs={completedLegs} travelingLeg={travelingLeg} />
     {cities.map((city) => {
-      const kind = city.id === currentId ? "current" : city.id === destinationId ? "destination" : city.id === originId ? "start" : city.id === selectedId ? "selected" : hubCities.has(city.id) ? (reachableCities.has(city.id) ? "reachable-hub" : "hub") : reachableCities.has(city.id) ? "reachable" : "city";
-      return <Marker key={city.id} position={city.coordinates} icon={markerIcon(kind)} eventHandlers={{ click: () => onSelectCity(city.id) }}>
+      const context = { currentId, destinationId, originId, selectedId, reachableCities, hubCities, journeyComplete, selectionEnabled };
+      const kind = mapCityKind(city.id, context);
+      const selectable = canSelectMapCity(city.id, context);
+      return <Marker key={city.id} position={city.coordinates} icon={markerIcon(kind)} interactive={selectable} keyboard={selectable} eventHandlers={selectable ? { click: () => onSelectCity(city.id) } : {}}>
         <Tooltip direction="top" offset={[0, -8]}>{city.name}, {cityCountry(city)}</Tooltip>
       </Marker>;
     })}
