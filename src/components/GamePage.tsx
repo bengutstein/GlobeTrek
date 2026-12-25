@@ -148,7 +148,7 @@ export default function GamePage() {
   const [copied, setCopied] = useState(false);
   const [helpModes, setHelpModes] = useState<TransportMode[]>(HELP_MODES);
   const [routeResult, setRouteResult] = useState<{ key: string; result: BestRouteResult | null } | null>(null);
-  const [routeView, setRouteView] = useState<"best" | "yours">("best");
+  const [routeView, setRouteView] = useState<"best" | "yours">("yours");
 
   useEffect(() => {
     const dialog = rulesDialog.current;
@@ -223,6 +223,7 @@ export default function GamePage() {
       setSearchOpen(false);
       setSelectedMode(null);
       setTravelingLeg(null);
+      setRouteView("yours");
       setLegs(readDailyLegs(daily));
     }, 1000);
     return () => window.clearInterval(timer);
@@ -314,7 +315,10 @@ export default function GamePage() {
     setSearchValue(cityLabel(destination));
     setSearchOpen(false);
     setSelectedMode(null);
-    if (travelingLeg.destination === challenge.destination) recordDailyResult(completedLegs);
+    if (travelingLeg.destination === challenge.destination) {
+      setRouteView("yours");
+      recordDailyResult(completedLegs);
+    }
   }
 
   function undoLeg() {
@@ -333,6 +337,7 @@ export default function GamePage() {
     setSearchOpen(false);
     setSelectedMode(null);
     setTravelingLeg(null);
+    setRouteView("yours");
   }
 
   function returnToDaily() {
@@ -345,6 +350,7 @@ export default function GamePage() {
     setSearchOpen(false);
     setSelectedMode(null);
     setTravelingLeg(null);
+    setRouteView("yours");
     setLegs(readDailyLegs(daily));
   }
 
@@ -430,14 +436,15 @@ export default function GamePage() {
           </div>}
           <ScoringExplanation mode={mode} />
           {reachedDestination && <section className="best-route" aria-live="polite">
-            <div className="best-route-heading"><h3>{mode === "daily" && !searchComplete ? "Finding a better route…" : bestRouteLabel}</h3>{bestRoute && (mode !== "daily" || searchComplete) && <span>{formatMoney(bestRoute.costUsd)} · {formatDuration(bestRoute.durationMinutes)}</span>}</div>
+            <div className="best-route-heading"><h3>{mode === "daily" && !searchComplete ? "Finding a better route…" : "Route comparison"}</h3>{routeView === "best" && bestRoute && (mode !== "daily" || searchComplete) && <span>{formatMoney(bestRoute.costUsd)} · {formatDuration(bestRoute.durationMinutes)}</span>}</div>
             {mode === "daily" && !searchComplete ? <p>Comparing possible journeys within the leg limit.</p> : bestRoute ? <>
-              <ol className="best-route-legs">{bestRoute.legs.map((leg, index) => {
+              <button type="button" className="text-action" onClick={() => setRouteView((view) => view === "best" ? "yours" : "best")}>{routeView === "best" ? "Show your route on map" : "Show comparison route on map"}</button>
+              {routeView === "best" && <><p>{bestRouteLabel}</p><ol className="best-route-legs">{bestRoute.legs.map((leg, index) => {
                 const Icon = MODE_INFO[leg.mode].icon;
                 return <li key={`${leg.id}-${index}`}><Icon size={16} /><span><strong>{getCity(leg.origin)?.name} → {getCity(leg.destination)?.name}</strong><small>{MODE_INFO[leg.mode].label} · {formatMoney(leg.costUsd)} · {formatDuration(leg.durationMinutes)}</small></span></li>;
               })}</ol>
               {mode === "daily" && !searchedRoute?.optimal && <p>{searchedRoute ? "This is the best route found in a limited search; another route may score higher." : "Route search was unavailable. This is the better of your journey and the reference route."}</p>}
-              <button type="button" className="text-action" onClick={() => setRouteView((view) => view === "best" ? "yours" : "best")}>{routeView === "best" ? "Show your route on map" : "Show this route on map"}</button>
+              </>}
             </> : <p>Route comparison is unavailable.</p>}
           </section>}
           <button className="share-button" onClick={copyResult}>{copied ? <Check size={15} /> : <Copy size={15} />}{copied ? "Copied" : "Copy spoiler-free result"}</button>
@@ -533,7 +540,7 @@ export default function GamePage() {
 
         {finished && <section className="postgame-panel">
           <div className="postgame-title"><div><span className="section-index">03</span><h2>After the journey</h2></div><span>{reachedDestination ? "ROUTE REVIEW" : "THE LONG WAY ROUND"}</span></div>
-          <div className="postgame-grid"><div><span>YOUR ROUTE</span><strong>{routeName(legs)}</strong></div><div><span>{bestRouteLabel.toUpperCase()}</span><strong>{mode === "daily" && !searchComplete ? "Finding a route…" : bestRoute ? routeName(bestRoute.legs) : "No route found"}</strong></div><div><span>TRAVEL DISTANCE</span><strong>{formatDistance(journey.distanceKm)}</strong></div></div>
+          <div className="postgame-grid"><div><span>YOUR ROUTE</span><strong>{routeName(legs)}</strong></div><div><span>{bestRouteLabel.toUpperCase()}</span><strong>{mode === "daily" && !searchComplete ? "Finding a route…" : !bestRoute ? "No route found" : routeView === "best" ? routeName(bestRoute.legs) : "Select the comparison route to view it."}</strong></div><div><span>TRAVEL DISTANCE</span><strong>{formatDistance(journey.distanceKm)}</strong></div></div>
         </section>}
       </section>
     </section>
