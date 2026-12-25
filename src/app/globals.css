@@ -52,7 +52,8 @@ a { color: inherit; text-decoration: none; }
 .topbar-kicker { color: #9eb5a8; }
 .topbar-divider { width: 1px; height: 14px; background: #55756c; }
 .issue-number { color: #f0d59c; }
-.mode-switch { justify-self: end; display: inline-flex; align-items: center; gap: 8px; padding: 9px 13px; border: 1px solid #617b70; border-radius: 4px; background: transparent; color: #f4f5ef; font-size: 12px; cursor: pointer; transition: background 160ms ease, border-color 160ms ease; }
+.mode-switch { justify-self: end; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; gap: 8px; white-space: nowrap; line-height: 1; padding: 9px 13px; border: 1px solid #617b70; border-radius: 4px; background: transparent; color: #f4f5ef; font-size: 12px; cursor: pointer; transition: background 160ms ease, border-color 160ms ease; }
+.mode-switch svg { flex: 0 0 auto; }
 .mode-switch:hover { background: rgba(255, 255, 255, 0.09); border-color: #a6b7a9; }
 .mode-switch--practice { color: #f0d59c; }
 .topbar-actions { justify-self: end; display: flex; align-items: center; gap: 4px; }
@@ -688,4 +689,11 @@ body { background: var(--paper); font-family: -apple-system, BlinkMacSystemFont,
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+@media (max-width: 380px) {
+  .topbar { margin-right: -10px; margin-left: -10px; padding-right: 10px; padding-left: 10px; }
+  .brand { font-size: 18px; gap: 5px; }
+  .topbar-actions { gap: 2px; }
+  .mode-switch { gap: 5px; padding: 0 8px; font-size: 11px; }
 }

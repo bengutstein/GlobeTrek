@@ -429,16 +429,13 @@ export default function GamePage() {
           </div>}
           <ScoringExplanation mode={mode} />
           {reachedDestination && <section className="best-route" aria-live="polite">
-            <div className="best-route-heading"><h3>{mode === "daily" && !searchComplete ? "Finding a better route…" : "Route comparison"}</h3>{routeView === "best" && bestRoute && (mode !== "daily" || searchComplete) && <span>{formatMoney(bestRoute.costUsd)} · {formatDuration(bestRoute.durationMinutes)}</span>}</div>
-            {mode === "daily" && !searchComplete ? <p>Comparing possible journeys within the leg limit.</p> : bestRoute ? <>
-              <button type="button" className="text-action" onClick={() => setRouteView((view) => view === "best" ? "yours" : "best")}>{routeView === "best" ? "Show your route on map" : "Show comparison route on map"}</button>
-              {routeView === "best" && <><p>{bestRouteLabel}</p><ol className="best-route-legs">{bestRoute.legs.map((leg, index) => {
-                const Icon = MODE_INFO[leg.mode].icon;
-                return <li key={`${leg.id}-${index}`}><Icon size={16} /><span><strong>{getCity(leg.origin)?.name} → {getCity(leg.destination)?.name}</strong><small>{MODE_INFO[leg.mode].label} · {formatMoney(leg.costUsd)} · {formatDuration(leg.durationMinutes)}</small></span></li>;
-              })}</ol>
-              {mode === "daily" && !searchedRoute?.optimal && <p>{searchedRoute ? "This is the best route found in a limited search; another route may score higher." : "Route search was unavailable. This is the better of your journey and the reference route."}</p>}
-              </>}
-            </> : <p>Route comparison is unavailable.</p>}
+            <div className="best-route-heading"><h3>{routeView === "best" && bestRoute && (mode !== "daily" || searchComplete) ? bestRouteLabel : "Your route"}</h3><span>{formatMoney(routeView === "best" && bestRoute && (mode !== "daily" || searchComplete) ? bestRoute.costUsd : journey.costUsd)} · {formatDuration(routeView === "best" && bestRoute && (mode !== "daily" || searchComplete) ? bestRoute.durationMinutes : journey.durationMinutes)}</span></div>
+            {mode === "daily" && !searchComplete ? <p>Finding a comparison route…</p> : bestRoute ? <button type="button" className="text-action" onClick={() => setRouteView((view) => view === "best" ? "yours" : "best")}>{routeView === "best" ? "Show your route on map" : "Show comparison route on map"}</button> : <p>Route comparison is unavailable.</p>}
+            <ol className="best-route-legs">{displayedLegs.map((leg, index) => {
+              const Icon = MODE_INFO[leg.mode].icon;
+              return <li key={`${leg.id}-${index}`}><Icon size={16} /><span><strong>{getCity(leg.origin)?.name} → {getCity(leg.destination)?.name}</strong><small>{MODE_INFO[leg.mode].label} · {formatMoney(leg.costUsd)} · {formatDuration(leg.durationMinutes)}</small></span></li>;
+            })}</ol>
+            {routeView === "best" && bestRoute && mode === "daily" && searchComplete && !searchedRoute?.optimal && <p>{searchedRoute ? "This is the best route found in a limited search; another route may score higher." : "Route search was unavailable. This is the better of your journey and the reference route."}</p>}
           </section>}
           <button className="share-button" onClick={copyResult}>{copied ? <Check size={15} /> : <Copy size={15} />}{copied ? "Copied" : "Copy spoiler-free result"}</button>
           {mode === "practice" ? <button className="text-action" onClick={startPractice}><RotateCcw size={14} />Try another route</button> : <p className="share-note">Shared results include the endpoints and modes, never your stopovers.</p>}
