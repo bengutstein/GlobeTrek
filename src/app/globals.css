@@ -609,7 +609,7 @@ body { background: var(--paper); font-family: -apple-system, BlinkMacSystemFont,
   .daily-status { min-height: 0; gap: 6px; padding: 11px 0 0; border: 0; border-top: 1px solid #daddd3; }
   .daily-status-head, .daily-status-foot { font-size: 9px; }
   .daily-status > strong { font-size: 12px; }
-  .play-layout { grid-template-areas: none; gap: 15px; padding: 14px 0 24px; }
+  .play-layout { display: flex; flex-direction: column; align-items: stretch; gap: 15px; padding: 14px 0 24px; }
   .map-column, .control-column { display: contents; }
   .map-frame { order: -4; }
   .map-caption { order: -3; }
