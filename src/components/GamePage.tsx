@@ -26,7 +26,8 @@ import {
 import { DAILY_MIN_LEGS, generateDailyChallenge } from "@/lib/daily-challenge";
 import { cityCountry, cityLabel, findExactCity, searchCities } from "@/lib/city-search";
 import { getAvailableHelpDestinations, HELP_MODES, MODE_COLORS } from "@/lib/connection-help";
-import { calculateScore, getChallengeBenchmarks, getJourneyStatus, getReferenceBenchmarks, MAX_LEGS, summarizeJourney, validateMove } from "@/lib/game-engine";
+import { calculateLoss, calculateScore, getChallengeBenchmarks, getJourneyStatus, getReferenceBenchmarks, MAX_LEGS, summarizeJourney, validateMove } from "@/lib/game-engine";
+import type { BestRouteResult } from "@/lib/best-route";
 import { normalizeSavedLegs } from "@/lib/persistence";
 import { generatePracticeRoute } from "@/lib/practice-challenge";
 import { cities, expandConnection, getCity, getConnections } from "@/lib/transport-data";
@@ -121,6 +122,8 @@ export default function GamePage() {
   const [clock, setClock] = useState(() => Date.now());
   const [copied, setCopied] = useState(false);
   const [helpModes, setHelpModes] = useState<TransportMode[]>(HELP_MODES);
+  const [routeResult, setRouteResult] = useState<{ key: string; result: BestRouteResult | null } | null>(null);
+  const [routeView, setRouteView] = useState<"best" | "yours">("best");
 
   const origin = getCity(challenge.origin)!;
   const destination = getCity(challenge.destination)!;
@@ -134,6 +137,12 @@ export default function GamePage() {
   const journey = summarizeJourney(legs);
   const benchmarks = useMemo(() => mode === "daily" ? getReferenceBenchmarks(challenge.referenceLegs) : getChallengeBenchmarks(challenge.origin, challenge.destination), [mode, challenge.destination, challenge.origin, challenge.referenceLegs]);
   const score = finished && reachedDestination && benchmarks ? calculateScore(journey.costUsd, journey.durationMinutes, benchmarks) : 0;
+  const routeSearchKey = `${mode}|${challenge.date}|${challenge.origin}|${challenge.destination}|${legs.map((leg) => leg.id).join(",")}`;
+  const searchedRoute = routeResult?.key === routeSearchKey ? routeResult.result : undefined;
+  const searchComplete = routeResult?.key === routeSearchKey;
+  const fallbackJourney = benchmarks && finished && calculateLoss(journey.costUsd, journey.durationMinutes, benchmarks.cheapestCostUsd, benchmarks.fastestMinutes, benchmarks.weights) < calculateLoss(benchmarks.bestBalancedJourney.costUsd, benchmarks.bestBalancedJourney.durationMinutes, benchmarks.cheapestCostUsd, benchmarks.fastestMinutes, benchmarks.weights) ? journey : benchmarks?.bestBalancedJourney;
+  const bestRoute = mode === "practice" ? benchmarks?.bestBalancedJourney : searchedRoute?.journey ?? fallbackJourney;
+  const bestRouteLabel = mode === "practice" || searchedRoute?.optimal ? "Best balanced route" : searchComplete && searchedRoute === null ? "Comparison route" : "Best route found";
   const selectedCity = getCity(selectedCityId);
   const searchResults = useMemo(() => searchCities(searchValue), [searchValue]);
   const selectedVisited = visited.includes(selectedCityId);
@@ -153,6 +162,21 @@ export default function GamePage() {
   const dailyCompleted = stats.completedDates.includes(challenge.date);
   const activeSessionKey = mode === "daily" ? `globetrek:daily:${challenge.date}` : "globetrek:practice";
   const shareText = `🌍 GlobalTourist #${challenge.number}\n${origin.name} → ${destination.name}\n${legs.map((leg) => ({ walk: "🚶", bus: "🚌", fly: "✈️", boat: "⛴️", train: "🚆" })[leg.mode]).join(" ") || "—"}\nScore: ${score}/1000`;
+
+  useEffect(() => {
+    if (!finished || mode !== "daily" || !benchmarks) return;
+    let worker: Worker;
+    try {
+      worker = new Worker(new URL("../lib/best-route.worker.ts", import.meta.url), { type: "module" });
+    } catch {
+      queueMicrotask(() => setRouteResult({ key: routeSearchKey, result: null }));
+      return;
+    }
+    worker.onmessage = (event: MessageEvent<BestRouteResult | null>) => setRouteResult({ key: routeSearchKey, result: event.data });
+    worker.onerror = () => setRouteResult({ key: routeSearchKey, result: null });
+    worker.postMessage({ origin: challenge.origin, destination: challenge.destination, minimumLegs, benchmarks, seeds: [challenge.referenceLegs, legs] });
+    return () => worker.terminate();
+  }, [finished, mode, benchmarks, challenge.origin, challenge.destination, challenge.referenceLegs, legs, minimumLegs, routeSearchKey]);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -351,7 +375,18 @@ export default function GamePage() {
             <div><span>Fastest possible</span><strong>{formatMoney(benchmarks.fastestJourney.costUsd)} <i>· {formatDuration(benchmarks.fastestJourney.durationMinutes)}</i></strong></div>
             <div><span>Best balance</span><strong>{formatMoney(benchmarks.bestBalancedJourney.costUsd)} <i>· {formatDuration(benchmarks.bestBalancedJourney.durationMinutes)}</i></strong></div>
           </div>}
-          {reachedDestination && benchmarks && <p className="result-copy">{mode === "daily" ? "Reference route" : "A balanced route"}: {routeName(benchmarks.bestBalancedJourney.legs)}.{mode === "daily" ? " Your score compares cost and time with this valid route; it is not necessarily the optimal route." : ""}</p>}
+          {reachedDestination && mode === "daily" && <p className="result-copy">Your score compares cost and time with the five-leg reference route.</p>}
+          {reachedDestination && <section className="best-route" aria-live="polite">
+            <div className="best-route-heading"><h3>{mode === "daily" && !searchComplete ? "Finding a better route…" : bestRouteLabel}</h3>{bestRoute && (mode !== "daily" || searchComplete) && <span>{formatMoney(bestRoute.costUsd)} · {formatDuration(bestRoute.durationMinutes)}</span>}</div>
+            {mode === "daily" && !searchComplete ? <p>Comparing possible journeys within the leg limit.</p> : bestRoute ? <>
+              <ol className="best-route-legs">{bestRoute.legs.map((leg, index) => {
+                const Icon = MODE_INFO[leg.mode].icon;
+                return <li key={`${leg.id}-${index}`}><Icon size={16} /><span><strong>{getCity(leg.origin)?.name} → {getCity(leg.destination)?.name}</strong><small>{MODE_INFO[leg.mode].label} · {formatMoney(leg.costUsd)} · {formatDuration(leg.durationMinutes)}</small></span></li>;
+              })}</ol>
+              {mode === "daily" && !searchedRoute?.optimal && <p>{searchedRoute ? "This is the best route found in a limited search; another route may score higher." : "Route search was unavailable. This is the better of your journey and the reference route."}</p>}
+              <button type="button" className="text-action" onClick={() => setRouteView((view) => view === "best" ? "yours" : "best")}>{routeView === "best" ? "Show your route on map" : "Show this route on map"}</button>
+            </> : <p>Route comparison is unavailable.</p>}
+          </section>}
           <button className="share-button" onClick={copyResult}>{copied ? <Check size={15} /> : <Copy size={15} />}{copied ? "Copied" : "Copy spoiler-free result"}</button>
           {mode === "practice" ? <button className="text-action" onClick={startPractice}><RotateCcw size={14} />Try another route</button> : <p className="share-note">Shared results include the endpoints and modes, never your stopovers.</p>}
         </section> : <>
@@ -414,13 +449,13 @@ export default function GamePage() {
       <section className="map-column" aria-label="Interactive route map">
         <div className="map-frame">
           <div className="map-topline"><span><i />WORLD ATLAS</span><span>{cities.length} CITIES · {MAX_LEGS} LEGS MAX</span></div>
-          <WorldMap originId={challenge.origin} destinationId={challenge.destination} currentId={currentCityId} selectedId={selectedCityId} completedLegs={legs} previewLeg={previewLeg ?? undefined} travelingLeg={travelingLeg ?? undefined} helpConnections={helpConnections} onSelectCity={chooseCity} onTravelComplete={finishTravel} />
+          <WorldMap originId={challenge.origin} destinationId={challenge.destination} currentId={currentCityId} selectedId={selectedCityId} completedLegs={finished && routeView === "best" && bestRoute && (mode !== "daily" || searchComplete) ? bestRoute.legs : legs} previewLeg={previewLeg ?? undefined} travelingLeg={travelingLeg ?? undefined} helpConnections={finished ? [] : helpConnections} onSelectCity={chooseCity} onTravelComplete={finishTravel} />
           <div className="map-current-tag"><MapPin size={14} /><span>YOU ARE HERE</span><strong>{currentCity.name}</strong></div>
           {travelingLeg && <div className="map-travel-status"><span className="travel-status-pulse" />TRAVEL IN PROGRESS</div>}
           <div className="map-mode-key" aria-label="Connection colors">{HELP_MODES.filter((transport) => helpModes.includes(transport)).map((transport) => <span key={transport}><i style={{ backgroundColor: MODE_COLORS[transport] }} />{MODE_INFO[transport].label}</span>)}</div>
           <div className="map-legend"><span><i className="legend-start" />START</span><span><i className="legend-current" />YOU</span><span><i className="legend-destination" />DESTINATION</span></div>
         </div>
-        <div className="map-caption"><div><span className="caption-number">MAP</span><span>Lines show available connections from {currentCity.name}. Tap a city to plan your next stop.</span></div><span className="map-scale-note">ROUTES ARE APPROXIMATE</span></div>
+        <div className="map-caption"><div><span className="caption-number">MAP</span><span>{finished ? (routeView === "best" && bestRoute && (mode !== "daily" || searchComplete) ? `Showing ${bestRouteLabel.toLowerCase()}.` : "Showing your completed route.") : `Lines show available connections from ${currentCity.name}. Tap a city to plan your next stop.`}</span></div><span className="map-scale-note">ROUTES ARE APPROXIMATE</span></div>
 
         <section className="connection-help" id="connection-help" aria-labelledby="connection-help-heading">
           <div className="help-header"><div><span className="help-kicker">AVAILABLE CONNECTIONS</span><h2 id="connection-help-heading">From {currentCity.name}</h2></div><span className="help-count">{helpDestinations.length} {helpDestinations.length === 1 ? "DESTINATION" : "DESTINATIONS"}</span></div>
@@ -443,7 +478,7 @@ export default function GamePage() {
 
         {finished && <section className="postgame-panel">
           <div className="postgame-title"><div><span className="section-index">03</span><h2>After the journey</h2></div><span>{reachedDestination ? "ROUTE REVIEW" : "THE LONG WAY ROUND"}</span></div>
-          <div className="postgame-grid"><div><span>YOUR ROUTE</span><strong>{routeName(legs)}</strong></div><div><span>{mode === "daily" ? "REFERENCE ROUTE" : "LOWEST-LOSS ROUTE"}</span><strong>{benchmarks ? routeName(benchmarks.bestBalancedJourney.legs) : "No route found"}</strong></div><div><span>TRAVEL DISTANCE</span><strong>{journey.distanceKm.toLocaleString()} km</strong></div></div>
+          <div className="postgame-grid"><div><span>YOUR ROUTE</span><strong>{routeName(legs)}</strong></div><div><span>{bestRouteLabel.toUpperCase()}</span><strong>{mode === "daily" && !searchComplete ? "Finding a route…" : bestRoute ? routeName(bestRoute.legs) : "No route found"}</strong></div><div><span>TRAVEL DISTANCE</span><strong>{journey.distanceKm.toLocaleString()} km</strong></div></div>
         </section>}
       </section>
     </section>

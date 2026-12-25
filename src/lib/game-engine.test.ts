@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { searchCities } from "./city-search";
 import { DAILY_MIN_LEGS, generateDailyChallenge } from "./daily-challenge";
-import { calculateScore, canCompleteJourney, canCompleteWithMinimum, destinationLocked, enumerateJourneys, enumerateParetoJourneys, getChallengeBenchmarks, getJourneyStatus, getReferenceBenchmarks, MAX_LEGS, validateMove } from "./game-engine";
+import { calculateLoss, calculateScore, canCompleteJourney, canCompleteWithMinimum, destinationLocked, enumerateJourneys, enumerateParetoJourneys, getChallengeBenchmarks, getJourneyStatus, getReferenceBenchmarks, MAX_LEGS, validateMove } from "./game-engine";
+import { findBestRoute } from "./best-route";
 import { normalizeSavedLegs } from "./persistence";
 import { generatePracticeRoute } from "./practice-challenge";
 import { cities, expandConnection, getCity, getConnections, getOutgoingConnections, transportConnections } from "./transport-data";
@@ -199,6 +200,35 @@ describe("transport validation", () => {
     }
   });
 
+  it("adds sourced nonstop flights across the Americas in both directions", () => {
+    for (const [origin, destination] of [
+      ["miami", "bogota-co"], ["miami", "medelli-n-co"], ["miami", "guayaquil-ec"], ["miami", "lima-pe"], ["miami", "sa-o-paulo-br"], ["miami", "buenos-aires-ar"], ["miami", "santiago-cl"],
+      ["new-york", "bogota-co"], ["new-york", "lima-pe"], ["new-york", "sa-o-paulo-br"], ["chicago", "bogota-co"], ["houston-us", "bogota-co"], ["houston-us", "lima-pe"], ["los-angeles", "lima-pe"],
+      ["toronto-ca", "bogota-co"], ["toronto-ca", "lima-pe"], ["mexico-city-mx", "bogota-co"], ["mexico-city-mx", "lima-pe"], ["mexico-city-mx", "sa-o-paulo-br"], ["guatemala-city-gt", "bogota-co"],
+      ["miami", "guatemala-city-gt"], ["miami", "managua-ni"], ["panama-city-pa", "bogota-co"], ["panama-city-pa", "medelli-n-co"], ["panama-city-pa", "quito-ec"], ["panama-city-pa", "lima-pe"], ["panama-city-pa", "sa-o-paulo-br"], ["panama-city-pa", "buenos-aires-ar"], ["panama-city-pa", "santiago-cl"], ["panama-city-pa", "miami"], ["panama-city-pa", "guatemala-city-gt"], ["panama-city-pa", "managua-ni"], ["panama-city-pa", "mexico-city-mx"], ["panama-city-pa", "new-york"], ["panama-city-pa", "houston-us"],
+    ]) {
+      const outbound = getConnections(origin, destination).filter((edge) => edge.mode === "fly");
+      const inbound = getConnections(destination, origin).filter((edge) => edge.mode === "fly");
+      expect(outbound, `${origin} → ${destination}`).toHaveLength(1);
+      expect(inbound).toHaveLength(1);
+      expect(outbound[0].sourceUrl).toMatch(/^https:\/\/www\.flightsfrom\.com\//);
+      expect(inbound[0].sourceUrl).toBe(outbound[0].sourceUrl);
+      expect(outbound[0].costUsd).toBeGreaterThan(0);
+      expect(outbound[0].durationMinutes).toBeGreaterThan(120);
+      expect(validateMove(origin, destination, "fly", [origin], 0).valid).toBe(true);
+    }
+  });
+
+  it("connects Panama to Central America without inventing a road through the Darién Gap", () => {
+    expect(getCity("panama-city-pa")?.name).toBe("Panama City");
+    for (const [origin, destination] of [["managua-ni", "panama-city-pa"], ["panama-city-pa", "managua-ni"]]) {
+      const modes = getConnections(origin, destination);
+      expect(modes.map((edge) => edge.mode)).toEqual(expect.arrayContaining(["bus", "walk", "fly"]));
+      expect(modes.find((edge) => edge.mode === "bus")?.evidence).toContain("San José");
+    }
+    expect(getConnections("panama-city-pa", "bogota-co").some((edge) => edge.mode === "walk" || edge.mode === "bus")).toBe(false);
+  });
+
   it("offers Los Angeles flights to European hubs in both directions", () => {
     for (const destination of ["london", "paris", "amsterdam", "rome", "frankfurt-am-main-de", "munich-de", "dublin", "madrid"]) {
       const outgoing = getConnections("los-angeles", destination).find((edge) => edge.mode === "fly");
@@ -269,6 +299,30 @@ describe("transport validation", () => {
     }
     expect(getConnections("phnom-penh-kh", "ho-chi-minh-city-vn").some((edge) => edge.mode === "walk")).toBe(true);
     expect(getConnections("tokyo", "sapporo-jp").some((edge) => edge.mode === "bus" || edge.mode === "walk")).toBe(false);
+  });
+
+  it("connects South American cities with sourced coaches, walking estimates, and operating rail", () => {
+    for (const [origin, destination] of [["mendoza-ar", "santiago-cl"], ["buenos-aires-ar", "montevideo-uy"], ["asuncio-n-py", "sa-o-paulo-br"], ["bogota-co", "medelli-n-co"], ["la-paz-bo", "lima-pe"], ["lima-pe", "quito-ec"], ["rosario-ar", "co-rdoba-ar"]]) {
+      const outbound = getConnections(origin, destination).find((edge) => edge.mode === "bus");
+      const inbound = getConnections(destination, origin).find((edge) => edge.mode === "bus");
+      expect(outbound?.sourceUrl, `${origin} -> ${destination}`).toMatch(/^https:\/\//);
+      expect(inbound?.sourceUrl).toBe(outbound?.sourceUrl);
+      expect(outbound?.costUsd).toBeGreaterThan(0);
+      expect(outbound?.durationMinutes).toBeGreaterThan(0);
+    }
+    const southAmericanCities = cities.filter((city) => city.region === "South America");
+    for (const from of southAmericanCities) for (const to of southAmericanCities) {
+      if (from.id !== to.id) expect(getConnections(from.id, to.id).some((edge) => edge.mode === "bus"), `${from.id} -> ${to.id}`).toBe(true);
+    }
+    const santiagoTrip = getConnections("santiago-cl", "buenos-aires-ar").find((edge) => edge.mode === "bus")!;
+    expect(expandConnection(santiagoTrip).map((edge) => edge.destination)).toEqual(["mendoza-ar", "buenos-aires-ar"]);
+    const walk = getConnections("bogota-co", "lima-pe").find((edge) => edge.mode === "walk")!;
+    expect(expandConnection(walk)).toEqual([walk]);
+    expect(walk.costUsd).toBe(0);
+    expect(walk.evidence).toContain("not independently verified");
+    expect(getConnections("santiago-cl", "mendoza-ar").some((edge) => edge.mode === "walk")).toBe(false);
+    expect(getConnections("buenos-aires-ar", "rosario-ar").find((edge) => edge.mode === "train")?.sourceUrl).toContain("argentina.gob.ar");
+    expect(getConnections("buenos-aires-ar", "co-rdoba-ar").some((edge) => edge.mode === "train")).toBe(false);
   });
 
   it("counts every mapped bus segment while a long walk remains one leg", () => {
@@ -432,6 +486,22 @@ describe("journey scoring", () => {
 });
 
 describe("daily challenge generation", () => {
+  it("finds a valid comparison route no worse than the supplied reference", () => {
+    const challenge = generateDailyChallenge(new Date("2026-12-24T00:00:00Z"));
+    const benchmarks = getReferenceBenchmarks(challenge.referenceLegs);
+    const result = findBestRoute(challenge.origin, challenge.destination, DAILY_MIN_LEGS, benchmarks, [challenge.referenceLegs], 20);
+    expect(result).not.toBeNull();
+    const journey = result!.journey;
+    expect(journey.legs.length).toBeGreaterThanOrEqual(DAILY_MIN_LEGS);
+    expect(journey.legs.length).toBeLessThanOrEqual(MAX_LEGS);
+    expect(getJourneyStatus(challenge.origin, challenge.destination, journey.legs, DAILY_MIN_LEGS)).toBe("arrived");
+    const visited = [challenge.origin];
+    for (const [index, leg] of journey.legs.entries()) {
+      expect(validateMove(visited.at(-1)!, leg.destination, leg.mode, visited, index, { destination: challenge.destination, minimumLegs: DAILY_MIN_LEGS }).valid).toBe(true);
+      visited.push(leg.destination);
+    }
+    expect(calculateLoss(journey.costUsd, journey.durationMinutes, benchmarks.cheapestCostUsd, benchmarks.fastestMinutes)).toBeLessThanOrEqual(0);
+  });
   it("is deterministic by UTC date", () => {
     const localDate = new Date("2026-12-24T23:00:00-08:00");
     expect(generateDailyChallenge(localDate)).toEqual(generateDailyChallenge(new Date("2026-12-25T00:00:00Z")));

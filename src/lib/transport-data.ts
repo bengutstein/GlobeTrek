@@ -31,6 +31,7 @@ const candidateCities: City[] = [
   { id: "fort-lauderdale-port", name: "Fort Lauderdale (Port Everglades)", country: "United States", countryCode: "US", coordinates: [26.0866, -80.1248], region: "North America" },
   { id: "bimini-port", name: "Bimini (Alice Town)", country: "Bahamas", countryCode: "BS", coordinates: [25.727, -79.299], region: "Caribbean" },
   { id: "san-juan-port", name: "San Juan (Pan American Pier)", country: "Puerto Rico", countryCode: "PR", coordinates: [18.4448, -66.0747], region: "Caribbean" },
+  { id: "panama-city-pa", name: "Panama City", country: "Panama", countryCode: "PA", coordinates: [8.9824, -79.5199], region: "Central America" },
   { id: "los-angeles", name: "Los Angeles", country: "United States", countryCode: "US", coordinates: [34.0522, -118.2437], region: "North America" },
   { id: "san-francisco", name: "San Francisco", country: "United States", countryCode: "US", coordinates: [37.7749, -122.4194], region: "North America" },
   { id: "honolulu", name: "Honolulu", country: "United States", countryCode: "US", coordinates: [21.3099, -157.8581], region: "North America" },
@@ -297,6 +298,8 @@ landDrive("mexico-city-mx", "guadalajara-mx", 535, 95, 360, "Estimated Mexico 15
 landDrive("mexico-city-mx", "guatemala-city-gt", 1510, 230, 1320, "Estimated road corridor via southern Mexico; international border crossing");
 landDrive("guatemala-city-gt", "tegucigalpa-hn", 570, 85, 600, "Estimated road corridor through El Salvador; international borders");
 landDrive("tegucigalpa-hn", "managua-ni", 350, 52, 330, "Estimated road corridor via the Honduran–Nicaraguan border");
+verifiedSources["bus|managua-ni|panama-city-pa"] = "https://nicabuses.com/en/routes/managua-panama-ciudad-internacional";
+corridor("managua-ni", "panama-city-pa", "bus", 1150, 95, 1800, "Managua–Panama City coach itinerary via San José, Costa Rica; transfer required; fare, travel time and border delays are estimates");
 landDrive("havana-cu", "santiago-de-cuba-cu", 860, 130, 780, "Estimated Cuban mainland road corridor");
 landDrive("santo-domingo-do", "santo-domingo-oeste-do", 18, 5, 40, "Estimated Santo Domingo metropolitan road connection");
 landDrive("santo-domingo-do", "santiago-de-los-caballeros-do", 155, 25, 150, "Estimated Dominican Republic road corridor");
@@ -415,6 +418,11 @@ for (const [origin, destination, distance, fare, duration, description, source] 
   verifiedSources[`train|${origin}|${destination}`] = source;
   rail(origin, destination, distance, fare, duration, `${description}; fare and time are estimates, check current schedules`);
 }
+
+// The Buenos Aires–Córdoba service is suspended; only the operating
+// Buenos Aires–Rosario passenger service is represented among these nodes.
+verifiedSources["train|buenos-aires-ar|rosario-ar"] = "https://www.argentina.gob.ar/transporte/trenes-argentinos/horarios-tarifas-y-recorridos/servicios-regionales-larga-distancia/buenosaires-rosario";
+rail("buenos-aires-ar", "rosario-ar", 305, 10, 455, "Trenes Argentinos Retiro–Rosario Norte; fare in USD and travel time are estimates and service schedules vary");
 
 ferry("harwich", "hook-of-holland", 190, 115, 390, "Stena Line ferry; approximate crossing time only");
 ferry("dover", "calais", 42, 30, 210, "P&O Dover–Calais foot-passenger ferry; includes estimated check-in and disembarkation, times and fares vary");
@@ -682,6 +690,51 @@ flight("sa-o-paulo-br", "johannesburg-za", 7450, 700, 750, "SAA nonstop GRU–JN
 verifiedSources["fly|london|dubai-ae"] = "https://www.emirates.com/english/destinations/lgw/dxb/flights-from-london-gatwick-to-dubai/";
 flight("london", "dubai-ae", 5500, 510, 540, "Emirates LGW–DXB nonstop; fare and airport processing are estimates");
 
+// Nonstop airport-pair services across the Americas. Flight durations include
+// approximately two hours for airport processing; USD fares are game estimates.
+const americasFlightServices: [string, string, number, number, number, string, string][] = [
+  ["miami", "bogota-co", 2447, 230, 380, "MIA–BOG", "https://www.flightsfrom.com/MIA-BOG"],
+  ["miami", "medelli-n-co", 2245, 210, 335, "MIA–MDE", "https://www.flightsfrom.com/MIA-MDE"],
+  ["miami", "guayaquil-ec", 3125, 280, 395, "MIA–GYE", "https://www.flightsfrom.com/MIA-GYE"],
+  ["miami", "lima-pe", 4241, 300, 475, "MIA–LIM", "https://www.flightsfrom.com/MIA-LIM"],
+  ["miami", "sa-o-paulo-br", 6608, 470, 640, "MIA–GRU", "https://www.flightsfrom.com/MIA-GRU"],
+  ["miami", "buenos-aires-ar", 7157, 500, 680, "MIA–EZE", "https://www.flightsfrom.com/MIA-EZE"],
+  ["miami", "santiago-cl", 6693, 480, 630, "MIA–SCL", "https://www.flightsfrom.com/MIA-SCL"],
+  ["new-york", "bogota-co", 4016, 310, 485, "JFK–BOG", "https://www.flightsfrom.com/JFK-BOG"],
+  ["new-york", "lima-pe", 5897, 430, 610, "JFK–LIM", "https://www.flightsfrom.com/JFK-LIM"],
+  ["new-york", "sa-o-paulo-br", 7725, 560, 705, "EWR–GRU", "https://www.flightsfrom.com/EWR-GRU"],
+  ["chicago", "bogota-co", 4386, 380, 490, "ORD–BOG", "https://www.flightsfrom.com/ORD-BOG"],
+  ["houston-us", "bogota-co", 3604, 340, 420, "IAH–BOG", "https://www.flightsfrom.com/IAH-BOG"],
+  ["houston-us", "lima-pe", 5089, 420, 520, "IAH–LIM", "https://www.flightsfrom.com/IAH-LIM"],
+  ["los-angeles", "lima-pe", 6756, 510, 640, "LAX–LIM", "https://www.flightsfrom.com/LAX-LIM"],
+  ["toronto-ca", "bogota-co", 4391, 380, 500, "YYZ–BOG", "https://www.flightsfrom.com/YYZ-BOG"],
+  ["toronto-ca", "lima-pe", 6233, 480, 605, "YYZ–LIM", "https://www.flightsfrom.com/YYZ-LIM"],
+  ["mexico-city-mx", "bogota-co", 3176, 260, 415, "MEX–BOG", "https://www.flightsfrom.com/MEX-BOG"],
+  ["mexico-city-mx", "lima-pe", 4267, 300, 490, "MEX–LIM", "https://www.flightsfrom.com/MEX-LIM"],
+  ["mexico-city-mx", "sa-o-paulo-br", 7472, 500, 720, "MEX–GRU", "https://www.flightsfrom.com/MEX-GRU"],
+  ["guatemala-city-gt", "bogota-co", 2114, 240, 320, "GUA–BOG", "https://www.flightsfrom.com/GUA-BOG"],
+  ["miami", "guatemala-city-gt", 1640, 210, 300, "MIA–GUA", "https://www.flightsfrom.com/MIA-GUA"],
+  ["miami", "managua-ni", 1646, 230, 300, "MIA–MGA", "https://www.flightsfrom.com/MIA-MGA"],
+  ["panama-city-pa", "bogota-co", 759, 180, 230, "PTY–BOG", "https://www.flightsfrom.com/PTY-BOG"],
+  ["panama-city-pa", "medelli-n-co", 526, 180, 215, "PTY–MDE", "https://www.flightsfrom.com/PTY-MDE"],
+  ["panama-city-pa", "quito-ec", 1033, 200, 250, "PTY–UIO", "https://www.flightsfrom.com/PTY-UIO"],
+  ["panama-city-pa", "lima-pe", 2372, 270, 370, "PTY–LIM", "https://www.flightsfrom.com/PTY-LIM"],
+  ["panama-city-pa", "sa-o-paulo-br", 5112, 420, 550, "PTY–GRU", "https://www.flightsfrom.com/PTY-GRU"],
+  ["panama-city-pa", "buenos-aires-ar", 5379, 430, 565, "PTY–EZE", "https://www.flightsfrom.com/PTY-EZE"],
+  ["panama-city-pa", "santiago-cl", 4833, 420, 550, "PTY–SCL", "https://www.flightsfrom.com/PTY-SCL"],
+  ["panama-city-pa", "miami", 1871, 230, 320, "PTY–MIA", "https://www.flightsfrom.com/PTY-MIA"],
+  ["panama-city-pa", "guatemala-city-gt", 1364, 190, 270, "PTY–GUA", "https://www.flightsfrom.com/PTY-GUA"],
+  ["panama-city-pa", "managua-ni", 821, 220, 230, "PTY–MGA", "https://www.flightsfrom.com/PTY-MGA"],
+  ["panama-city-pa", "mexico-city-mx", 2423, 250, 365, "PTY–MEX", "https://www.flightsfrom.com/PTY-MEX"],
+  ["panama-city-pa", "new-york", 3572, 320, 440, "PTY–JFK", "https://www.flightsfrom.com/PTY-JFK"],
+  ["panama-city-pa", "houston-us", 2872, 300, 395, "PTY–IAH", "https://www.flightsfrom.com/PTY-IAH"],
+];
+for (const [origin, destination, distance, fare, duration, airportPair, source] of americasFlightServices) {
+  if (connections.some((edge) => edge.origin === origin && edge.destination === destination && edge.mode === "fly")) throw new Error(`Duplicate Americas flight: ${origin} -> ${destination}`);
+  verifiedSources[`fly|${origin}|${destination}`] = source;
+  flight(origin, destination, distance, fare, duration, `${airportPair} nonstop; one-way fare and total duration including airport processing are estimates; schedules vary`);
+}
+
 const addisServices: [string, number, number, number, string][] = [
   ["nairobi-ke", 1170, 260, 250, "https://www.ethiopianairlines.com/en-us/flights-to-addis-ababa"],
   ["kigali-rw", 1610, 370, 280, "https://www.airportoverview.com/routes/ADD/KGL"],
@@ -778,6 +831,38 @@ const asianWalkingEstimates: [string, string, number][] = [
 ];
 for (const [origin, destination, distance] of asianWalkingEstimates) {
   landWalk(origin, destination, distance, Math.round(distance / 4 * 60), "Estimated walking journey; pedestrian route and access not independently verified, time excludes rests and accommodation");
+}
+
+// Published coach services between represented South American cities. Fares
+// are representative one-way USD estimates; departures and border waits vary.
+const southAmericanCoachServices: [string, string, number, number, number, string, string][] = [
+  ["buenos-aires-ar", "rosario-ar", 305, 22, 255, "Buenos Aires–Rosario coach", "https://www.busbud.com/en/bus-buenos-aires-rosario/r/69y7pd-6dhus4"],
+  ["rosario-ar", "co-rdoba-ar", 400, 24, 320, "Rosario–Córdoba coach", "https://www.busbud.com/es-us/autobus-rosario-cordoba/r/6dhus4-6d6m79"],
+  ["buenos-aires-ar", "co-rdoba-ar", 700, 40, 600, "Buenos Aires–Córdoba coach", "https://www.busbud.com/en/bus-buenos-aires-cordoba/r/69y7pd-6d6m79"],
+  ["buenos-aires-ar", "mendoza-ar", 1050, 75, 900, "Buenos Aires–Mendoza coach", "https://www.busbud.com/fr/bus-buenos-aires-mendoza/r/69y7pd-66phcu"],
+  ["co-rdoba-ar", "mendoza-ar", 655, 40, 660, "Córdoba–Mendoza coach", "https://www.busbud.com/en/bus-cordoba-mendoza/r/6d6m79-66phcu"],
+  ["mendoza-ar", "santiago-cl", 365, 40, 480, "Mendoza–Santiago coach via the Cristo Redentor crossing; mountain weather can close the pass", "https://www.busbud.com/en/bus-mendoza-santiago-de-chile/r/66phcu-66jcf4"],
+  ["buenos-aires-ar", "montevideo-uy", 590, 65, 510, "Buenos Aires–Montevideo overland coach via an international bridge", "https://www.busbud.com/es-us/autobus-buenos-aires-montevideo/r/69y7pd-6cb1cf"],
+  ["buenos-aires-ar", "asuncio-n-py", 1360, 130, 1140, "Buenos Aires–Asunción coach; crossing and weather disruptions may require a detour", "https://ventanita.com.py/rutas/retiro-buenos-aires-a-asuncion/"],
+  ["asuncio-n-py", "sa-o-paulo-br", 1360, 105, 1290, "Asunción–São Paulo cross-border coach", "https://www.busbud.com/es-us/autobus-asuncion-sao-paulo/r/6ex006-6gyf4c"],
+  ["sa-o-paulo-br", "rio-de-janeiro-br", 435, 30, 420, "São Paulo–Rio de Janeiro coach", "https://www.busbud.com/en/bus-sao-paulo-rio-de-janeiro/r/6gyf4c-75cm8y"],
+  ["sa-o-paulo-br", "salvador-br", 1960, 140, 2460, "São Paulo–Salvador long-distance coach", "https://www.busbud.com/en/bus-sao-paulo-salvador/r/6gyf4c-7jsw5w"],
+  ["salvador-br", "fortaleza-br", 1380, 70, 1500, "Salvador–Fortaleza coach", "https://www.busbud.com/pt/onibus-salvador-fortaleza/r/7jsw5w-7pkdfg"],
+  ["bogota-co", "medelli-n-co", 420, 38, 650, "Bogotá–Medellín coach", "https://www.busbud.com/en/bus-bogota-medellin/r/d2g64p-d345rz"],
+  ["bogota-co", "cali-co", 460, 35, 660, "Bogotá–Cali coach", "https://www.busbud.com/en/bus-bogota-cali/r/d2g64p-d29ed9"],
+  ["bogota-co", "barranquilla-co", 1000, 65, 1230, "Bogotá–Barranquilla coach", "https://www.busbud.com/en/bus-bogota-barranquilla/r/d2g64p-d3fy9e"],
+  ["quito-ec", "guayaquil-ec", 420, 23, 510, "Quito–Guayaquil coach", "https://www.busbud.com/en-ca/bus-quito-guayaquil/r/6rbnyr-6px5tv"],
+  ["lima-pe", "trujillo-pe", 560, 28, 600, "Lima–Trujillo coach", "https://www.busbud.com/en/bus-lima-trujillo/r/6mc5rp-6nxccd"],
+  ["lima-pe", "arequipa-pe", 1010, 38, 1080, "Lima–Arequipa coach", "https://www.busbud.com/es/autobus-lima-arequipa/r/6mc5rp-6mj4sn"],
+  ["lima-pe", "quito-ec", 1950, 100, 2580, "Lima–Quito international coach", "https://www.busbud.com/es-us/autobus-lima-quito/r/6mc5rp-6rbnyr"],
+  ["la-paz-bo", "lima-pe", 1640, 100, 1680, "La Paz–Lima coach itinerary via Desaguadero; change of bus may be required", "https://www.ticketsbolivia.com/travel-by-bus/la_paz-lima.php"],
+  ["la-paz-bo", "cochabamba-bo", 390, 20, 480, "La Paz–Cochabamba coach", "https://www.busbud.com/es/autobus-la-paz-cochabamba/r/6mpd1k-6sbvn7"],
+  ["cochabamba-bo", "santa-cruz-de-la-sierra-bo", 475, 25, 570, "Cochabamba–Santa Cruz coach", "https://www.busbud.com/en/bus-cochabamba-santa-cruz-de-la-sierra/r/6sbvn7-6sg4dx"],
+];
+for (const [origin, destination, distance, fare, duration, description, source] of southAmericanCoachServices) {
+  if (connections.some((edge) => edge.origin === origin && edge.destination === destination && edge.mode === "bus")) throw new Error(`Duplicate South American coach: ${origin} -> ${destination}`);
+  verifiedSources[`bus|${origin}|${destination}`] = source;
+  corridor(origin, destination, "bus", distance, fare, duration, `${description}; one-way fare and journey time are estimates, schedules and border delays vary`);
 }
 
 // Explicitly selected mainland corridors. These are gameplay approximations,
@@ -970,6 +1055,7 @@ for (const edge of connections.filter((connection) => connection.mode === "bus")
 for (const [from, to, km, note] of [
   ["toronto-ca", "chicago", 1000, "via the Peace Bridge at Buffalo"],
   ["houston-us", "mexico-city-mx", 1700, "via a pedestrian crossing at Laredo"],
+  ["managua-ni", "panama-city-pa", 1250, "through Costa Rica via Peñas Blancas and Paso Canoas"],
   ["barcelona", "lyon", 650, "through the France–Spain land border"],
   ["lyon", "milan", 500, "through a France–Italy Alpine land crossing"],
   ["berlin", "warsaw-pl", 630, "through the Germany–Poland land border"],
@@ -981,6 +1067,12 @@ for (const [from, to, km, note] of [
   ["ankara-tr", "tbilisi-ge", 1500, "via the Sarpi border crossing"],
   ["tbilisi-ge", "yerevan-am", 290, "via the Sadakhlo border crossing"],
   ["phnom-penh-kh", "ho-chi-minh-city-vn", 250, "via the Bavet–Moc Bai border crossing"],
+  ["lima-pe", "quito-ec", 2000, "via the Peru–Ecuador land border"],
+  ["quito-ec", "bogota-co", 1150, "via the Rumichaca border crossing"],
+  ["lima-pe", "la-paz-bo", 1700, "via the Desaguadero border crossing"],
+  ["asuncio-n-py", "sa-o-paulo-br", 1550, "via the Friendship Bridge at Ciudad del Este"],
+  ["buenos-aires-ar", "asuncio-n-py", 1500, "via the Posadas–Encarnación border crossing"],
+  ["buenos-aires-ar", "cochabamba-bo", 2600, "via the La Quiaca–Villazón border crossing"],
 ] as [string, string, number, string][]) {
   if (!connections.some((edge) => edge.origin === from && edge.destination === to && edge.mode === "walk")) {
     landWalk(from, to, km, Math.round(km / 4 * 60), `Estimated walking journey ${note}; pedestrian route, border access and travel time not independently verified; excludes rests`);
