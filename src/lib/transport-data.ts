@@ -1954,6 +1954,125 @@ for (const [from, to, via] of vietnamLandRoutes) {
   }
 }
 
+// The Baku–Tbilisi road is physically connected via Red Bridge, but ordinary
+// passenger road entry is currently restricted. These two modes are conditional
+// game estimates, not claims that passenger services or crossings are open.
+const georgiaAzerbaijanRoadNotice = "Conditional game estimate via Red Bridge; Azerbaijan currently restricts ordinary passenger road crossings, and bus service and pedestrian access are not verified";
+const georgiaAzerbaijanRoadSource = "https://georgianappa.com/en/news/azerbaijan-georgia-land-border-closed-until-january-2027-red-bridge";
+for (const [mode, fare, duration] of [["bus", 35, 660], ["walk", 0, 9000]] as const) {
+  verifiedSources[`${mode}|tbilisi-ge|baku-az`] = georgiaAzerbaijanRoadSource;
+  corridor("tbilisi-ge", "baku-az", mode, 600, fare, duration, `${georgiaAzerbaijanRoadNotice}; costs and times are estimates`);
+  for (const edge of connections.slice(-2)) {
+    const crossing: GeoPoint = [41.32, 45.09];
+    const point = { ...cityById.get(edge.origin)!, coordinates: crossing };
+    edge.route = [...routeCoordinates(cityById.get(edge.origin)!, point, mode), ...routeCoordinates(point, cityById.get(edge.destination)!, mode)];
+    edge.showRouteInHelp = true;
+    edge.checkedOn = "2026-12-25";
+  }
+}
+verifiedSources["train|tbilisi-ge|baku-az"] = "https://migration.gov.az/en/news_detail/16833";
+rail("tbilisi-ge", "baku-az", 580, 35, 580, "Baku–Tbilisi passenger train; eligibility for Azerbaijan entry, fare, schedule and border processing vary");
+verifiedSources["fly|tbilisi-ge|baku-az"] = "https://www.flightsfrom.com/GYD-TBS";
+flight("tbilisi-ge", "baku-az", 450, 160, 190, "TBS–GYD nonstop; estimated fare and airport processing, schedules vary");
+
+// Give isolated cities an additional documented airport connection where one
+// is available. Airport and ground transfers, fares and schedules are estimates.
+const additionalAccessFlights: [string, string, number, number, number, string, string][] = [
+  ["bimini-port", "miami", 100, 230, 235, "MIA–BIM flight plus taxi and water taxi to Alice Town", "https://www.discoverbahamas.com/directory/south-bimini-airport-listing-3535.aspx"],
+  ["alexandria-eg", "jeddah-sa", 1570, 220, 310, "ALY–JED nonstop", "https://www.flightsfrom.com/JED-ALY"],
+  ["kabul-af", "istanbul", 3612, 370, 460, "KBL–IST nonstop", "https://www.flightsfrom.com/KBL-IST"],
+  ["dar-es-salaam-tz", "johannesburg-za", 2440, 300, 345, "DAR–JNB nonstop", "https://www.flightsfrom.com/DAR-JNB"],
+  ["mogadishu-so", "istanbul", 4940, 520, 560, "MGQ–IST nonstop", "https://www.flightsfrom.com/MGQ-IST"],
+  ["khartoum-sd", "jeddah-sa", 973, 250, 240, "KRT–JED nonstop; service availability may change", "https://www.flightsfrom.com/KRT-JED"],
+  ["beirut-lb", "paris", 3190, 300, 400, "BEY–CDG nonstop; service availability may change", "https://www.flightsfrom.com/BEY-CDG"],
+  ["perth-au", "melbourne-au", 2700, 200, 335, "PER–MEL nonstop", "https://www.flightsfrom.com/PER-MEL"],
+  ["sapporo-jp", "seoul", 1429, 180, 305, "CTS–ICN nonstop", "https://www.flightsfrom.com/ICN-CTS"],
+  ["aleppo-sy", "cairo-eg", 867, 210, 245, "ALP–CAI nonstop; service availability may change", "https://www.flightsfrom.com/ALP-CAI"],
+  ["budta-ph", "quezon-city-ph", 890, 120, 285, "CBO–MNL nonstop; estimated transfers to Budta and Quezon City", "https://www.flightsfrom.com/CBO/destinations"],
+  ["adelaide-au", "melbourne-au", 650, 120, 210, "ADL–MEL nonstop", "https://www.flightsfrom.com/ADL-MEL"],
+  ["ulan-bator-mn", "beijing-cn", 1170, 210, 270, "UBN–PEK nonstop", "https://www.flightsfrom.com/UBN/destinations"],
+  ["n-djamena-td", "casablanca-ma", 3380, 420, 460, "NDJ–CMN nonstop", "https://www.flightsfrom.com/NDJ-CMN"],
+  ["nouakchott-mr", "dakar-sn", 400, 180, 240, "NKC–DSS nonstop; estimated airport ground transfer", "https://www.flightsfrom.com/NKC/departures?departureDate=2026-12-14"],
+  ["benghazi-ly", "istanbul", 1550, 270, 300, "BEN–IST nonstop", "https://www.flightsfrom.com/BEN-IST"],
+  ["libreville-ga", "paris", 5467, 550, 585, "LBV–CDG nonstop", "https://www.flightsfrom.com/LBV-CDG"],
+  ["asmara-er", "jeddah-sa", 714, 210, 205, "ASM–JED nonstop; limited and seasonal departures", "https://www.flightsfrom.com/JED-ASM"],
+  ["helsinki-fi", "london", 1857, 180, 320, "HEL–LHR nonstop", "https://www.flightsfrom.com/HEL-LHR"],
+  ["santiago-de-cuba-cu", "kingston-jm", 250, 230, 200, "SCU–KIN nonstop; limited departures", "https://www.flightsfrom.com/SCU/destinations?airlines=JY"],
+  ["minsk-by", "baku-az", 2350, 260, 365, "MSQ–GYD nonstop", "https://www.flightsfrom.com/MSQ-GYD"],
+  ["yaounde-cm", "libreville-ga", 433, 180, 200, "NSI–LBV nonstop", "https://www.flightsfrom.com/NSI-LBV"],
+  ["mombasa-ke", "addis-ababa-et", 1460, 220, 270, "MBA–ADD nonstop; availability varies", "https://www.flightsfrom.com/MBA-ADD"],
+  ["muscat-om", "london", 5863, 490, 635, "MCT–LHR nonstop", "https://www.flightsfrom.com/MCT-LHR"],
+  ["niamey-ne", "istanbul", 4039, 450, 470, "NIM–IST nonstop; limited departures", "https://www.flightsfrom.com/NIM-IST"],
+  ["riga-lv", "helsinki-fi", 365, 110, 195, "RIX–HEL nonstop", "https://www.flightsfrom.com/RIX-HEL"],
+  ["ashgabat-tm", "istanbul", 2520, 300, 350, "ASB–IST nonstop", "https://www.flightsfrom.com/ASB-IST"],
+  ["bulawayo-zw", "johannesburg-za", 700, 180, 220, "BUQ–JNB nonstop", "https://www.flightsfrom.com/BUQ-JNB"],
+  ["dushanbe-tj", "istanbul", 3350, 340, 415, "DYU–IST nonstop", "https://www.flightsfrom.com/DYU-IST"],
+  ["al-ah-madi-kw", "istanbul", 2420, 260, 395, "KWI–IST nonstop; estimated ground access from Al Ahmadi", "https://www.flightsfrom.com/KWI-IST"],
+  ["abu-dhabi-ae", "london", 5500, 500, 610, "AUH–LHR nonstop", "https://www.flightsfrom.com/AUH-LHR"],
+  ["blantyre-mw", "johannesburg-za", 1490, 220, 265, "BLZ–JNB nonstop", "https://www.flightsfrom.com/BLZ-JNB"],
+];
+for (const [origin, destination, distance, fare, duration, description, source] of additionalAccessFlights) {
+  if (connections.some((edge) => edge.origin === origin && edge.destination === destination && edge.mode === "fly")) continue;
+  verifiedSources[`fly|${origin}|${destination}`] = source;
+  flight(origin, destination, distance, fare, duration, `${description}; one-way fare and total travel time are estimates, schedules vary`);
+  for (const edge of connections.slice(-2)) edge.checkedOn = "2026-12-25";
+}
+
+// Replace the earlier straight-line estimate with a published road journey;
+// this also prevents inferred Ankara journeys from detouring through Bursa.
+for (const edge of connections) {
+  if (edge.mode === "bus" && ((edge.origin === "istanbul" && edge.destination === "bursa-tr") || (edge.origin === "bursa-tr" && edge.destination === "istanbul"))) {
+    Object.assign(edge, { distanceKm: 165, costUsd: 15, durationMinutes: 150,
+      evidence: "Istanbul–Bursa coach via the Osmangazi Bridge; fare and travel time are estimates",
+      sourceUrl: "https://kaleseyahat.com.tr/otobus-bileti/istanbul-bursa", checkedOn: "2026-12-25" });
+  }
+}
+verifiedSources["bus|bursa-tr|ankara-tr"] = "https://www.flixbus.com/bus-routes/bus-bursa-ankara";
+corridor("bursa-tr", "ankara-tr", "bus", 390, 22, 330, "Bursa–Ankara intercity coach; fare and time are estimates");
+verifiedSources["bus|bouake-ci|ouagadougou-bf"] = "https://catrans.voyage/lignes/4";
+corridor("bouake-ci", "ouagadougou-bf", "bus", 820, 50, 900, "International coach corridor via Bouaké; border waits and segment fare are estimates");
+
+verifiedSources["bus|homs-sy|aleppo-sy"] = "https://comesyria.com/en/guides/aleppo-to-hama-and-homs";
+corridor("homs-sy", "aleppo-sy", "bus", 187, 15, 180, "Homs–Aleppo coach via Hama; fare, timing and service availability vary");
+
+// International Iran corridors use documented crossings. Walking is an
+// approximate road-access possibility, not a verified pedestrian itinerary;
+// crossing permissions, services, weather and border delays can change.
+const iranOverlandNotice = "Iran border access and pedestrian eligibility are not independently verified";
+const iranOverlandServices: [string, string, "bus" | "walk", number, number, number, string, string, GeoPoint[]][] = [
+  ["yerevan-am", "tehran-ir", "bus", 1150, 60, 1440,
+    "Yerevan–Tehran coach via Agarak–Norduz and Tabriz; timetable, fare and border delays vary",
+    "https://goldentree.am/en", [[38.87, 46.25], [38.08, 46.29], [36.27, 50.0]]],
+  ["erbil-iq", "tehran-ir", "bus", 950, 60, 1200,
+    "Estimated road itinerary via Haji Omaran–Tamarchin; shared vehicles, coach transfers and schedules are not independently verified",
+    "https://www.iraqtourism.org/iran-iraq-border/", [[36.67, 45.05], [37.55, 45.07], [36.27, 50.0]]],
+  ["yerevan-am", "tehran-ir", "walk", 1250, 0, 18750,
+    "Estimated walking corridor via Agarak–Norduz and Tabriz; road and footpath access are not independently verified; excludes rest and accommodation",
+    "https://armeniannationaltour.com/guides/norduz-agarak-yerevan/", [[38.87, 46.25], [38.08, 46.29], [36.27, 50.0]]],
+  ["baghdad-iq", "tehran-ir", "walk", 950, 0, 14250,
+    "Estimated walking corridor via Munthiriya–Khosravi and Kermanshah; road and footpath access are not independently verified; excludes rest and accommodation",
+    "https://wb3dentransport.com/en/routes/iraq-iran", [[34.39, 45.61], [34.31, 47.06], [34.8, 48.51]]],
+  ["erbil-iq", "tehran-ir", "walk", 1050, 0, 15750,
+    "Estimated walking corridor via Haji Omaran–Tamarchin and Urmia; road and footpath access are not independently verified; excludes rest and accommodation",
+    "https://www.iraqtourism.org/iran-iraq-border/", [[36.67, 45.05], [37.55, 45.07], [36.27, 50.0]]],
+  ["ankara-tr", "tehran-ir", "walk", 2250, 0, 33750,
+    "Estimated walking corridor via Gürbulak–Bazargan and Tabriz; road and footpath access are not independently verified; excludes rest and accommodation",
+    "https://www.agrintravel.com/blog/istanbul-to-tehran-by-bus.html", [[39.72, 44.35], [38.08, 46.29], [36.27, 50.0]]],
+];
+for (const [origin, destination, mode, distance, fare, duration, description, source, via] of iranOverlandServices) {
+  if (connections.some((edge) => edge.origin === origin && edge.destination === destination && edge.mode === mode)) continue;
+  verifiedSources[`${mode}|${origin}|${destination}`] = source;
+  corridor(origin, destination, mode, distance, fare, duration, `${description}; ${iranOverlandNotice}`);
+  for (const edge of connections.slice(-2)) {
+    const points = [cityById.get(edge.origin)!.coordinates, ...(edge.origin === origin ? via : [...via].reverse()), cityById.get(edge.destination)!.coordinates];
+    edge.route = points.slice(1).flatMap((point, index) => routeCoordinates(
+      { ...cityById.get(edge.origin)!, coordinates: points[index] },
+      { ...cityById.get(edge.destination)!, coordinates: point }, mode));
+    edge.showRouteInHelp = true;
+    edge.checkedOn = "2026-12-25";
+  }
+}
+
 // Combine existing edges of the same land mode. Combined bus itineraries keep
 // their base legs so mapped intermediate cities count; walking remains one leg.
 for (const mode of ["bus", "walk"] as const) {
@@ -1990,7 +2109,7 @@ for (const mode of ["bus", "walk"] as const) {
         route: path.edges.flatMap((edge) => edge.route),
         ...(path.edges.some((edge) => edge.showRouteInHelp) ? { showRouteInHelp: true } : {}),
         ...(mode === "bus" ? { segments: path.edges } : {}),
-        evidence: mode === "bus" ? `Estimated bus itinerary via ${via}; combined per-passenger fares and times, transfers and services not independently verified` : `Inferred walking journey via ${via}; combined estimates, route not independently verified`,
+        evidence: `${mode === "bus" ? `Estimated bus itinerary via ${via}; combined per-passenger fares and times, transfers and services not independently verified` : `Inferred walking journey via ${via}; combined estimates, route not independently verified`}${path.edges.some((edge) => edge.evidence.includes(georgiaAzerbaijanRoadNotice)) ? "; includes Georgia–Azerbaijan road crossing, currently restricted to ordinary passenger travel" : ""}${path.edges.some((edge) => edge.evidence.includes(iranOverlandNotice)) ? `; ${iranOverlandNotice}` : ""}`,
       });
     }
   }
