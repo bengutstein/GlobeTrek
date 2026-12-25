@@ -370,14 +370,12 @@ export default function GamePage() {
       <div className="rules-content">
         <p className="rules-kicker">WELCOME TO GLOBALTOURIST</p>
         <h2 id="rules-title" tabIndex={-1}>See the world, one stop at a time.</h2>
-        <p id="rules-intro" className="rules-intro">Get from your starting city to your destination while balancing the cost and time of your journey.</p>
+        <p id="rules-intro" className="rules-intro">Reach your destination while balancing time and cost.</p>
         <ol className="rules-list">
-          <li><strong>Choose your next city.</strong> Colored cities are reachable from your current city; grey cities are unavailable. A purple ring marks your starting city even when you are there or cannot return directly. Tap a colored city or use the connections list. Transport filters change which cities are available. Tap the question mark on the map to show or hide dashed lines to available cities.</li>
-          <li><strong>Pick how to travel.</strong> Compare the estimated cost and time, then confirm your move.</li>
-          <li><strong>Plan your route.</strong> You have up to {MAX_LEGS} legs and can return to cities you have visited. Each trip counts toward your total; bus journeys count the mapped stops they pass through, while walking counts as one leg.</li>
-          <li><strong>Reach your destination.</strong> Your score rewards a balance of cost and time. Explore the daily route or try a random practice journey.</li>
+          <li><strong>Choose a city.</strong> Tap a colored city; grey means unavailable. Purple marks your start. Use filters or tap ? for connection lines.</li>
+          <li><strong>Travel.</strong> Pick a mode and confirm. You have {MAX_LEGS} legs and can revisit cities. Bus stops count as legs; walks count as one.</li>
+          <li><strong>Score.</strong> Reach your destination with a good balance of time and money. Routes and prices are estimates.</li>
         </ol>
-        <p className="rules-note">Routes, fares and travel times are game estimates.</p>
         <button type="button" className="rules-dismiss" onClick={() => rulesDialog.current?.close()}>Start exploring <ArrowRight size={18} /></button>
       </div>
     </dialog>

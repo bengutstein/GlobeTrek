@@ -621,8 +621,11 @@ body { background: var(--paper); font-family: -apple-system, BlinkMacSystemFont,
   .topbar { min-height: 46px; margin: 0 -18px; padding: 0 18px; border-bottom: 1px solid #dadcd3; background: transparent; }
   .brand { gap: 6px; font-family: "Iowan Old Style", "Baskerville", Georgia, serif; font-size: 20px; font-weight: 600; letter-spacing: -0.6px; }
   .brand-mark { width: 24px; height: 24px; color: #b65b42; }
-  .rules-content { padding: 22px 20px; }
-  .rules-content h2 { font-size: 26px; }
+  .rules-content { padding: 18px 20px; }
+  .rules-content h2 { font-size: 24px; }
+  .rules-intro { margin-top: 8px; line-height: 1.35; }
+  .rules-list { gap: 8px; margin-top: 12px; line-height: 1.35; }
+  .rules-dismiss { margin-top: 14px; }
   .rules-open { color: #304a40; }
   .brand > span:last-child > span { color: var(--ink); }
   .mode-switch { min-height: 44px; padding: 0 12px; border-color: #bec9bc; border-radius: 4px; color: #304a40; font-size: 12px; }
