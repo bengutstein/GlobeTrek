@@ -90,6 +90,12 @@ a { color: inherit; text-decoration: none; }
 
 .move-panel, .route-ledger, .result-panel { border: 1px solid #d7ded4; background: rgba(251, 252, 248, 0.94); box-shadow: var(--shadow); }
 .move-panel { padding: 15px 15px 13px; }
+.scoring-explanation { margin-top: 16px; border-top: 1px solid #e0e5dc; color: #52665b; }
+.scoring-explanation summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; color: #315c4c; font-size: 13px; font-weight: 650; cursor: pointer; list-style: none; }
+.scoring-explanation summary::-webkit-details-marker { display: none; }
+.scoring-explanation summary::after { content: "+"; font-size: 20px; font-weight: 400; }
+.scoring-explanation[open] summary::after { content: "−"; }
+.scoring-explanation p { margin: 0 0 10px; font-size: 12px; line-height: 1.5; }
 .panel-title, .postgame-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .panel-title > div, .postgame-title > div { display: flex; align-items: center; gap: 9px; }
 .section-index { display: grid; place-items: center; width: 23px; height: 23px; border: 1px solid #d8c18d; border-radius: 50%; color: #927241; font-size: 9px; }

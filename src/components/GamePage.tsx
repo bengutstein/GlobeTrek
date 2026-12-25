@@ -108,6 +108,17 @@ function readStored<T>(key: string, fallback: T): T {
   }
 }
 
+function ScoringExplanation({ mode }: { mode: GameMode }) {
+  return <details className="scoring-explanation">
+    <summary>How scoring works</summary>
+    <div>
+      <p>Reach your destination to earn up to 1,000 points. Your total fare and travel time have equal base weight; the score also favors a balance between the two.</p>
+      <p>{mode === "daily" ? "Your journey is compared with a generated reference route. That route is not necessarily the best, so a score of 1,000 does not guarantee the optimal journey." : "Your journey is compared with the cheapest and fastest routes on the map. The best balance between cost and time earns 1,000 points."}</p>
+      <p>Stops and distance do not directly affect your score, though they can change your total cost and time. To handle free journeys, the cost comparison adds $25 to both your fare and the benchmark before calculating the score.</p>
+    </div>
+  </details>;
+}
+
 export default function GamePage() {
   const [challenge, setChallenge] = useState(() => generateDailyChallenge(new Date()));
   const [mode, setMode] = useState<GameMode>("daily");
@@ -379,7 +390,7 @@ export default function GamePage() {
             <div><span>Fastest possible</span><strong>{formatMoney(benchmarks.fastestJourney.costUsd)} <i>· {formatDuration(benchmarks.fastestJourney.durationMinutes)}</i></strong></div>
             <div><span>Best balance</span><strong>{formatMoney(benchmarks.bestBalancedJourney.costUsd)} <i>· {formatDuration(benchmarks.bestBalancedJourney.durationMinutes)}</i></strong></div>
           </div>}
-          {reachedDestination && mode === "daily" && <p className="result-copy">Your score compares cost and time with a reference route.</p>}
+          <ScoringExplanation mode={mode} />
           {reachedDestination && <section className="best-route" aria-live="polite">
             <div className="best-route-heading"><h3>{mode === "daily" && !searchComplete ? "Finding a better route…" : bestRouteLabel}</h3>{bestRoute && (mode !== "daily" || searchComplete) && <span>{formatMoney(bestRoute.costUsd)} · {formatDuration(bestRoute.durationMinutes)}</span>}</div>
             {mode === "daily" && !searchComplete ? <p>Comparing possible journeys within the leg limit.</p> : bestRoute ? <>
@@ -431,6 +442,7 @@ export default function GamePage() {
               </button>
               <p className="estimate-note">{currentQuote.evidence}. Fixed game estimates; fares vary and exclude meals and accommodation. {currentQuote.sourceUrl ? <>Service reference: <a href={currentQuote.sourceUrl} target="_blank" rel="noreferrer">view source</a> (checked {currentQuote.checkedOn}); price is an estimate.</> : "This connection has not yet been source-verified."}</p>
             </div> : <div className="no-connection"><MapPin size={16} /><span>{!selectedCity ? "Choose a city from the search or map." : selectedVisited ? "Choose a city you have not visited yet." : availableConnections.length ? "Choose a transport mode to see the trip estimate." : unavailableReason && !unavailableReason.valid ? ({ "destination-too-early": `Reach the destination on leg ${minimumLegs} or later.`, "destination-passed": "This itinerary passes through your destination. Choose it as your stop instead.", "visited-city": "This itinerary passes through a city you have already visited.", "leg-limit": `This itinerary would exceed ${MAX_LEGS} legs.`, "unknown-city": "Choose a city on the map.", "same-city": "Choose a different city.", "unavailable-connection": "No connection mapped yet." })[unavailableReason.reason] : "No connection mapped yet. Try another city or open connection help."}</span></div>}
+            <ScoringExplanation mode={mode} />
           </div>
 
           <section className="route-ledger">
