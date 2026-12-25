@@ -594,9 +594,9 @@ body { background: var(--paper); font-family: -apple-system, BlinkMacSystemFont,
 @media (max-width: 760px) {
   body { background: var(--paper); }
   .app-shell { width: 100%; padding: 0 18px; }
-  .topbar { min-height: 54px; margin: 0 -18px; padding: 0 18px; border-bottom: 1px solid #dadcd3; background: transparent; }
-  .brand { gap: 7px; font-family: "Iowan Old Style", "Baskerville", Georgia, serif; font-size: 23px; font-weight: 600; letter-spacing: -0.7px; }
-  .brand-mark { width: 28px; height: 28px; color: #b65b42; }
+  .topbar { min-height: 46px; margin: 0 -18px; padding: 0 18px; border-bottom: 1px solid #dadcd3; background: transparent; }
+  .brand { gap: 6px; font-family: "Iowan Old Style", "Baskerville", Georgia, serif; font-size: 20px; font-weight: 600; letter-spacing: -0.6px; }
+  .brand-mark { width: 24px; height: 24px; color: #b65b42; }
   .brand > span:last-child > span { color: var(--ink); }
   .mode-switch { min-height: 44px; padding: 0 12px; border-color: #bec9bc; border-radius: 4px; color: #304a40; font-size: 12px; }
   .trip-heading { gap: 5px; padding: 9px 0 0; }
