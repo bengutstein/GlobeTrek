@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import { MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
-import { MODE_COLORS } from "@/lib/connection-help";
+import { getHelpLine, MODE_COLORS, MODE_DASHES } from "@/lib/connection-help";
 import { canSelectMapCity, mapCityKind, type MapCityKind } from "@/lib/map-city-state";
 import { cityCountry } from "@/lib/city-search";
 import { minimumWorldZoom } from "@/lib/map-bounds";
@@ -18,6 +18,7 @@ type WorldMapProps = {
   completedLegs: Connection[];
   travelingLeg?: Connection;
   helpConnections: Connection[];
+  showConnectionLines: boolean;
   journeyComplete: boolean;
   selectionEnabled: boolean;
   onSelectCity: (cityId: string) => void;
@@ -150,14 +151,15 @@ function TravelerAnimation({ connection, onComplete }: { connection: Connection;
   return <Marker position={position} icon={markerIcon("traveler")} zIndexOffset={1200} interactive={false} />;
 }
 
-function RouteLines({ legs, travelingLeg }: { legs: Connection[]; travelingLeg?: Connection }) {
+function RouteLines({ legs, travelingLeg, helpConnections }: { legs: Connection[]; travelingLeg?: Connection; helpConnections: Connection[] }) {
   return <>
+    {helpConnections.flatMap((connection, index) => getHelpLine(connection).map((segment, segmentIndex) => <Polyline key={`help-${connection.id}-${index}-${segmentIndex}`} positions={segment} pathOptions={{ color: MODE_COLORS[connection.mode], weight: 3, opacity: 0.75, dashArray: MODE_DASHES[connection.mode], interactive: false }} />))}
     {legs.flatMap((leg, index) => leg.route.map((segment, segmentIndex) => <Polyline key={`${leg.id}-${index}-${segmentIndex}`} positions={segment} pathOptions={{ color: MODE_COLORS[leg.mode], weight: 4, opacity: 0.9, lineCap: "round", interactive: false }} />))}
     {travelingLeg?.route.map((segment, index) => <Polyline key={`traveling-${index}`} positions={segment} pathOptions={{ color: MODE_COLORS[travelingLeg.mode], weight: 5, opacity: 0.96, interactive: false }} />)}
   </>;
 }
 
-export default function WorldMap({ originId, destinationId, currentId, selectedId, completedLegs, travelingLeg, helpConnections, journeyComplete, selectionEnabled, onSelectCity, onTravelComplete }: WorldMapProps) {
+export default function WorldMap({ originId, destinationId, currentId, selectedId, completedLegs, travelingLeg, helpConnections, showConnectionLines, journeyComplete, selectionEnabled, onSelectCity, onTravelComplete }: WorldMapProps) {
   const origin = getCity(originId);
   const reachableCities = useMemo(() => new Set(helpConnections.map((connection) => connection.destination)), [helpConnections]);
 
@@ -170,7 +172,7 @@ export default function WorldMap({ originId, destinationId, currentId, selectedI
     <KeepMapWithinWorld />
     <ChallengeViewport originId={originId} destinationId={destinationId} currentId={currentId} />
     <MapInteractions onSelectCity={onSelectCity} currentId={currentId} reachableCities={reachableCities} journeyComplete={journeyComplete} selectionEnabled={selectionEnabled} />
-    <RouteLines legs={completedLegs} travelingLeg={travelingLeg} />
+    <RouteLines legs={completedLegs} travelingLeg={travelingLeg} helpConnections={showConnectionLines && !journeyComplete ? helpConnections : []} />
     {cities.map((city) => {
       const context = { currentId, destinationId, originId, selectedId, reachableCities, hubCities, journeyComplete, selectionEnabled };
       const kind = mapCityKind(city.id, context);

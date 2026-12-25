@@ -608,6 +608,21 @@ for (const [destination, km, cost, minutes] of ethiopianNetwork) {
   flight("addis-ababa-et", destination, km, cost, minutes, "Ethiopian Airlines network service; stops, fare and airport processing are estimates");
 }
 flight("london", "kingston-jm", 7580, 700, 705, "British Airways London–Kingston service; fare and airport processing are estimates");
+
+// Norman Manley flights. Fares, airport processing and ground access are estimates;
+// schedules (including the seasonal Havana service) can change.
+const kingstonFlights: [string, number, number, number, string, string][] = [
+  ["miami", 951, 230, 250, "American Airlines KIN–MIA nonstop", "https://www.flightsfrom.com/KIN-MIA"],
+  ["fort-lauderdale-port", 1010, 220, 270, "KIN–FLL nonstop with estimated ground access to Port Everglades", "https://www.flightsfrom.com/KIN-FLL"],
+  ["new-york", 2535, 290, 365, "KIN–JFK nonstop", "https://www.flightsfrom.com/KIN-JFK"],
+  ["toronto-ca", 2810, 320, 390, "KIN–YYZ nonstop", "https://www.flightsfrom.com/KIN-YYZ"],
+  ["panama-city-pa", 1030, 280, 245, "Copa Airlines KIN–PTY nonstop", "https://www.flightsfrom.com/KIN-PTY"],
+  ["havana-cu", 850, 300, 250, "Seasonal KIN–HAV nonstop; availability varies", "https://aviability.com/en/airport/kin-kingston-norman-manley/destinations"],
+];
+for (const [destination, km, cost, minutes, service, source] of kingstonFlights) {
+  verifiedSources[`fly|kingston-jm|${destination}`] = source;
+  flight("kingston-jm", destination, km, cost, minutes, `${service}; fare and total travel time are estimates`);
+}
 flight("addis-ababa-et", "antananarivo-mg", 3350, 450, 420, "Ethiopian ADD–TNR service; fare and airport processing are estimates");
 flight("beijing-cn", "pyongyang-kp", 815, 320, 240, "Beijing–Pyongyang service; availability and entry restrictions vary, fare and time are estimates");
 flight("singapore-sg", "quezon-city-ph", 2400, 250, 350, "Singapore–Manila nonstop; Quezon City uses Manila airport, ground access and fare are estimated");

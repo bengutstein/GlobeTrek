@@ -145,6 +145,7 @@ export default function GamePage() {
   const [stats, setStats] = useState<PlayerStats>(() => readStored("globetrek:stats", EMPTY_STATS));
   const [clock, setClock] = useState(() => Date.now());
   const [copied, setCopied] = useState(false);
+  const [showConnectionLines, setShowConnectionLines] = useState(false);
   const [helpModes, setHelpModes] = useState<TransportMode[]>(HELP_MODES);
   const [routeResult, setRouteResult] = useState<{ key: string; result: BestRouteResult | null } | null>(null);
   const [routeView, setRouteView] = useState<"best" | "yours">("yours");
@@ -371,7 +372,7 @@ export default function GamePage() {
         <h2 id="rules-title" tabIndex={-1}>See the world, one stop at a time.</h2>
         <p id="rules-intro" className="rules-intro">Get from your starting city to your destination while balancing the cost and time of your journey.</p>
         <ol className="rules-list">
-          <li><strong>Choose your next city.</strong> Colored cities are reachable from your current city; grey cities are unavailable. Tap a colored city or use the connections list. Transport filters change which cities are available.</li>
+          <li><strong>Choose your next city.</strong> Colored cities are reachable from your current city; grey cities are unavailable. Tap a colored city or use the connections list. Transport filters change which cities are available. Use “Show connections” on the map to display dashed lines to available cities.</li>
           <li><strong>Pick how to travel.</strong> Compare the estimated cost and time, then confirm your move.</li>
           <li><strong>Plan your route.</strong> You have up to {MAX_LEGS} legs and can return to cities you have visited. Each trip counts toward your total; bus journeys count the mapped stops they pass through, while walking counts as one leg.</li>
           <li><strong>Reach your destination.</strong> Your score rewards a balance of cost and time. Explore the daily route or try a random practice journey.</li>
@@ -504,13 +505,14 @@ export default function GamePage() {
       <section className="map-column" aria-label="Interactive route map">
         <div className="map-frame">
           <div className="map-topline"><span><i />WORLD ATLAS</span><span>{cities.length} CITIES · {MAX_LEGS} LEGS MAX</span></div>
-          <WorldMap originId={challenge.origin} destinationId={challenge.destination} currentId={currentCityId} selectedId={selectedCityId} completedLegs={displayedLegs} travelingLeg={travelingLeg ?? undefined} helpConnections={helpConnections} journeyComplete={finished} selectionEnabled={!finished && !travelingLeg && journeyStatus !== "leg-limit"} onSelectCity={chooseCity} onTravelComplete={finishTravel} />
+          <WorldMap originId={challenge.origin} destinationId={challenge.destination} currentId={currentCityId} selectedId={selectedCityId} completedLegs={displayedLegs} travelingLeg={travelingLeg ?? undefined} helpConnections={helpConnections} showConnectionLines={showConnectionLines} journeyComplete={finished} selectionEnabled={!finished && !travelingLeg && journeyStatus !== "leg-limit"} onSelectCity={chooseCity} onTravelComplete={finishTravel} />
+          {!finished && <button type="button" className="map-connections-toggle" aria-pressed={showConnectionLines} onClick={() => setShowConnectionLines((visible) => !visible)}>{showConnectionLines ? "Hide connections" : "Show connections"}</button>}
           <div className="map-current-tag"><MapPin size={14} /><span>YOU ARE HERE</span><strong>{currentCity.name}</strong></div>
           {travelingLeg && <div className="map-travel-status"><span className="travel-status-pulse" />TRAVEL IN PROGRESS</div>}
           {visibleMapModes.length > 0 && <div className="map-mode-key" aria-label="Journey route colors">{visibleMapModes.map((transport) => <span key={transport}><svg width="30" height="8" viewBox="0 0 30 8" aria-hidden="true"><line x1="1.5" y1="4" x2="28.5" y2="4" stroke={MODE_COLORS[transport]} strokeWidth="3" strokeOpacity="0.8" strokeLinecap="round" /></svg>{MODE_INFO[transport].label}</span>)}</div>}
           <div className="map-legend"><span><i className="legend-start" />START</span><span><i className="legend-current" />YOU</span><span><i className="legend-reachable" />AVAILABLE</span><span><i className="legend-hub" />HUB</span><span><i className="legend-unreachable" />UNAVAILABLE</span><span><i className="legend-destination" />DESTINATION</span></div>
         </div>
-        <div className="map-caption"><div><span className="caption-number">MAP</span><span>{finished ? (routeView === "best" && bestRoute && (mode !== "daily" || searchComplete) ? `Showing ${bestRouteLabel.toLowerCase()}.` : "Showing your completed route.") : `Colored cities are reachable from ${currentCity.name}; grey cities are unavailable. Tap a colored city to plan your next stop.`}</span></div><span className="map-scale-note">ROUTES ARE APPROXIMATE</span></div>
+        <div className="map-caption"><div><span className="caption-number">MAP</span><span>{finished ? (routeView === "best" && bestRoute && (mode !== "daily" || searchComplete) ? `Showing ${bestRouteLabel.toLowerCase()}.` : "Showing your completed route.") : `${showConnectionLines ? "Dashed lines show available connections. " : ""}Colored cities are reachable from ${currentCity.name}; grey cities are unavailable. Tap a colored city to plan your next stop.`}</span></div><span className="map-scale-note">ROUTES ARE APPROXIMATE</span></div>
         {!finished && selectedCity && helpDestinations.some((group) => group.city.id === selectedCityId) && <button type="button" className="map-plan-button" onClick={openTripPlanner}>Plan a trip to {selectedCity.name}<ArrowRight size={16} /></button>}
 
         <section className="connection-help" id="connection-help" aria-labelledby="connection-help-heading">
@@ -529,7 +531,7 @@ export default function GamePage() {
               <ArrowRight size={15} className="help-city-arrow" />
             </button>
           </li>)}</ul> : <p className="help-empty">No connections match these modes. Turn a mode on to see its destinations.</p>}
-          <p className="help-note">The list and map show available stops for the selected transport modes.</p>
+          <p className="help-note">The list and map show available stops for the selected transport modes. Dashed connection lines use the same mode colors as the filters.</p>
         </section>
 
         {finished && <section className="postgame-panel">
