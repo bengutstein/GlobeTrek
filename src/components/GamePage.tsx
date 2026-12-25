@@ -24,6 +24,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { generateDailyChallenge } from "@/lib/daily-challenge";
+import { DAILY_STATS_KEY, readDailyStats, recordDailyStats, saveDailyStats, summarizeDailyStats, type PlayerStats } from "@/lib/daily-stats";
 import { cityCountry, cityLabel, findExactCity, searchCities } from "@/lib/city-search";
 import { getAvailableHelpDestinations, HELP_MODES, MODE_COLORS } from "@/lib/connection-help";
 import { calculateLoss, calculateScore, getChallengeBenchmarks, getJourneyStatus, getReferenceBenchmarks, MAX_LEGS, summarizeJourney, validateMove } from "@/lib/game-engine";
@@ -39,11 +40,7 @@ const WorldMap = dynamic(() => import("@/components/WorldMap"), {
 });
 
 type GameMode = "daily" | "practice";
-type ResultRecord = { date: string; number: number; score: number; origin: string; destination: string; costUsd: number; durationMinutes: number };
-type PlayerStats = { currentStreak: number; longestStreak: number; scores: number[]; results: ResultRecord[]; completedDates: string[] };
 type SavedGame = { legs: Connection[]; finished: boolean; origin?: string; destination?: string };
-
-const EMPTY_STATS: PlayerStats = { currentStreak: 0, longestStreak: 0, scores: [], results: [], completedDates: [] };
 
 const MODE_INFO: Record<TransportMode, { label: string; icon: LucideIcon; className: string }> = {
   walk: { label: "Walk", icon: Footprints, className: "walk" },
@@ -102,10 +99,15 @@ function readDailyLegs(challenge: DailyChallenge): Connection[] {
   return normalizeSavedLegs(saved.legs, challenge.origin);
 }
 
+function browserStorage(): Storage | null {
+  if (typeof window === "undefined") return null;
+  try { return window.localStorage; } catch { return null; }
+}
+
 function readStored<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
   try {
-    const value = localStorage.getItem(key);
+    const value = browserStorage()?.getItem(key);
     return value ? JSON.parse(value) as T : fallback;
   } catch {
     return fallback;
@@ -142,7 +144,7 @@ export default function GamePage() {
   const [searchIndex, setSearchIndex] = useState(0);
   const [selectedMode, setSelectedMode] = useState<TransportMode | null>(null);
   const [travelingLeg, setTravelingLeg] = useState<Connection | null>(null);
-  const [stats, setStats] = useState<PlayerStats>(() => readStored("globetrek:stats", EMPTY_STATS));
+  const [stats, setStats] = useState<PlayerStats>(() => readDailyStats(browserStorage()));
   const [clock, setClock] = useState(() => Date.now());
   const [copied, setCopied] = useState(false);
   const [showConnectionLines, setShowConnectionLines] = useState(false);
@@ -229,40 +231,27 @@ export default function GamePage() {
 
   useEffect(() => {
     const saved: SavedGame = { legs, finished, origin: challenge.origin, destination: challenge.destination };
-    localStorage.setItem(activeSessionKey, JSON.stringify(saved));
+    try { browserStorage()?.setItem(activeSessionKey, JSON.stringify(saved)); } catch { /* Play remains available if storage is blocked. */ }
   }, [activeSessionKey, finished, legs, challenge.origin, challenge.destination]);
+
+  useEffect(() => {
+    const syncStats = (event: StorageEvent) => {
+      if (event.key === DAILY_STATS_KEY || event.key === null) setStats(readDailyStats(browserStorage()));
+    };
+    window.addEventListener("storage", syncStats);
+    return () => window.removeEventListener("storage", syncStats);
+  }, []);
 
   function recordDailyResult(completedLegs: Connection[]) {
     if (mode !== "daily") return;
-    const dateBefore = new Date(`${challenge.date}T00:00:00Z`);
-    dateBefore.setUTCDate(dateBefore.getUTCDate() - 1);
-    const yesterday = dateBefore.toISOString().slice(0, 10);
     const completedJourney = summarizeJourney(completedLegs);
     const arrived = completedLegs[completedLegs.length - 1]?.destination === challenge.destination;
     const nextScore = arrived && benchmarks ? calculateScore(completedJourney.costUsd, completedJourney.durationMinutes, benchmarks) : 0;
-    const previousIndex = stats.results.findIndex((result) => result.date === challenge.date);
-    if (stats.completedDates.includes(challenge.date)) {
-      if (previousIndex < 0) return;
-      const scores = [...stats.scores];
-      const scoreIndex = scores.length - 1 - previousIndex;
-      if (scoreIndex >= 0) scores[scoreIndex] = nextScore;
-      const results = [...stats.results];
-      results[previousIndex] = { date: challenge.date, number: challenge.number, score: nextScore, origin: challenge.origin, destination: challenge.destination, costUsd: completedJourney.costUsd, durationMinutes: completedJourney.durationMinutes };
-      const nextStats = { ...stats, scores, results };
-      setStats(nextStats);
-      localStorage.setItem("globetrek:stats", JSON.stringify(nextStats));
-      return;
-    }
-    const nextStreak = stats.completedDates.includes(yesterday) ? stats.currentStreak + 1 : 1;
-    const nextStats: PlayerStats = {
-      currentStreak: nextStreak,
-      longestStreak: Math.max(stats.longestStreak, nextStreak),
-      scores: [...stats.scores, nextScore],
-      results: [{ date: challenge.date, number: challenge.number, score: nextScore, origin: challenge.origin, destination: challenge.destination, costUsd: completedJourney.costUsd, durationMinutes: completedJourney.durationMinutes }, ...stats.results].slice(0, 20),
-      completedDates: [...stats.completedDates, challenge.date],
-    };
+    const cached = readDailyStats(browserStorage());
+    const previous = cached.completedDates.length >= stats.completedDates.length ? cached : stats;
+    const nextStats = recordDailyStats(previous, { date: challenge.date, number: challenge.number, score: nextScore, origin: challenge.origin, destination: challenge.destination, costUsd: completedJourney.costUsd, durationMinutes: completedJourney.durationMinutes });
     setStats(nextStats);
-    localStorage.setItem("globetrek:stats", JSON.stringify(nextStats));
+    saveDailyStats(browserStorage(), nextStats);
   }
 
   function chooseCity(cityId: string) {
@@ -360,10 +349,7 @@ export default function GamePage() {
   const displayedLegs = finished && routeView === "best" && bestRoute && (mode !== "daily" || searchComplete) ? bestRoute.legs : legs;
   const visibleMapModes = HELP_MODES.filter((transport) => displayedLegs.some((leg) => leg.mode === transport) || travelingLeg?.mode === transport);
   const routeModes = legs.map((leg) => MODE_INFO[leg.mode]);
-  const averageScore = stats.scores.length ? Math.round(stats.scores.reduce((total, value) => total + value, 0) / stats.scores.length) : 0;
-  const yesterday = new Date(`${challenge.date}T00:00:00Z`);
-  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
-  const displayedStreak = stats.completedDates.includes(challenge.date) || stats.completedDates.includes(yesterday.toISOString().slice(0, 10)) ? stats.currentStreak : 0;
+  const dailyStats = summarizeDailyStats(stats, new Date(clock).toISOString().slice(0, 10));
 
   return <main className="app-shell">
     <dialog ref={rulesDialog} className="rules-dialog" aria-labelledby="rules-title" aria-describedby="rules-intro">
@@ -490,10 +476,10 @@ export default function GamePage() {
           </section>
         </>}
 
-        <section className="record-strip">
+        <section className="record-strip" aria-label="Daily puzzle statistics">
           <div className="record-icon"><Sparkles size={16} /></div>
-          <div className="record-main"><span>YOUR STATS</span><strong>{displayedStreak}<small> DAY STREAK</small></strong></div>
-          <div className="record-detail"><span>BEST {stats.longestStreak} DAYS</span><span>AVG {stats.scores.length ? averageScore : "—"}</span></div>
+          <div className="record-main"><span>DAILY STREAK</span><strong>{dailyStats.currentStreak}<small> DAYS</small></strong></div>
+          <div className="record-detail"><span>TOP SCORE {dailyStats.topScore ?? "—"}</span><span>AVERAGE {dailyStats.averageScore ?? "—"}</span><span>BEST STREAK {dailyStats.longestStreak} DAYS</span></div>
         </section>
       </aside>
 
