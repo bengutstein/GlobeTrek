@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import { DAILY_MIN_LEGS, generateDailyChallenge } from "@/lib/daily-challenge";
 import { cityCountry, cityLabel, findExactCity, searchCities } from "@/lib/city-search";
-import { getHelpDestinations, HELP_MODES, MODE_COLORS } from "@/lib/connection-help";
+import { getAvailableHelpDestinations, HELP_MODES, MODE_COLORS } from "@/lib/connection-help";
 import { calculateScore, getChallengeBenchmarks, getJourneyStatus, getReferenceBenchmarks, MAX_LEGS, summarizeJourney, validateMove } from "@/lib/game-engine";
 import { normalizeSavedLegs } from "@/lib/persistence";
 import { generatePracticeRoute } from "@/lib/practice-challenge";
@@ -146,10 +146,7 @@ export default function GamePage() {
   const previewLeg = travelingLeg ?? currentQuote;
   const helpDestinations = useMemo(() => {
     const visitedCities = [challenge.origin, ...legs.map((leg) => leg.destination)];
-    return getHelpDestinations(currentCityId, helpModes, visitedCities).flatMap((group) => {
-      const validConnections = group.connections.filter((connection) => validateMove(currentCityId, group.city.id, connection.mode, visitedCities, legs.length, { destination: challenge.destination, minimumLegs }).valid);
-      return validConnections.length ? [{ ...group, connections: validConnections, modes: group.modes.filter((transport) => validConnections.some((connection) => connection.mode === transport)) }] : [];
-    });
+    return getAvailableHelpDestinations(currentCityId, helpModes, visitedCities, legs.length, challenge.destination, minimumLegs);
   }, [challenge.origin, challenge.destination, currentCityId, helpModes, legs, minimumLegs]);
   const helpConnections = useMemo(() => helpDestinations.flatMap((group) => group.connections), [helpDestinations]);
   const nextPuzzleAt = Math.floor(clock / 86_400_000) * 86_400_000 + 86_400_000;
@@ -420,9 +417,10 @@ export default function GamePage() {
           <WorldMap originId={challenge.origin} destinationId={challenge.destination} currentId={currentCityId} selectedId={selectedCityId} completedLegs={legs} previewLeg={previewLeg ?? undefined} travelingLeg={travelingLeg ?? undefined} helpConnections={helpConnections} onSelectCity={chooseCity} onTravelComplete={finishTravel} />
           <div className="map-current-tag"><MapPin size={14} /><span>YOU ARE HERE</span><strong>{currentCity.name}</strong></div>
           {travelingLeg && <div className="map-travel-status"><span className="travel-status-pulse" />TRAVEL IN PROGRESS</div>}
+          <div className="map-mode-key" aria-label="Connection colors">{HELP_MODES.filter((transport) => helpModes.includes(transport)).map((transport) => <span key={transport}><i style={{ backgroundColor: MODE_COLORS[transport] }} />{MODE_INFO[transport].label}</span>)}</div>
           <div className="map-legend"><span><i className="legend-start" />START</span><span><i className="legend-current" />YOU</span><span><i className="legend-destination" />DESTINATION</span></div>
         </div>
-        <div className="map-caption"><div><span className="caption-number">MAP</span><span>Tap a city to plan your next stop.</span></div><span className="map-scale-note">ROUTES ARE APPROXIMATE</span></div>
+        <div className="map-caption"><div><span className="caption-number">MAP</span><span>Lines show available connections from {currentCity.name}. Tap a city to plan your next stop.</span></div><span className="map-scale-note">ROUTES ARE APPROXIMATE</span></div>
 
         <section className="connection-help" id="connection-help" aria-labelledby="connection-help-heading">
           <div className="help-header"><div><span className="help-kicker">AVAILABLE CONNECTIONS</span><h2 id="connection-help-heading">From {currentCity.name}</h2></div><span className="help-count">{helpDestinations.length} {helpDestinations.length === 1 ? "DESTINATION" : "DESTINATIONS"}</span></div>

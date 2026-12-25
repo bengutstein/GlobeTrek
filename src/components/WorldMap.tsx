@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import { MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
-import { MODE_COLORS } from "@/lib/connection-help";
+import { getHelpLine, MODE_COLORS } from "@/lib/connection-help";
 import { cityCountry } from "@/lib/city-search";
 import { minimumWorldZoom } from "@/lib/map-bounds";
 import { cities, getCity } from "@/lib/transport-data";
@@ -25,7 +25,7 @@ type WorldMapProps = {
 // Web Mercator's usable latitude range, with just one copy of the world.
 const WORLD_BOUNDS: L.LatLngBoundsExpression = [[-85.05112878, -180], [85.05112878, 180]];
 
-function markerIcon(kind: "city" | "start" | "current" | "destination" | "selected" | "traveler") {
+function markerIcon(kind: "city" | "reachable" | "start" | "current" | "destination" | "selected" | "traveler") {
   const icon = kind === "traveler"
     ? "<span class=\"traveler-glyph\">✦</span>"
     : `<span class="atlas-marker atlas-marker--${kind}"><i></i></span>`;
@@ -70,21 +70,20 @@ function KeepMapWithinWorld() {
   return null;
 }
 
-function ChallengeViewport({ originId, destinationId }: { originId: string; destinationId: string }) {
+function ChallengeViewport({ originId, destinationId, currentId }: { originId: string; destinationId: string; currentId: string }) {
   const map = useMap();
 
   useEffect(() => {
     const origin = getCity(originId);
-    const destination = getCity(destinationId);
-    if (!origin || !destination) return;
-    const longitudeGap = Math.abs(((destination.coordinates[1] - origin.coordinates[1] + 540) % 360) - 180);
-    const latitudeGap = Math.abs(destination.coordinates[0] - origin.coordinates[0]);
-    if (longitudeGap < 32 && latitudeGap < 18) {
-      map.fitBounds([origin.coordinates, destination.coordinates], { padding: [72, 72], maxZoom: 5, animate: false });
-    } else {
-      map.setView([16, 0], 2, { animate: false });
-    }
+    if (!origin) return;
+    // Start wide enough to show outgoing options, not only the puzzle endpoints.
+    map.setView(origin.coordinates, map.getMinZoom(), { animate: false });
   }, [destinationId, map, originId]);
+
+  useEffect(() => {
+    const current = getCity(currentId);
+    if (current) map.panTo(current.coordinates, { animate: false });
+  }, [currentId, map]);
 
   return null;
 }
@@ -144,7 +143,7 @@ function RouteLines({ legs, previewLeg, travelingLeg, helpConnections }: { legs:
   const dashes = { walk: "2 7", bus: "12 5", fly: "6 5", boat: "3 8", train: "12 4 2 4" };
 
   return <>
-    {helpConnections.flatMap((connection, index) => connection.route.map((segment, segmentIndex) => <Polyline key={`help-${connection.id}-${index}-${segmentIndex}`} positions={segment} pathOptions={{ color: MODE_COLORS[connection.mode], weight: 3, opacity: 0.58, dashArray: dashes[connection.mode], interactive: false }} />))}
+    {helpConnections.flatMap((connection, index) => getHelpLine(connection).map((segment, segmentIndex) => <Polyline key={`help-${connection.id}-${index}-${segmentIndex}`} positions={segment} pathOptions={{ color: MODE_COLORS[connection.mode], weight: 3, opacity: 0.8, dashArray: dashes[connection.mode], interactive: false }} />))}
     {legs.flatMap((leg, index) => leg.route.map((segment, segmentIndex) => <Polyline key={`${leg.id}-${index}-${segmentIndex}`} positions={segment} pathOptions={{ color: MODE_COLORS[leg.mode], weight: 4, opacity: 0.9, lineCap: "round" }} />))}
     {previewLeg?.route.map((segment, index) => <Polyline key={`preview-${index}`} positions={segment} pathOptions={{ ...lineOptions, color: MODE_COLORS[previewLeg.mode], dashArray: "8 8", opacity: 0.68 }} />)}
     {travelingLeg?.route.map((segment, index) => <Polyline key={`traveling-${index}`} positions={segment} className="traveling-route" pathOptions={{ color: MODE_COLORS[travelingLeg.mode], weight: 5, opacity: 0.96 }} />)}
@@ -153,6 +152,7 @@ function RouteLines({ legs, previewLeg, travelingLeg, helpConnections }: { legs:
 
 export default function WorldMap({ originId, destinationId, currentId, selectedId, completedLegs, previewLeg, travelingLeg, helpConnections, onSelectCity, onTravelComplete }: WorldMapProps) {
   const origin = getCity(originId);
+  const reachableCities = useMemo(() => new Set(helpConnections.map((connection) => connection.destination)), [helpConnections]);
 
   return <MapContainer className="world-map" center={origin?.coordinates ?? [18, 0]} zoom={2} minZoom={2} maxZoom={10} maxBounds={WORLD_BOUNDS} maxBoundsViscosity={1} scrollWheelZoom zoomControl>
     <TileLayer
@@ -161,11 +161,11 @@ export default function WorldMap({ originId, destinationId, currentId, selectedI
       noWrap
     />
     <KeepMapWithinWorld />
-    <ChallengeViewport originId={originId} destinationId={destinationId} />
+    <ChallengeViewport originId={originId} destinationId={destinationId} currentId={currentId} />
     <MapInteractions onSelectCity={onSelectCity} />
     <RouteLines legs={completedLegs} previewLeg={previewLeg} travelingLeg={travelingLeg} helpConnections={helpConnections} />
     {cities.map((city) => {
-      const kind = city.id === destinationId ? "destination" : city.id === originId ? "start" : city.id === currentId ? "current" : city.id === selectedId ? "selected" : "city";
+      const kind = city.id === currentId ? "current" : city.id === destinationId ? "destination" : city.id === originId ? "start" : city.id === selectedId ? "selected" : reachableCities.has(city.id) ? "reachable" : "city";
       return <Marker key={city.id} position={city.coordinates} icon={markerIcon(kind)} eventHandlers={{ click: () => onSelectCity(city.id) }}>
         <Tooltip direction="top" offset={[0, -8]}>{city.name}, {cityCountry(city)}</Tooltip>
       </Marker>;

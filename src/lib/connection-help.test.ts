@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { getHelpDestinations, HELP_MODES } from "./connection-help";
-import { getOutgoingConnections } from "./transport-data";
+import { getAvailableHelpDestinations, getHelpDestinations, getHelpLine, HELP_MODES } from "./connection-help";
+import { getCity, getConnections, getOutgoingConnections } from "./transport-data";
 
 describe("connection help", () => {
   it("shows every outgoing connection grouped by destination and mode", () => {
@@ -23,5 +23,30 @@ describe("connection help", () => {
     expect(trains.flatMap((group) => group.connections).every((edge) => edge.origin === "nairobi-ke")).toBe(true);
     expect(getHelpDestinations("nairobi-ke", [], [])).toEqual([]);
     expect(getHelpDestinations("unknown", HELP_MODES, [])).toEqual([]);
+  });
+
+  it("shows all usable modes from the current city and respects journey restrictions", () => {
+    const groups = getAvailableHelpDestinations("paris", HELP_MODES, ["paris", "lyon"], 1, "milan", 5);
+    expect(groups.every((group) => group.city.id !== "lyon")).toBe(true);
+    expect(groups.every((group) => group.city.id !== "milan")).toBe(true);
+    expect(groups.some((group) => group.city.id === "brussels")).toBe(true);
+    expect(groups.flatMap((group) => group.connections).every((connection) => connection.origin === "paris")).toBe(true);
+    const brussels = getAvailableHelpDestinations("brussels", HELP_MODES, ["paris", "brussels"], 1, "milan", 0);
+    expect(brussels.flatMap((group) => group.connections).every((connection) => connection.origin === "brussels")).toBe(true);
+  });
+
+  it("draws schematic lines from the current city, including across the date line", () => {
+    const inferred = getConnections("paris", "milan").find((connection) => connection.mode === "bus")!;
+    const line = getHelpLine(inferred);
+    expect(line[0][0][0]).toBeCloseTo(getCity("paris")!.coordinates[0]);
+    expect(line[0][0][1]).toBeCloseTo(getCity("paris")!.coordinates[1]);
+    expect(line.at(-1)?.at(-1)?.[0]).toBeCloseTo(getCity("milan")!.coordinates[0]);
+    expect(line.at(-1)?.at(-1)?.[1]).toBeCloseTo(getCity("milan")!.coordinates[1]);
+    const flight = getConnections("new-york", "tokyo").find((connection) => connection.mode === "fly")!;
+    const dateLine = getHelpLine(flight);
+    expect(dateLine).toHaveLength(2);
+    for (const segment of dateLine) for (let index = 1; index < segment.length; index += 1) {
+      expect(Math.abs(segment[index][1] - segment[index - 1][1])).toBeLessThanOrEqual(180);
+    }
   });
 });
