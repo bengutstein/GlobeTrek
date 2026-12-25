@@ -17,6 +17,18 @@ describe("transport validation", () => {
     expect(getCity("new-york")).toBeDefined();
   });
 
+  it("omits overlapping metro stops without leaving them in itineraries", () => {
+    const removed = new Set(["soweto-za", "ecatepec-de-morelos-mx", "callao-pe", "karaj-ir", "caloocan-city-ph", "santo-domingo-oeste-do", "boumerdas-dz", "omdurman-sd", "klang-my", "kampung-baru-subang-my", "zarqa-jo", "matola-mz"]);
+    for (const id of removed) expect(getCity(id)).toBeUndefined();
+    for (const edge of transportConnections) {
+      for (const step of expandConnection(edge)) {
+        expect(removed.has(step.origin)).toBe(false);
+        expect(removed.has(step.destination)).toBe(false);
+      }
+    }
+    for (const id of ["johannesburg-za", "mexico-city-mx", "lima-pe", "athens", "piraeus", "dover", "calais", "fort-lauderdale-port"]) expect(getCity(id)).toBeDefined();
+  });
+
   it("exposes only cities that can reach every other city within the leg limit", () => {
     const cityIds = new Set(cities.map((city) => city.id));
     for (const connection of transportConnections) {
@@ -254,7 +266,7 @@ describe("transport validation", () => {
       expect(forward?.evidence).toContain("estimate");
     }
     expect(getConnections("johannesburg-za", "cape-town-za").find((edge) => edge.mode === "bus")?.evidence).toContain("not independently verified");
-    const walk = getConnections("johannesburg-za", "soweto-za").find((edge) => edge.mode === "walk");
+    const walk = getConnections("cairo-eg", "alexandria-eg").find((edge) => edge.mode === "walk");
     expect(walk?.costUsd).toBe(0);
     expect(walk?.evidence).toContain("not independently verified");
     expect(getConnections("rabat-ma", "marrakesh-ma").find((edge) => edge.mode === "walk")?.evidence).toContain("via Casablanca");

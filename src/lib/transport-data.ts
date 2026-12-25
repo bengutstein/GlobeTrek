@@ -1079,6 +1079,18 @@ for (const [from, to, km, note] of [
   }
 }
 
+// These satellite cities overlap their larger neighboring cities on the map.
+// Keep the catalog intact for the curated source data, but remove their edges
+// before building itineraries so no journey passes through a hidden stop.
+const omittedMetroCities = new Set([
+  "soweto-za", "ecatepec-de-morelos-mx", "callao-pe", "karaj-ir",
+  "caloocan-city-ph", "santo-domingo-oeste-do", "boumerdas-dz",
+  "omdurman-sd", "klang-my", "kampung-baru-subang-my", "zarqa-jo", "matola-mz",
+]);
+for (let index = connections.length - 1; index >= 0; index -= 1) {
+  if (omittedMetroCities.has(connections[index].origin) || omittedMetroCities.has(connections[index].destination)) connections.splice(index, 1);
+}
+
 // Combine existing edges of the same land mode. Combined bus itineraries keep
 // their base legs so mapped intermediate cities count; walking remains one leg.
 for (const mode of ["bus", "walk"] as const) {
