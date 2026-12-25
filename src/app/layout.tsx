@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "GlobalTourist | A daily geography strategy game",
-  description: "Plan a six-leg journey across a curated world transport network. Every day brings a new route.",
+  description: "Plan a journey of up to 20 legs across a curated world transport network. Every day brings a new route.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

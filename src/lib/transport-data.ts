@@ -1,7 +1,7 @@
 import type { City, Connection, GeoPoint, TransportMode } from "./types";
 import { expandedCities } from "./expanded-cities";
 
-export const cities: City[] = [
+const candidateCities: City[] = [
   { id: "london", name: "London", country: "United Kingdom", countryCode: "GB", coordinates: [51.5072, -0.1276], region: "Europe" },
   { id: "dover", name: "Dover", country: "United Kingdom", countryCode: "GB", coordinates: [51.1279, 1.3134], region: "Europe" },
   { id: "edinburgh", name: "Edinburgh", country: "United Kingdom", countryCode: "GB", coordinates: [55.9533, -3.1883], region: "Europe" },
@@ -28,6 +28,9 @@ export const cities: City[] = [
   { id: "boston", name: "Boston", country: "United States", countryCode: "US", coordinates: [42.3601, -71.0589], region: "North America" },
   { id: "chicago", name: "Chicago", country: "United States", countryCode: "US", coordinates: [41.8781, -87.6298], region: "North America" },
   { id: "miami", name: "Miami", country: "United States", countryCode: "US", coordinates: [25.7617, -80.1918], region: "North America" },
+  { id: "fort-lauderdale-port", name: "Fort Lauderdale (Port Everglades)", country: "United States", countryCode: "US", coordinates: [26.0866, -80.1248], region: "North America" },
+  { id: "bimini-port", name: "Bimini (Alice Town)", country: "Bahamas", countryCode: "BS", coordinates: [25.727, -79.299], region: "Caribbean" },
+  { id: "san-juan-port", name: "San Juan (Pan American Pier)", country: "Puerto Rico", countryCode: "PR", coordinates: [18.4448, -66.0747], region: "Caribbean" },
   { id: "los-angeles", name: "Los Angeles", country: "United States", countryCode: "US", coordinates: [34.0522, -118.2437], region: "North America" },
   { id: "san-francisco", name: "San Francisco", country: "United States", countryCode: "US", coordinates: [37.7749, -122.4194], region: "North America" },
   { id: "honolulu", name: "Honolulu", country: "United States", countryCode: "US", coordinates: [21.3099, -157.8581], region: "North America" },
@@ -43,7 +46,7 @@ export const cities: City[] = [
   ...expandedCities,
 ];
 
-const cityById = new Map(cities.map((city) => [city.id, city]));
+const cityById = new Map(candidateCities.map((city) => [city.id, city]));
 
 function routeCoordinates(origin: City, destination: City, mode: TransportMode): GeoPoint[][] {
   const [originLat, originLon] = origin.coordinates;
@@ -104,10 +107,19 @@ const verifiedSources: Record<string, string> = {
   "boat|valencia-es|algiers-dz": "https://www.balearia.com/en/routes-timetables/ferry-valencia-algiers",
   "boat|algiers-dz|valencia-es": "https://www.balearia.com/en/routes-timetables/ferry-algiers-valencia",
   "boat|valencia-es|oran-dz": "https://www.balearia.com/en/routes-timetables/ferry-valencia-oran",
+  "boat|stockholm-se|helsinki-fi": "https://www.tallink.com/en/travelling/one-way/stockholm-helsinki-ferry",
   "train|new-york|boston": "https://www.amtrak.com/northeast-regional-train",
   "train|new-york|philadelphia-us": "https://www.amtrak.com/northeast-regional-train",
   "train|los-angeles|houston-us": "https://www.amtrak.com/sunset-limited-train",
   "fly|houston-us|los-angeles": "https://www.southwest.com/en/flights/flights-from-houston-hobby-to-los-angeles",
+  "fly|houston-us|new-york": "https://www.flightsfrom.com/IAH-EWR",
+  "fly|los-angeles|london": "https://www.britishairways.com/content/en/qa/flights/usa/california/los-angeles",
+  "fly|los-angeles|paris": "https://wwws.airfrance.us/en-us/flights-from-los-angeles-to-paris",
+  "fly|los-angeles|amsterdam": "https://www.klm.com/en-us/flights-from-los-angeles-to-amsterdam",
+  "fly|los-angeles|rome": "https://www.ita-airways.com/lhg/us/en/o-d/cy-cy/los-angeles-rome",
+  "fly|los-angeles|frankfurt-am-main-de": "https://www.lufthansa.com/lhg/us/en/o-d/cy-cy/los-angeles-frankfurt",
+  "fly|los-angeles|munich-de": "https://www.lufthansa.com/lhg/us/en/o-d/cy-cy/los-angeles-munich",
+  "fly|los-angeles|dublin": "https://www.aerlingus.com/en-us/flights-from-los-angeles-to-dublin",
   "fly|singapore-sg|london": "https://www.singaporeair.com/sg/en/plan-travel/destinations/flights-to-london/",
   "fly|sydney|melbourne-au": "https://www.qantas.com/en-au/book/flight-deals/from-melbourne-to-sydney",
   "fly|tokyo|sapporo-jp": "https://www.ana.co.jp/guide/plan/fare/domestic/pdf/sale_26w_01_261208.pdf",
@@ -128,6 +140,30 @@ const verifiedSources: Record<string, string> = {
   "fly|chicago|tokyo": "https://united.mediaroom.com/2026-05-14-United-Adds-Nonstop-Service-to-Sapporo%2C-New-Flight-Between-Chicago-and-Tokyo-Narita",
   "fly|new-york|johannesburg-za": "https://www.airportoverview.com/flights/track/UA/188",
   "fly|madrid|guatemala-city-gt": "https://www.airportoverview.com/routes/MAD/GUA",
+  "fly|dubai-ae|karachi-pk": "https://www.emirates.com/english/destinations/dxb/khi/flights-from-dubai-to-karachi/",
+  "fly|dubai-ae|dhaka-bd": "https://www.emirates.com/english/destinations/dxb/dac/flights-from-dubai-to-dhaka/",
+  "fly|dubai-ae|colombo-lk": "https://www.emirates.com/english/destinations/dxb/cmb/flights-from-dubai-to-colombo/",
+  "fly|dubai-ae|asmara-er": "https://www.flydubai.com/en-me/flights-from-dubai-to-asmara/",
+  "fly|dubai-ae|djibouti-dj": "https://www.flydubai.com/en-ae/flights-from-dubai-to-djibouti/",
+  "fly|dubai-ae|baku-az": "https://www.flydubai.com/en-ae/flights-from-dubai-to-baku/",
+  "fly|dubai-ae|kabul-af": "https://www.flydubai.com/en-ae/flights-from-dubai-to-kabul/",
+  "fly|dubai-ae|tashkent-uz": "https://www.flydubai.com/en-ae/flights-from-dubai-to-tashkent/",
+  "fly|dubai-ae|almaty-kz": "https://www.flydubai.com/en-tz/flights-from-dubai-to-almaty/",
+  "fly|addis-ababa-et|kinshasa-cd": "https://www.ethiopianairlines.com/en-cd/flights-from-kinshasa-to-addis-ababa",
+  "fly|casablanca-ma|nouakchott-mr": "https://www.royalairmaroc.com/fr/vols-au-depart-de-nouakchott",
+  "fly|istanbul|damascus-sy": "https://www.turkishairlines.com/en-sa/flights/flights-to-damascus/",
+  "fly|istanbul|aleppo-sy": "https://www.turkishairlines.com/en-tr/book-flights-from-istanbul-to-syria",
+  "fly|istanbul|beirut-lb": "https://www.turkishairlines.com/en-tr/flights-from-istanbul-to-beirut",
+  "fly|casablanca-ma|tripoli-ly": "https://www.royalairmaroc.com/nl/vliegtickets-vanaf-casablanca-naar-tripoli",
+  "fly|dubai-ae|jerusalem-il": "https://www.flydubai.com/en-ae/flights-from-dubai-to-tel-aviv/",
+  "fly|kinshasa-cd|mbuji-mayi-cd": "https://www.caacongo.com/horaires-20-oct.pdf",
+  "fly|cairo-eg|khartoum-sd": "https://atcnews.org/badr-airlines-resumes-international-operations-out-of-khartoum/",
+  "fly|cairo-eg|aden-ye": "https://www.flightsfrom.com/ADE/destinations?airlines=IY",
+  "fly|london|kingston-jm": "https://mediacentre.britishairways.com/news/13102026/british-airways-celebrates-80-years-of-connecting-jamaica-and-london",
+  "fly|addis-ababa-et|antananarivo-mg": "https://corporate.ethiopianairlines.com/Press-release-open-page/madagascar-to-join-ethiopian-s-vast-intra-african-network-12-january-2017",
+  "fly|beijing-cn|pyongyang-kp": "https://www.directflights.com/PEK-FNJ",
+  "fly|singapore-sg|quezon-city-ph": "https://www.philippineairlines.com/us/en/pal-codeshare.html",
+  "fly|quezon-city-ph|davao-ph": "https://www.philippineairlines.com/content/dam/palportal/migration/feature/timetable/261127-Domestic-W29-as-of-Nov-27-2026.pdf",
   "train|new-york|chicago": "https://www.amtrak.com/lake-shore-limited-train",
   "train|new-york|miami": "https://www.amtrak.com/silver-meteor-train",
   "train|beijing-cn|shanghai-cn": "https://www.seat61.com/beijing-to-shanghai-by-train.htm",
@@ -141,6 +177,10 @@ const verifiedSources: Record<string, string> = {
   "train|auckland|wellington": "https://www.greatjourneysnz.com/scenic-trains/northern-explorer-train/",
   "train|picton|christchurch": "https://www.greatjourneysnz.com/travel-experience/booking-help/",
   "boat|wellington|picton": "https://www.interislander.co.nz/about/interislander-ferry-faqs",
+  "boat|fort-lauderdale-port|bimini-port": "https://www.baleariacaribbean.com/en/web/baleariacaribbean/fort-lauderdale-bimini",
+  "boat|santo-domingo-do|san-juan-port": "https://www.ferriesdelcaribe.com/faqs.php",
+  "fly|miami|havana-cu": "https://www.aa.com/en-us/flights-from-miami-to-havana",
+  "fly|calgary-ca|toronto-ca": "https://www.aircanada.com/en-ca/flights-from-calgary-to-toronto",
   "boat|buenos-aires-ar|montevideo-uy": "https://www.buquebus.com/info/arribos-y-partidas",
 };
 
@@ -165,7 +205,29 @@ function corridor(originId: string, destinationId: string, mode: TransportMode, 
   if (bidirectional) add(destination, origin);
 }
 
-const landDrive = (from: string, to: string, km: number, usd: number, minutes: number, evidence: string) => corridor(from, to, "drive", km, usd, minutes, evidence);
+const knownCoachServices: [string, string, number, number, string][] = [
+  ["london", "paris", 70, 510, "https://global.flixbus.com/bus-routes/bus-london-paris"],
+  ["paris", "brussels", 25, 225, "https://global.flixbus.com/bus-routes/bus-paris-brussels"],
+  ["boston", "new-york", 49, 250, "https://www.flixbus.com/bus-routes/bus-new-york-ny-boston-ma"],
+  ["new-york", "chicago", 140, 1050, "https://www.flixbus.com/bus-routes/bus-new-york-ny-chicago-il"],
+  ["los-angeles", "san-francisco", 83, 465, "https://www.flixbus.com/bus-routes/bus-los-angeles-ca-san-francisco-ca"],
+  ["tokyo", "osaka", 35, 540, "https://willer-travel.com/en/bus_search/tokyo/all/osaka/all/"],
+  ["singapore-sg", "kuala-lumpur-my", 25, 420, "https://www.busonlineticket.com/booking/singapore-to-kuala-lumpur-bus-tickets.aspx"],
+];
+const landDrive = (from: string, to: string, km: number, _vehicleCost: number, minutes: number, _roadEvidence: string) => {
+  void _roadEvidence;
+  const service = knownCoachServices.find(([a, b]) => (a === from && b === to) || (a === to && b === from));
+  if (service) {
+    verifiedSources[`bus|${from}|${to}`] = service[4];
+    corridor(from, to, "bus", km, service[2], service[3], "Published coach service; per-passenger fare and journey time are estimates and vary by date and direction");
+    return;
+  }
+  const origin = cityById.get(from);
+  const rate = origin?.region === "North America" ? 0.12 : origin?.region === "Europe" ? 0.08 : origin?.countryCode === "JP" ? 0.07 : 0.045;
+  const fare = Math.max(3, Math.round(3 + km * rate));
+  const duration = Math.max(25, Math.round(Math.max(minutes * 1.25, km / 65 * 60) + 20));
+  corridor(from, to, "bus", km, fare, duration, "Estimated bus itinerary based on a road corridor; passenger service, transfers, schedules and border access not independently verified; fare per passenger");
+};
 const landWalk = (from: string, to: string, km: number, minutes: number, evidence: string) => corridor(from, to, "walk", km, 0, minutes, evidence);
 const flight = (from: string, to: string, km: number, usd: number, minutes: number, evidence: string) => corridor(from, to, "fly", km, usd, minutes, evidence);
 const ferry = (from: string, to: string, km: number, usd: number, minutes: number, evidence: string) => corridor(from, to, "boat", km, usd, minutes, evidence);
@@ -218,6 +280,22 @@ landDrive("boston", "new-york", 350, 55, 245, "I-95 / US-1 connected road corrid
 landWalk("boston", "new-york", 350, 4500, "Public-road pedestrian corridor via New Haven and coastal towns");
 landDrive("los-angeles", "san-francisco", 615, 92, 390, "US-101 / I-5 corridor");
 landWalk("los-angeles", "san-francisco", 615, 7800, "Continuous Pacific Coast public-road pedestrian corridor");
+landDrive("miami", "fort-lauderdale-port", 50, 9, 55, "Estimated I-95 road access to Port Everglades");
+landDrive("calgary-ca", "toronto-ca", 3215, 485, 2280, "Estimated road journey; route may cross the US border, stops and border delays excluded");
+landDrive("toronto-ca", "montre-al-ca", 545, 82, 330, "Estimated Highway 401 / A-20 road corridor");
+landDrive("toronto-ca", "ottawa-ca", 450, 68, 285, "Estimated Highway 401 / 416 road corridor");
+landDrive("toronto-ca", "chicago", 835, 125, 510, "Estimated road corridor through Michigan; international border crossing");
+landDrive("houston-us", "mexico-city-mx", 1606, 240, 1020, "Estimated road corridor through Texas; international border crossing");
+landDrive("mexico-city-mx", "ecatepec-de-morelos-mx", 30, 6, 60, "Estimated Mexico City metropolitan road connection");
+landDrive("mexico-city-mx", "puebla-mx", 135, 24, 120, "Estimated Mexico 150D road corridor");
+landDrive("mexico-city-mx", "guadalajara-mx", 535, 95, 360, "Estimated Mexico 15D road corridor");
+landDrive("mexico-city-mx", "guatemala-city-gt", 1510, 230, 1320, "Estimated road corridor via southern Mexico; international border crossing");
+landDrive("guatemala-city-gt", "tegucigalpa-hn", 570, 85, 600, "Estimated road corridor through El Salvador; international borders");
+landDrive("tegucigalpa-hn", "managua-ni", 350, 52, 330, "Estimated road corridor via the Honduran–Nicaraguan border");
+landDrive("havana-cu", "santiago-de-cuba-cu", 860, 130, 780, "Estimated Cuban mainland road corridor");
+landDrive("santo-domingo-do", "santo-domingo-oeste-do", 18, 5, 40, "Estimated Santo Domingo metropolitan road connection");
+landDrive("santo-domingo-do", "santiago-de-los-caballeros-do", 155, 25, 150, "Estimated Dominican Republic road corridor");
+landDrive("santo-domingo-do", "port-au-prince-ht", 380, 58, 480, "Estimated road corridor; border access and operating conditions must be checked");
 landDrive("tokyo", "osaka", 505, 74, 360, "Tomei / Meishin expressway corridor");
 landWalk("tokyo", "osaka", 505, 6500, "Continuous Tokaido public-road pedestrian corridor");
 landDrive("auckland", "wellington", 640, 94, 510, "State Highway 1, North Island route");
@@ -259,12 +337,86 @@ rail("tokyo", "nagoya-jp", 366, 90, 105, "Tokaido Shinkansen; estimated station-
 rail("auckland", "wellington", 681, 105, 600, "Northern Explorer passenger rail service");
 rail("picton", "christchurch", 340, 70, 300, "Coastal Pacific passenger rail service");
 
-ferry("dover", "calais", 50, 130, 100, "DFDS Dover–Calais ferry; vehicle required, crossing time only");
+// Passenger services, not simply railway lines: schedules and fares can change.
+const africanRailServices: [string, string, number, number, number, string, string][] = [
+  ["casablanca-ma", "rabat-ma", 95, 7, 65, "ONCF Casablanca–Rabat passenger train", "https://www.oncf-voyages.ma/media/static/fr/images/Marrakech-Fes.pdf"],
+  ["casablanca-ma", "fe-s-ma", 290, 17, 245, "ONCF Casablanca–Fès passenger train", "https://www.oncf-voyages.ma/media/static/fr/images/Marrakech-Fes.pdf"],
+  ["casablanca-ma", "marrakesh-ma", 240, 15, 165, "ONCF Casablanca–Marrakech passenger train", "https://www.oncf-voyages.ma/media/static/fr/images/Marrakech-Fes.pdf"],
+  ["rabat-ma", "fe-s-ma", 210, 13, 180, "ONCF Rabat–Fès passenger train", "https://www.oncf-voyages.ma/media/static/fr/images/Marrakech-Fes.pdf"],
+  ["rabat-ma", "marrakesh-ma", 335, 20, 240, "ONCF Rabat–Marrakech passenger train", "https://www.oncf-voyages.ma/media/static/fr/images/Marrakech-Fes.pdf"],
+  ["fe-s-ma", "marrakesh-ma", 530, 28, 420, "ONCF Fès–Marrakech passenger train", "https://www.oncf-voyages.ma/media/static/fr/images/Marrakech-Fes.pdf"],
+  ["cairo-eg", "alexandria-eg", 210, 35, 165, "Egyptian National Railways Cairo–Alexandria express; foreign visitor fare varies", "https://www.seat61.com/Egypt"],
+  ["algiers-dz", "oran-dz", 421, 10, 360, "SNTF Algiers–Oran passenger train", "https://www.sntf.dz/index.php?dd=20120519&ga=305&gd=37&h1=0500&h2=1700&lang=fr&option=com_sntf&view=train"],
+  ["lagos-ng", "ibadan-ng", 157, 3, 165, "Nigerian Railway Corporation Lagos–Ibadan regular class", "https://nrc.gov.ng/fares/"],
+  ["douala-cm", "yaounde-cm", 263, 10, 285, "Camrail Douala–Yaoundé express", "https://camrail.cm/fr_fr/offre-de-transport/"],
+  ["nairobi-ke", "mombasa-ke", 472, 12, 330, "Kenya Railways Madaraka Express; city-to-terminus transfers are extra", "https://krc.co.ke/madaraka-express-passenger-service/"],
+  ["johannesburg-za", "soweto-za", 25, 2, 50, "Metrorail Johannesburg Park–Soweto commuter service; station access is extra", "https://movinggauteng.co.za/timetables/524aa30854abff4c5b000001"],
+];
+for (const [origin, destination, distance, fare, duration, description, source] of africanRailServices) {
+  verifiedSources[`train|${origin}|${destination}`] = source;
+  rail(origin, destination, distance, fare, duration, `${description}; fare and duration are estimates, check the current timetable`);
+}
+
+// Passenger services and representative one-way fares. Fares in USD are
+// approximate currency conversions; trains, classes and schedules vary.
+const asianRailServices: [string, string, number, number, number, string, string][] = [
+  ["tokyo", "yokohama-jp", 30, 4, 35, "JR local service; central Tokyo to Yokohama", "https://www.japan-guide.com/e/e3202.html"],
+  ["nagoya-jp", "kyoto-jp", 147, 40, 40, "Tokaido Shinkansen", "https://www.seat61.com/Japan.htm"],
+  ["nagoya-jp", "osaka", 186, 45, 55, "Tokaido Shinkansen to Shin-Osaka", "https://www.seat61.com/Japan.htm"],
+  ["yokohama-jp", "osaka", 523, 95, 150, "Tokaido Shinkansen from Shin-Yokohama to Shin-Osaka", "https://www.seat61.com/Japan.htm"],
+  ["beijing-cn", "tianjin-cn", 120, 10, 35, "Beijing South–Tianjin high-speed train", "https://www.seat61.com/China.htm"],
+  ["beijing-cn", "guangzhou-cn", 2298, 130, 510, "Beijing–Guangzhou high-speed train", "https://www.seat61.com/China.htm"],
+  ["shanghai-cn", "guangzhou-cn", 1780, 130, 450, "Shanghai–Guangzhou high-speed train", "https://www.seat61.com/China.htm"],
+  ["guangzhou-cn", "hong-kong", 142, 30, 100, "Guangzhou–Hong Kong West Kowloon high-speed train; border formalities included approximately", "https://www.seat61.com/HongKong.htm"],
+  ["shanghai-cn", "hong-kong", 1900, 150, 570, "Shanghai–Hong Kong high-speed train; border formalities included approximately", "https://www.seat61.com/HongKong.htm"],
+  ["seoul", "busan-kr", 417, 41, 160, "KTX high-speed service", "https://koreabyseason.com/en/guides/ktx-tickets/"],
+  ["seoul", "daejeon-kr", 166, 16, 60, "KTX high-speed service", "https://koreabyseason.com/en/guides/ktx-tickets/"],
+  ["seoul", "daegu-kr", 293, 30, 105, "KTX to Dongdaegu station", "https://koreabyseason.com/en/guides/ktx-tickets/"],
+  ["daejeon-kr", "daegu-kr", 127, 17, 50, "KTX to Dongdaegu station", "https://www.seat61.com/SouthKorea.htm"],
+  ["daejeon-kr", "busan-kr", 251, 30, 105, "KTX high-speed service", "https://www.seat61.com/SouthKorea.htm"],
+  ["daegu-kr", "busan-kr", 124, 14, 50, "KTX from Dongdaegu station", "https://www.seat61.com/SouthKorea.htm"],
+  ["taipei-tw", "taichung-tw", 163, 23, 65, "Taiwan High Speed Rail; local station transfers are extra", "https://en.thsrc.com.tw/ArticleContent/4c3efc1d-e6df-4bfd-97b4-52e89f79ee5c"],
+  ["taipei-tw", "tainan-tw", 309, 43, 115, "Taiwan High Speed Rail; local station transfers are extra", "https://en.thsrc.com.tw/ArticleContent/4c3efc1d-e6df-4bfd-97b4-52e89f79ee5c"],
+  ["taipei-tw", "kaohsiung-tw", 345, 50, 120, "Taiwan High Speed Rail to Zuoying; local station transfer is extra", "https://en.thsrc.com.tw/ArticleContent/4c3efc1d-e6df-4bfd-97b4-52e89f79ee5c"],
+  ["taichung-tw", "tainan-tw", 146, 21, 55, "Taiwan High Speed Rail; local station transfers are extra", "https://en.thsrc.com.tw/ArticleContent/4c3efc1d-e6df-4bfd-97b4-52e89f79ee5c"],
+  ["tainan-tw", "kaohsiung-tw", 46, 8, 20, "Taiwan High Speed Rail to Zuoying; local station transfers are extra", "https://en.thsrc.com.tw/ArticleContent/4c3efc1d-e6df-4bfd-97b4-52e89f79ee5c"],
+  ["taichung-tw", "kaohsiung-tw", 192, 28, 65, "Taiwan High Speed Rail to Zuoying; local station transfers are extra", "https://en.thsrc.com.tw/ArticleContent/4c3efc1d-e6df-4bfd-97b4-52e89f79ee5c"],
+  ["delhi-in", "mumbai-in", 1384, 32, 945, "Indian Railways Rajdhani Express; estimated AC 3-tier sleeper fare", "https://www.seat61.com/India.htm"],
+  ["delhi-in", "kolkata-in", 1447, 33, 1025, "Indian Railways Rajdhani Express to Howrah; estimated AC 3-tier sleeper fare", "https://www.seat61.com/India.htm"],
+  ["mumbai-in", "bengaluru-in", 1153, 16, 1390, "Indian Railways Udyan Express; representative AC 3-tier sleeper fare", "https://www.ixigo.com/trains/11302"],
+  ["karachi-pk", "lahore-pk", 1220, 20, 1110, "Pakistan Railways intercity train; representative economy or standard fare", "https://www.seat61.com/Pakistan.htm"],
+  ["karachi-pk", "rawalpindi-pk", 1548, 21, 1600, "Pakistan Railways Tezgam Express; representative AC standard fare", "https://www.seat61.com/Pakistan.htm"],
+  ["lahore-pk", "rawalpindi-pk", 290, 8, 300, "Pakistan Railways intercity train", "https://www.seat61.com/Pakistan.htm"],
+  ["dhaka-bd", "chittagong-bd", 320, 8, 320, "Bangladesh Railway intercity service; representative seat fare", "https://www.seat61.com/Bangladesh.htm"],
+  ["dhaka-bd", "khulna-bd", 212, 4, 225, "Bangladesh Railway Jahanabad Express via Padma Bridge; representative chair fare", "https://bangladeshrailways.com/dhaka-to-khulna-train-schedule/"],
+  ["dhaka-bd", "ra-jsha-hi-bd", 303, 4, 350, "Bangladesh Railway Silk City Express; representative chair fare", "https://www.trainkothay.com/dhaka-to-rajshahi-silk-city-express-753/coaches-fare/"],
+  ["hanoi-vn", "haiphong-vn", 102, 5, 155, "Vietnam Railways Hanoi–Hai Phong train", "https://www.seat61.com/Vietnam.htm"],
+  ["hanoi-vn", "da-nang-vn", 791, 40, 1020, "Vietnam Railways north–south train; representative air-conditioned seat or sleeper fare", "https://www.seat61.com/Vietnam.htm"],
+  ["da-nang-vn", "ho-chi-minh-city-vn", 935, 40, 1080, "Vietnam Railways north–south train; representative air-conditioned seat or sleeper fare", "https://www.seat61.com/Vietnam.htm"],
+  ["hanoi-vn", "ho-chi-minh-city-vn", 1726, 60, 2040, "Vietnam Railways north–south train; representative air-conditioned seat or sleeper fare", "https://www.seat61.com/Vietnam.htm"],
+  ["jakarta-id", "bandung-id", 173, 7, 190, "KAI conventional train between central stations", "https://www.seat61.com/Indonesia.htm"],
+  ["jakarta-id", "surabaya-id", 725, 30, 690, "KAI intercity train on Java", "https://www.seat61.com/Indonesia.htm"],
+  ["bandung-id", "surabaya-id", 700, 30, 720, "KAI intercity train on Java", "https://www.seat61.com/Indonesia.htm"],
+  ["singapore-sg", "kuala-lumpur-my", 360, 25, 480, "KTM shuttle to Johor Bahru then ETS to Kuala Lumpur; separate tickets, city transfer and border processing estimated", "https://www.seat61.com/Malaysia.htm"],
+  ["bangkok-th", "kuala-lumpur-my", 1500, 45, 1380, "Thai sleeper and Malaysian ETS trains; change at Padang Besar, buy separate tickets and allow for border processing", "https://www.seat61.com/Malaysia.htm"],
+  ["jeddah-sa", "mecca-sa", 78, 20, 45, "Haramain high-speed train; Mecca entry restrictions apply", "https://www.seat61.com/Saudi-Arabia.htm"],
+  ["jeddah-sa", "medina-sa", 372, 45, 125, "Haramain high-speed train", "https://www.seat61.com/Saudi-Arabia.htm"],
+  ["mecca-sa", "medina-sa", 450, 55, 160, "Haramain high-speed train; Mecca entry restrictions apply", "https://www.seat61.com/Saudi-Arabia.htm"],
+  ["tbilisi-ge", "yerevan-am", 310, 32, 635, "Overnight passenger train; service dates and border formalities vary", "https://www.seat61.com/georgia-armenia-and-azerbaijan-by-train.htm"],
+];
+for (const [origin, destination, distance, fare, duration, description, source] of asianRailServices) {
+  if (connections.some((edge) => edge.origin === origin && edge.destination === destination && edge.mode === "train")) throw new Error(`Duplicate Asian train: ${origin} -> ${destination}`);
+  verifiedSources[`train|${origin}|${destination}`] = source;
+  rail(origin, destination, distance, fare, duration, `${description}; fare and time are estimates, check current schedules`);
+}
+
 ferry("harwich", "hook-of-holland", 190, 115, 390, "Stena Line ferry; approximate crossing time only");
 ferry("holyhead", "dublin", 108, 92, 210, "Irish Ferries cruise ferry; crossing time only");
 ferry("piraeus", "santorini", 235, 58, 330, "Scheduled Piraeus–Santorini passenger ferry service");
 ferry("wellington", "picton", 92, 51, 210, "Scheduled Cook Strait passenger ferry service");
 ferry("buenos-aires-ar", "montevideo-uy", 215, 90, 165, "Buquebus direct ferry; crossing time only");
+ferry("fort-lauderdale-port", "bimini-port", 85, 235, 120, "Baleària Caribbean ferry; crossing time only, fares vary and check-in is extra");
+ferry("santo-domingo-do", "san-juan-port", 400, 190, 840, "Ferries del Caribe overnight ferry; crossing time only, fare is an estimate");
 ferry("naples-it", "palermo-it", 315, 75, 660, "GNV Naples–Palermo ferry; crossing time only, foot-passenger fare is an estimate");
 ferry("genoa-it", "palermo-it", 790, 110, 1230, "GNV Genoa–Palermo ferry; crossing time only, foot-passenger fare is an estimate");
 ferry("genoa-it", "tunis-tn", 850, 140, 1425, "GNV Genoa–Tunis ferry, may stop at Palermo; crossing time and fare are estimates");
@@ -274,6 +426,7 @@ ferry("barcelona", "algiers-dz", 520, 110, 840, "Baleària Barcelona–Algiers f
 corridor("valencia-es", "algiers-dz", "boat", 425, 105, 840, "Baleària Valencia–Algiers ferry; crossing time only, fare is an estimate", false);
 corridor("algiers-dz", "valencia-es", "boat", 425, 105, 930, "Baleària Algiers–Valencia ferry; crossing time only, fare is an estimate", false);
 ferry("valencia-es", "oran-dz", 414, 120, 480, "Baleària Valencia–Oran ferry; crossing time only, fare is an estimate");
+ferry("stockholm-se", "helsinki-fi", 400, 110, 1080, "Tallink Stockholm–Helsinki overnight ferry; fare and crossing time are estimates");
 
 flight("london", "rome", 1435, 128, 300, "Direct scheduled airport-pair service; includes airport processing");
 flight("london", "new-york", 5570, 438, 535, "Direct scheduled airport-pair service; includes airport processing");
@@ -287,6 +440,14 @@ flight("new-york", "boston", 306, 90, 205, "Direct scheduled airport-pair servic
 flight("new-york", "chicago", 1145, 145, 260, "Direct scheduled airport-pair service; includes airport processing");
 flight("new-york", "los-angeles", 3945, 265, 430, "Direct scheduled airport-pair service; includes airport processing");
 flight("houston-us", "los-angeles", 2237, 210, 330, "Southwest HOU–LAX nonstop; estimated duration includes airport processing");
+flight("houston-us", "new-york", 2261, 190, 335, "United IAH–Newark nonstop; fare and duration are estimates, including airport processing");
+flight("los-angeles", "london", 8760, 550, 780, "British Airways LAX–London Heathrow nonstop; fare and airport processing are estimates");
+flight("los-angeles", "paris", 9100, 550, 790, "Air France LAX–Paris Charles de Gaulle nonstop; fare and airport processing are estimates");
+flight("los-angeles", "amsterdam", 8950, 550, 780, "KLM LAX–Amsterdam nonstop; fare and airport processing are estimates");
+flight("los-angeles", "rome", 10200, 600, 820, "ITA Airways LAX–Rome Fiumicino nonstop; fare and airport processing are estimates");
+flight("los-angeles", "frankfurt-am-main-de", 9320, 560, 780, "Lufthansa LAX–Frankfurt nonstop; fare and airport processing are estimates");
+flight("los-angeles", "munich-de", 9600, 575, 845, "Lufthansa LAX–Munich nonstop; fare and airport processing are estimates");
+flight("los-angeles", "dublin", 8330, 525, 735, "Aer Lingus LAX–Dublin nonstop; fare and airport processing are estimates");
 flight("new-york", "miami", 1755, 165, 300, "Direct scheduled airport-pair service; includes airport processing");
 flight("boston", "chicago", 1365, 155, 275, "Direct scheduled airport-pair service; includes airport processing");
 flight("chicago", "miami", 1910, 175, 315, "Direct scheduled airport-pair service; includes airport processing");
@@ -374,6 +535,8 @@ flight("dubai-ae", "mumbai-in", 1930, 240, 310, "Emirates DXB–BOM nonstop; far
 flight("dubai-ae", "cairo-eg", 2420, 300, 365, "Emirates DXB–CAI nonstop; fare and airport processing are estimates");
 flight("dubai-ae", "bangkok-th", 4900, 380, 510, "Emirates DXB–BKK nonstop; fare and airport processing are estimates");
 flight("sydney", "brisbane-au", 735, 120, 215, "Qantas SYD–BNE service; fare and airport processing are estimates");
+flight("miami", "havana-cu", 370, 235, 200, "American Airlines MIA–HAV service; fare and airport processing are estimates");
+flight("calgary-ca", "toronto-ca", 2700, 230, 360, "Air Canada YYC–YYZ service; fare and airport processing are estimates");
 flight("madrid", "casablanca-ma", 835, 140, 225, "Iberia MAD–CMN service; fare and airport processing are estimates");
 flight("new-york", "casablanca-ma", 5810, 570, 580, "Royal Air Maroc JFK–CMN nonstop; fare and airport processing are estimates");
 flight("new-york", "dakar-sn", 6150, 650, 600, "Delta JFK–DSS nonstop; frequency varies seasonally, fare and airport processing are estimates");
@@ -384,6 +547,91 @@ flight("sydney", "santiago-cl", 11350, 900, 870, "Qantas SYD–SCL nonstop; fare
 flight("chicago", "tokyo", 10140, 750, 940, "United ORD–NRT nonstop; fare and airport processing are estimates");
 flight("new-york", "johannesburg-za", 12850, 950, 1005, "United EWR–JNB nonstop; fare and airport processing are estimates");
 flight("madrid", "guatemala-city-gt", 8530, 650, 830, "Iberia MAD–GUA nonstop; fare and airport processing are estimates");
+flight("dubai-ae", "karachi-pk", 1190, 210, 250, "Emirates DXB–KHI nonstop; fare and airport processing are estimates");
+flight("dubai-ae", "dhaka-bd", 3550, 320, 390, "Emirates DXB–DAC nonstop; fare and airport processing are estimates");
+flight("dubai-ae", "colombo-lk", 3290, 320, 390, "Emirates DXB–CMB nonstop; fare and airport processing are estimates");
+flight("dubai-ae", "asmara-er", 2050, 450, 360, "flydubai Dubai–Asmara service; fare and airport processing are estimates");
+flight("dubai-ae", "djibouti-dj", 2500, 650, 365, "flydubai Dubai–Djibouti service; fare and airport processing are estimates");
+flight("dubai-ae", "baku-az", 1760, 250, 300, "flydubai Dubai–Baku service; fare and airport processing are estimates");
+flight("dubai-ae", "kabul-af", 1688, 220, 310, "flydubai Dubai–Kabul service; fare and airport processing are estimates");
+flight("dubai-ae", "tashkent-uz", 2200, 320, 390, "flydubai Dubai–Tashkent service; fare and airport processing are estimates");
+flight("dubai-ae", "almaty-kz", 2850, 350, 435, "flydubai Dubai–Almaty service; fare and airport processing are estimates");
+flight("addis-ababa-et", "kinshasa-cd", 2850, 550, 450, "Ethiopian Addis Ababa–Kinshasa air service; stops, fare and airport processing are estimates");
+flight("casablanca-ma", "nouakchott-mr", 2300, 250, 330, "Royal Air Maroc Casablanca–Nouakchott service; fare and airport processing are estimates");
+flight("casablanca-ma", "tripoli-ly", 2420, 340, 360, "Royal Air Maroc Casablanca–Tripoli service; fare and airport processing are estimates");
+flight("istanbul", "damascus-sy", 1200, 200, 240, "Turkish Airlines Istanbul–Damascus service; availability, fare and airport processing are estimates");
+flight("istanbul", "aleppo-sy", 900, 200, 240, "Turkish Airlines Istanbul–Aleppo service; availability, fare and airport processing are estimates");
+flight("istanbul", "beirut-lb", 1000, 200, 245, "Turkish Airlines Istanbul–Beirut service; availability, fare and airport processing are estimates");
+flight("dubai-ae", "jerusalem-il", 2130, 490, 410, "flydubai Dubai–Tel Aviv service; Jerusalem uses Ben Gurion Airport, ground access and fare are estimated");
+flight("kinshasa-cd", "mbuji-mayi-cd", 920, 260, 220, "CAA Kinshasa–Mbuji-Mayi service; fare and airport processing are estimates");
+flight("cairo-eg", "khartoum-sd", 1620, 300, 300, "Badr Airlines Cairo–Khartoum service; availability, fare and airport processing are estimates");
+flight("cairo-eg", "aden-ye", 2430, 350, 340, "Yemenia Cairo–Aden service; availability, fare and airport processing are estimates");
+
+// The airline publishes these destinations in its Addis Ababa network. Services
+// may make intermediate stops; game prices and durations are only estimates.
+const ethiopianNetwork: [string, number, number, number][] = [
+  ["luanda-ao", 3600, 600, 480],
+  ["mogadishu-so", 1050, 330, 260],
+  ["lubumbashi-cd", 2700, 500, 420],
+  ["brazzaville-cg", 2850, 550, 450],
+  ["n-djamena-td", 2350, 520, 390],
+  ["pointe-noire-cg", 3200, 600, 480],
+  ["libreville-ga", 3050, 600, 460],
+];
+for (const [destination, km, cost, minutes] of ethiopianNetwork) {
+  verifiedSources[`fly|addis-ababa-et|${destination}`] = "https://corporate.ethiopianairlines.com/AboutEthiopian/Destinations";
+  flight("addis-ababa-et", destination, km, cost, minutes, "Ethiopian Airlines network service; stops, fare and airport processing are estimates");
+}
+flight("london", "kingston-jm", 7580, 700, 705, "British Airways London–Kingston service; fare and airport processing are estimates");
+flight("addis-ababa-et", "antananarivo-mg", 3350, 450, 420, "Ethiopian ADD–TNR service; fare and airport processing are estimates");
+flight("beijing-cn", "pyongyang-kp", 815, 320, 240, "Beijing–Pyongyang service; availability and entry restrictions vary, fare and time are estimates");
+flight("singapore-sg", "quezon-city-ph", 2400, 250, 350, "Singapore–Manila nonstop; Quezon City uses Manila airport, ground access and fare are estimated");
+flight("quezon-city-ph", "davao-ph", 980, 120, 260, "Manila–Davao service; Quezon City uses Manila airport, ground access and fare are estimated");
+
+// Published hub services; prices are approximate one-way economy game values.
+// Some published services may include stops and schedules change seasonally.
+const internationalHubServices: [string, string, number, number, number, string, string][] = [
+  ["madrid", "buenos-aires-ar", 10050, 500, 920, "Iberia", "https://www.iberia.com/es/on-board/on-board-menu/"],
+  ["madrid", "lima-pe", 9500, 550, 850, "Iberia", "https://www.iberia.com/pe/on-board/on-board-menu/"],
+  ["madrid", "bogota-co", 8050, 500, 770, "Iberia", "https://www.iberia.com/pe/on-board/on-board-menu/"],
+  ["madrid", "caracas-ve", 7000, 460, 680, "Iberia", "https://www.iberia.com/pe/on-board/on-board-menu/"],
+  ["madrid", "santiago-cl", 10700, 600, 980, "Iberia", "https://www.iberia.com/pe/on-board/on-board-menu/"],
+  ["madrid", "sa-o-paulo-br", 8400, 460, 780, "Iberia", "https://www.iberia.com/pe/on-board/on-board-menu/"],
+  ["madrid", "quito-ec", 8750, 550, 810, "Iberia", "https://www.iberia.com/pe/on-board/on-board-menu/"],
+  ["madrid", "guayaquil-ec", 9100, 550, 850, "Iberia", "https://www.iberia.com/pe/on-board/on-board-menu/"],
+  ["madrid", "montevideo-uy", 9950, 520, 900, "Iberia", "https://www.iberia.com/pe/on-board/on-board-menu/"],
+  ["madrid", "mexico-city-mx", 9070, 500, 810, "Iberia", "https://www.iberia.com/pe/on-board/on-board-menu/"],
+  ["madrid", "havana-cu", 7450, 450, 720, "Iberia", "https://www.iberia.com/pe/on-board/on-board-menu/"],
+  ["madrid", "miami", 7130, 400, 700, "Iberia", "https://www.iberia.com/pe/on-board/on-board-menu/"],
+  ["madrid", "chicago", 6740, 450, 680, "Iberia", "https://www.iberia.com/pe/on-board/on-board-menu/"],
+  ["madrid", "los-angeles", 9370, 500, 900, "Iberia", "https://www.iberia.com/pe/on-board/on-board-menu/"],
+  ["madrid", "san-francisco", 9340, 520, 900, "Iberia", "https://www.iberia.com/pe/on-board/on-board-menu/"],
+  ["madrid", "tokyo", 10800, 700, 1020, "Iberia", "https://grupo.iberia.com/pressrelease/details/24168"],
+  ["dubai-ae", "new-york", 11000, 750, 960, "Emirates", "https://www.emirates.com/english/destinations/flights-from-dubai-to-north-south-america/"],
+  ["dubai-ae", "boston", 10750, 750, 940, "Emirates", "https://www.emirates.com/english/destinations/flights-from-dubai-to-north-south-america/"],
+  ["dubai-ae", "chicago", 11650, 800, 1000, "Emirates", "https://www.emirates.com/english/destinations/flights-from-dubai-to-north-south-america/"],
+  ["dubai-ae", "houston-us", 13150, 850, 1090, "Emirates", "https://www.emirates.com/english/destinations/flights-from-dubai-to-north-south-america/"],
+  ["dubai-ae", "miami", 12500, 820, 1050, "Emirates", "https://www.emirates.com/english/destinations/flights-from-dubai-to-north-south-america/"],
+  ["dubai-ae", "los-angeles", 13400, 900, 1120, "Emirates", "https://www.emirates.com/english/destinations/flights-from-dubai-to-north-south-america/"],
+  ["dubai-ae", "san-francisco", 13050, 880, 1100, "Emirates", "https://www.emirates.com/english/destinations/flights-from-dubai-to-north-south-america/"],
+  ["dubai-ae", "toronto-ca", 11100, 750, 970, "Emirates", "https://www.emirates.com/english/destinations/flights-from-dubai-to-north-south-america/"],
+  ["dubai-ae", "montre-al-ca", 10650, 750, 930, "Emirates", "https://www.emirates.com/english/destinations/flights-from-dubai-to-north-south-america/"],
+  ["dubai-ae", "sa-o-paulo-br", 12200, 850, 1050, "Emirates", "https://www.emirates.com/english/destinations/flights-from-dubai-to-north-south-america/"],
+  ["dubai-ae", "amsterdam", 5180, 420, 570, "Emirates", "https://www.emirates.com/english/destinations/flights-from-dubai/"],
+  ["dubai-ae", "paris", 5250, 420, 570, "Emirates", "https://www.emirates.com/english/destinations/flights-from-dubai/"],
+  ["dubai-ae", "madrid", 5670, 450, 600, "Emirates", "https://www.emirates.com/english/destinations/flights-from-dubai/"],
+  ["dubai-ae", "rome", 4330, 390, 510, "Emirates", "https://www.emirates.com/english/destinations/flights-from-dubai/"],
+  ["dubai-ae", "delhi-in", 2200, 250, 330, "Emirates", "https://www.emirates.com/english/destinations/flights-from-dubai/"],
+  ["dubai-ae", "beijing-cn", 5840, 440, 610, "Emirates", "https://www.emirates.com/english/destinations/flights-from-dubai/"],
+  ["dubai-ae", "jakarta-id", 6570, 500, 660, "Emirates", "https://www.emirates.com/english/destinations/flights-from-dubai/"],
+  ["dubai-ae", "tokyo", 7930, 600, 720, "Emirates", "https://www.emirates.com/english/destinations/flights-from-dubai/"],
+  ["dubai-ae", "melbourne-au", 11650, 800, 960, "Emirates", "https://www.emirates.com/english/destinations/flights-from-dubai/"],
+];
+for (const [origin, destination, distance, cost, duration, operator, source] of internationalHubServices) {
+  if (connections.some((edge) => edge.origin === origin && edge.destination === destination && edge.mode === "fly")) throw new Error(`Duplicate flight: ${origin} -> ${destination}`);
+  verifiedSources[`fly|${origin}|${destination}`] = source;
+  flight(origin, destination, distance, cost, duration, `${operator} hub service; schedules, stops, fare and airport processing are estimates`);
+}
 
 // Explicitly published nonstop destinations, with fixed economy game estimates.
 // Distances are approximate city-to-city air distances; airport access and
@@ -449,9 +697,212 @@ function haversineKm(first: City, second: City): number {
   return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+// Approximate one-way private-car fuel and toll costs, not a car rental or
+// per-passenger ticket. Road durations exclude meals, sleep and border delays.
+const asianRoadCorridors: [string, string, number, number, number, string, string?][] = [
+  ["tokyo", "yokohama-jp", 35, 9, 55, "Tokyo–Yokohama metropolitan roads"],
+  ["tokyo", "nagoya-jp", 350, 75, 270, "Tomei and Shin-Tomei expressways"],
+  ["tokyo", "kyoto-jp", 460, 100, 360, "Tomei and Meishin expressways", "https://www.japan-guide.com/e/e2363.html"],
+  ["nagoya-jp", "kyoto-jp", 140, 30, 120, "Meishin Expressway"],
+  ["nagoya-jp", "osaka", 190, 40, 165, "Meishin Expressway"],
+  ["kyoto-jp", "osaka", 55, 12, 70, "Kyoto–Osaka road corridor"],
+  ["beijing-cn", "tianjin-cn", 135, 18, 120, "Beijing–Tianjin road corridor"],
+  ["beijing-cn", "shanghai-cn", 1220, 160, 900, "Beijing–Shanghai expressway corridor"],
+  ["shanghai-cn", "guangzhou-cn", 1450, 190, 1080, "Shanghai–Guangzhou road corridor"],
+  ["seoul", "incheon-kr", 38, 7, 55, "Seoul–Incheon metropolitan roads"],
+  ["seoul", "daejeon-kr", 160, 22, 135, "Gyeongbu Expressway"],
+  ["seoul", "busan-kr", 400, 55, 300, "Gyeongbu Expressway"],
+  ["daejeon-kr", "daegu-kr", 150, 22, 125, "Gyeongbu Expressway"],
+  ["daegu-kr", "busan-kr", 110, 16, 100, "Daegu–Busan road corridor"],
+  ["taipei-tw", "taichung-tw", 165, 22, 135, "Taiwan west-coast road corridor"],
+  ["taichung-tw", "tainan-tw", 170, 23, 140, "Taiwan west-coast road corridor"],
+  ["tainan-tw", "kaohsiung-tw", 55, 8, 60, "Tainan–Kaohsiung road corridor"],
+  ["jakarta-id", "bandung-id", 155, 25, 180, "Jakarta–Bandung toll road"],
+  ["bandung-id", "surabaya-id", 756, 115, 720, "Trans-Java toll road", "https://cektol.id/blog/panduan-bandung-surabaya-tol/"],
+  ["hanoi-vn", "haiphong-vn", 120, 18, 120, "Hanoi–Hai Phong road corridor"],
+  ["hanoi-vn", "da-nang-vn", 770, 95, 780, "Vietnam north–south road corridor"],
+  ["da-nang-vn", "ho-chi-minh-city-vn", 950, 120, 960, "Vietnam north–south road corridor"],
+  ["hanoi-vn", "ho-chi-minh-city-vn", 1594, 195, 1500, "Vietnam National Highway 1 corridor", "https://www.vietnamairlines.com/en-fr/travel-from-hanoi-to-ho-chi-minh"],
+  ["singapore-sg", "kuala-lumpur-my", 357, 45, 300, "Causeway and Malaysian expressway; border access and delays vary", "https://sgmylimotaxi.com/malaysia-road-trip-from-singapore/"],
+  ["bangkok-th", "kuala-lumpur-my", 1453, 150, 1200, "Thailand–Malaysia road corridor; border access and delays vary", "https://www.rome2rio.com/s/Bangkok/Kuala-Lumpur"],
+  ["delhi-in", "mumbai-in", 1420, 145, 1260, "Delhi–Mumbai highway corridor"],
+  ["mumbai-in", "bengaluru-in", 980, 100, 840, "Mumbai–Bengaluru highway corridor"],
+  ["delhi-in", "kolkata-in", 1530, 155, 1440, "Delhi–Kolkata highway corridor"],
+  ["karachi-pk", "lahore-pk", 1220, 110, 1020, "Karachi–Lahore road corridor"],
+  ["lahore-pk", "rawalpindi-pk", 275, 28, 240, "Lahore–Rawalpindi motorway corridor"],
+  ["dhaka-bd", "chittagong-bd", 245, 30, 360, "Dhaka–Chattogram highway corridor"],
+  ["dubai-ae", "abu-dhabi-ae", 140, 18, 100, "Dubai–Abu Dhabi highway corridor"],
+  ["dubai-ae", "sharjah-ae", 35, 7, 55, "Dubai–Sharjah metropolitan roads"],
+  ["jeddah-sa", "mecca-sa", 85, 12, 75, "Jeddah–Mecca road corridor; Mecca entry restrictions apply"],
+  ["jeddah-sa", "medina-sa", 420, 45, 300, "Jeddah–Medina highway corridor"],
+];
+for (const [origin, destination, distance, cost, duration, description, source] of asianRoadCorridors) {
+  if (connections.some((edge) => edge.origin === origin && edge.destination === destination && edge.mode === "bus")) throw new Error(`Duplicate Asian road: ${origin} -> ${destination}`);
+  if (source) verifiedSources[`drive|${origin}|${destination}`] = source;
+  landDrive(origin, destination, distance, cost, duration, `${description}; fuel, tolls and driving time are estimates, route and access may vary`);
+}
+
+// Walking is modeled separately from driving: a motorway does not imply a
+// pedestrian route. These same-country estimates exclude rest and lodging.
+const asianWalkingEstimates: [string, string, number][] = [
+  ["tokyo", "yokohama-jp", 35], ["tokyo", "nagoya-jp", 350], ["nagoya-jp", "kyoto-jp", 145], ["kyoto-jp", "osaka", 55],
+  ["beijing-cn", "tianjin-cn", 140], ["beijing-cn", "shanghai-cn", 1250], ["shanghai-cn", "guangzhou-cn", 1500],
+  ["seoul", "incheon-kr", 40], ["seoul", "daejeon-kr", 175], ["daejeon-kr", "daegu-kr", 155], ["daegu-kr", "busan-kr", 115],
+  ["taipei-tw", "taichung-tw", 175], ["taichung-tw", "tainan-tw", 180], ["tainan-tw", "kaohsiung-tw", 55],
+  ["jakarta-id", "bandung-id", 180], ["bandung-id", "surabaya-id", 760],
+  ["hanoi-vn", "haiphong-vn", 120], ["hanoi-vn", "da-nang-vn", 790], ["da-nang-vn", "ho-chi-minh-city-vn", 970],
+  ["delhi-in", "mumbai-in", 1450], ["delhi-in", "kolkata-in", 1550], ["mumbai-in", "bengaluru-in", 1000],
+  ["karachi-pk", "lahore-pk", 1250], ["lahore-pk", "rawalpindi-pk", 290], ["dhaka-bd", "chittagong-bd", 260],
+  ["kuala-lumpur-my", "klang-my", 40], ["kuala-lumpur-my", "kampung-baru-subang-my", 30],
+  ["quezon-city-ph", "caloocan-city-ph", 18],
+];
+for (const [origin, destination, distance] of asianWalkingEstimates) {
+  landWalk(origin, destination, distance, Math.round(distance / 4 * 60), "Estimated walking journey; pedestrian route and access not independently verified, time excludes rests and accommodation");
+}
+
+// Explicitly selected mainland corridors. These are gameplay approximations,
+// not routed directions, evidence of open borders, or live travel guidance.
+const regionalRoadLinks: [string, string[]][] = [
+  ["london", ["birmingham-gb", "liverpool-gb", "nottingham-gb", "sheffield-gb"]],
+  ["paris", ["marseille-fr"]],
+  ["amsterdam", ["rotterdam-nl"]],
+  ["madrid", ["sevilla-es", "zaragoza-es", "ma-laga-es"]],
+  ["milan", ["turin-it"]],
+  ["berlin", ["hamburg-de", "munich-de", "ko-ln-de", "frankfurt-am-main-de", "warsaw-pl", "prague-cz"]],
+  ["warsaw-pl", ["o-dz-pl", "krako-w-pl", "wroc-aw-pl", "riga-lv"]],
+  ["munich-de", ["vienna-at"]],
+  ["vienna-at", ["budapest-hu", "zagreb-hr"]],
+  ["budapest-hu", ["belgrade-rs"]],
+  ["belgrade-rs", ["sarajevo-ba", "sofia-bg"]],
+  ["sofia-bg", ["bucharest-ro"]],
+  ["hamburg-de", ["copenhagen-dk"]],
+  ["copenhagen-dk", ["go-teborg-se", "stockholm-se", "oslo-no"]],
+  ["istanbul", ["ankara-tr", "i-zmir-tr", "bursa-tr", "adana-tr", "tbilisi-ge"]],
+  ["tbilisi-ge", ["yerevan-am"]],
+  ["beijing-cn", ["tianjin-cn"]],
+  ["tokyo", ["yokohama-jp"]],
+  ["seoul", ["busan-kr", "incheon-kr", "daegu-kr", "daejeon-kr"]],
+  ["mumbai-in", ["delhi-in", "bengaluru-in", "kolkata-in"]],
+  ["karachi-pk", ["lahore-pk", "faisalabad-pk", "rawalpindi-pk"]],
+  ["dhaka-bd", ["chittagong-bd", "khulna-bd", "ra-jsha-hi-bd"]],
+  ["hanoi-vn", ["haiphong-vn"]],
+  ["jakarta-id", ["bandung-id"]],
+  ["phnom-penh-kh", ["takeo-kh"]],
+  ["kuala-lumpur-my", ["kota-bharu-my", "klang-my", "kampung-baru-subang-my"]],
+  ["taipei-tw", ["kaohsiung-tw", "taichung-tw", "tainan-tw"]],
+  ["yangon-mm", ["mandalay-mm", "nay-pyi-taw-mm"]],
+  ["dubai-ae", ["sharjah-ae", "abu-dhabi-ae", "muscat-om"]],
+  ["cairo-eg", ["alexandria-eg"]],
+  ["casablanca-ma", ["rabat-ma", "fe-s-ma", "marrakesh-ma"]],
+  ["algiers-dz", ["boumerdas-dz", "te-bessa-dz"]],
+  ["accra-gh", ["kumasi-gh"]],
+  ["lagos-ng", ["kano-ng", "ibadan-ng", "kaduna-ng"]],
+  ["johannesburg-za", ["durban-za", "soweto-za"]],
+  ["nairobi-ke", ["mombasa-ke"]],
+  ["sa-o-paulo-br", ["rio-de-janeiro-br", "salvador-br", "fortaleza-br"]],
+  ["buenos-aires-ar", ["co-rdoba-ar", "rosario-ar", "mendoza-ar"]],
+  ["sydney", ["adelaide-au"]],
+  ["pyongyang-kp", ["hamhu-ng-kp"]],
+  ["quezon-city-ph", ["caloocan-city-ph"]],
+  ["davao-ph", ["budta-ph"]],
+  ["nairobi-ke", ["kampala-ug", "dar-es-salaam-tz"]],
+  ["johannesburg-za", ["harare-zw", "lusaka-zm", "maputo-mz"]],
+  ["harare-zw", ["bulawayo-zw"]],
+  ["maputo-mz", ["matola-mz"]],
+  ["lusaka-zm", ["lilongwe-mw"]],
+  ["lilongwe-mw", ["blantyre-mw"]],
+  ["lagos-ng", ["cotonou-bj", "douala-cm"]],
+  ["cotonou-bj", ["lome-tg"]],
+  ["lome-tg", ["accra-gh"]],
+  ["accra-gh", ["abidjan-ci"]],
+  ["abidjan-ci", ["bouake-ci", "ouagadougou-bf"]],
+  ["ouagadougou-bf", ["bamako-ml", "niamey-ne"]],
+  ["bamako-ml", ["camayenne-gn"]],
+  ["camayenne-gn", ["freetown-sl"]],
+  ["freetown-sl", ["monrovia-lr"]],
+  ["douala-cm", ["yaounde-cm"]],
+  ["dubai-ae", ["riyadh-sa", "al-ah-madi-kw"]],
+  ["riyadh-sa", ["jeddah-sa", "mecca-sa", "medina-sa", "amman-jo"]],
+  ["amman-jo", ["zarqa-jo", "baghdad-iq"]],
+  ["baghdad-iq", ["basrah-iq", "al-maws-il-al-jadi-dah-iq", "erbil-iq"]],
+  ["ankara-tr", ["tehran-ir"]],
+  ["tehran-ir", ["mashhad-ir", "isfahan-ir", "karaj-ir"]],
+  ["delhi-in", ["kathmandu-np"]],
+  ["buenos-aires-ar", ["asuncio-n-py", "santa-cruz-de-la-sierra-bo"]],
+  ["santa-cruz-de-la-sierra-bo", ["cochabamba-bo"]],
+  ["cochabamba-bo", ["la-paz-bo"]],
+  ["la-paz-bo", ["lima-pe"]],
+  ["lima-pe", ["arequipa-pe", "callao-pe", "trujillo-pe", "quito-ec"]],
+  ["quito-ec", ["guayaquil-ec", "bogota-co"]],
+  ["bogota-co", ["cali-co", "medelli-n-co", "barranquilla-co"]],
+  ["bogota-co", ["caracas-ve"]],
+  ["caracas-ve", ["maracay-ve", "valencia-ve", "maracaibo-ve"]],
+  ["tashkent-uz", ["bishkek-kg", "dushanbe-tj", "ashgabat-tm"]],
+  ["almaty-kz", ["ulan-bator-mn"]],
+  ["bucharest-ro", ["chisinau-md"]],
+  ["warsaw-pl", ["kyiv-ua"]],
+  ["kyiv-ua", ["kharkiv-ua", "dnipro-ua"]],
+  ["damascus-sy", ["homs-sy"]],
+  ["tripoli-ly", ["benghazi-ly"]],
+  ["khartoum-sd", ["omdurman-sd"]],
+  ["aden-ye", ["sanaa-ye", "ta-izz-ye"]],
+  ["sanaa-ye", ["al-h-udaydah-ye"]],
+  ["tbilisi-ge", ["moscow-ru"]],
+  ["moscow-ru", ["saint-petersburg-ru", "novosibirsk-ru", "yekaterinburg-ru", "minsk-by"]],
+];
+for (const [originId, destinations] of regionalRoadLinks) {
+  const origin = cityById.get(originId);
+  if (!origin) throw new Error(`Unknown regional road origin: ${originId}`);
+  for (const destinationId of destinations) {
+    const destination = cityById.get(destinationId);
+    if (!destination) throw new Error(`Unknown regional road destination: ${destinationId}`);
+    if (connections.some((edge) => edge.origin === originId && edge.destination === destinationId && edge.mode === "bus")) continue;
+    const km = Math.max(1, Math.round(haversineKm(origin, destination) * 1.4));
+    landDrive(originId, destinationId, km, Math.max(2, Math.round(km * 0.15)), Math.max(1, Math.round(km)), "Estimated mainland road connection; route, costs, border access and travel time not independently verified");
+  }
+}
+
+// Distances follow published corridors. Time and fuel/toll costs are game
+// estimates; border waits, rest stops and changes in road access are excluded.
+const africanRoadCorridors: [string, string, number, number, number, string, string][] = [
+  ["johannesburg-za", "cape-town-za", 1400, 160, 900, "N1 corridor; driving time excludes rest stops", "https://tollroads.co.za/toll-fees/johannesburg-to-cape-town/"],
+  ["cape-town-za", "durban-za", 1730, 190, 1080, "N2 coastal corridor; driving time excludes rest stops", "https://randtools.co.za/drive/cape-town-to-durban"],
+  ["algiers-dz", "oran-dz", 415, 45, 285, "Algerian east–west motorway corridor", "https://wesselni.com.dz/guides/alger-oran-en-voiture"],
+  ["algiers-dz", "tunis-tn", 815, 90, 660, "Algeria–Tunisia road corridor; border access and delays vary", "https://distance-entre-villes.fr/distance/alger-tunis/"],
+  ["kampala-ug", "kigali-rw", 513, 75, 540, "Uganda–Rwanda Northern Corridor; border access and delays vary", "https://top.ttcanc.org/uploads/attachments/cmc04wrg20o19m9oa2bg14h9b-en-20th-edition-northern-corridor-transport-observatory-report.pdf"],
+  ["addis-ababa-et", "djibouti-dj", 900, 130, 1050, "Ethiopia–Djibouti road corridor; border access and road conditions vary", "https://www.afdb.org/en/projects-and-operations/p-z1-db0-227"],
+  ["lusaka-zm", "lubumbashi-cd", 550, 85, 720, "Road via Kasumbalesa; international border access and delays vary", "https://www.distancesfrom.com/zm/distance-from-Lusaka-to-Lubumbashi-via-KASUMBALESA-BORDER/DistanceHistory/3245976.aspx"],
+  ["brazzaville-cg", "pointe-noire-cg", 535, 75, 480, "Republic of the Congo RN1 corridor", "https://www.lcr.cg/"],
+  ["dakar-sn", "bamako-ml", 1366, 200, 1500, "Dakar–Bamako road corridor; border access, road conditions and delays vary", "https://ageroute.sn/dakar-bamako/"],
+];
+for (const [origin, destination, distance, cost, duration, description, source] of africanRoadCorridors) {
+  if (connections.some((edge) => edge.origin === origin && edge.destination === destination && edge.mode === "bus")) throw new Error(`Duplicate African road: ${origin} -> ${destination}`);
+  verifiedSources[`drive|${origin}|${destination}`] = source;
+  landDrive(origin, destination, distance, cost, duration, `${description}; distance, fuel, tolls and time are estimates, not turn-by-turn routing`);
+}
+
+// Walks are deliberately separate from driving: a road or motorway alone does
+// not establish pedestrian access. These are provisional same-country routes,
+// not verified footpaths; walking times exclude rest, meals and accommodation.
+const africanWalkingEstimates: [string, string, number][] = [
+  ["johannesburg-za", "soweto-za", 30],
+  ["maputo-mz", "matola-mz", 18],
+  ["casablanca-ma", "rabat-ma", 100],
+  ["rabat-ma", "fe-s-ma", 210],
+  ["casablanca-ma", "marrakesh-ma", 250],
+  ["algiers-dz", "boumerdas-dz", 55],
+  ["cairo-eg", "alexandria-eg", 230],
+  ["lagos-ng", "ibadan-ng", 140],
+  ["accra-gh", "kumasi-gh", 255],
+  ["douala-cm", "yaounde-cm", 245],
+];
+for (const [origin, destination, distance] of africanWalkingEstimates) {
+  landWalk(origin, destination, distance, Math.round(distance / 4 * 60), "Estimated walking journey; pedestrian access and footpath route are not independently verified, time excludes rests");
+}
+
 // Continental road links are approximate game estimates, not routed directions.
 // Explicit exclusion keeps Honolulu and any future non-contiguous US city out.
-const continentalUsIds = ["new-york", "boston", "chicago", "miami", "los-angeles", "san-francisco", "philadelphia-us", "houston-us", "queens-us", "phoenix-us"];
+const continentalUsIds = ["new-york", "boston", "chicago", "miami", "fort-lauderdale-port", "los-angeles", "san-francisco", "philadelphia-us", "houston-us", "phoenix-us"];
 const existingModes = new Set(connections.map((edge) => `${edge.origin}|${edge.destination}|${edge.mode}`));
 for (let i = 0; i < continentalUsIds.length; i += 1) {
   for (let j = i + 1; j < continentalUsIds.length; j += 1) {
@@ -459,7 +910,7 @@ for (let i = 0; i < continentalUsIds.length; i += 1) {
     const to = cityById.get(continentalUsIds[j]);
     if (!from || !to) continue;
     const directKm = haversineKm(from, to);
-    if (!existingModes.has(`${from.id}|${to.id}|drive`)) {
+    if (!existingModes.has(`${from.id}|${to.id}|bus`)) {
       const km = Math.max(1, Math.round(directKm * 1.3));
       landDrive(from.id, to.id, km, Math.max(2, Math.round(km * 0.15)), Math.max(1, Math.round(km / 80 * 60)), "Estimated continental road journey; distance and map line are approximate, not routed directions");
     }
@@ -473,7 +924,7 @@ for (let i = 0; i < continentalUsIds.length; i += 1) {
 // Combine only existing edges of the same land mode. A connection is one game
 // leg even when it passes through other mapped cities; its geometry and totals
 // are assembled from the underlying edges, which may themselves be estimates.
-for (const mode of ["drive", "walk"] as const) {
+for (const mode of ["bus", "walk"] as const) {
   const baseEdges = connections.filter((edge) => edge.mode === mode);
   const outgoing = new Map<string, Connection[]>();
   for (const edge of baseEdges) outgoing.set(edge.origin, [...(outgoing.get(edge.origin) ?? []), edge]);
@@ -505,22 +956,50 @@ for (const mode of ["drive", "walk"] as const) {
         costUsd: path.edges.reduce((sum, edge) => sum + edge.costUsd, 0),
         durationMinutes: path.edges.reduce((sum, edge) => sum + edge.durationMinutes, 0),
         route: path.edges.flatMap((edge) => edge.route),
-        evidence: `Inferred ${mode === "drive" ? "driving" : "walking"} journey via ${via}; combined estimates, route not independently verified`,
+        evidence: mode === "bus" ? `Estimated bus itinerary via ${via}; combined per-passenger fares and times, transfers and services not independently verified` : `Inferred walking journey via ${via}; combined estimates, route not independently verified`,
       });
     }
   }
 }
 
-export const transportConnections = connections;
+// The city catalog is broader than the curated graph. Only expose the strongly
+// connected component containing the daily game's hub; keep the full catalog
+// so a city becomes playable automatically when its routes are added.
+function reachableFromHub(reverse: boolean): Set<string> {
+  const adjacency = new Map<string, string[]>();
+  for (const edge of connections) {
+    const from = reverse ? edge.destination : edge.origin;
+    const to = reverse ? edge.origin : edge.destination;
+    const neighbors = adjacency.get(from) ?? [];
+    neighbors.push(to);
+    adjacency.set(from, neighbors);
+  }
+  const visited = new Set(["london"]);
+  const queue = ["london"];
+  for (let index = 0; index < queue.length; index += 1) {
+    for (const next of adjacency.get(queue[index]) ?? []) {
+      if (visited.has(next)) continue;
+      visited.add(next);
+      queue.push(next);
+    }
+  }
+  return visited;
+}
+
+const reachable = reachableFromHub(false);
+const returning = reachableFromHub(true);
+const playableIds = new Set([...reachable].filter((id) => returning.has(id)));
+export const cities = candidateCities.filter((city) => playableIds.has(city.id));
+export const transportConnections = connections.filter((edge) => playableIds.has(edge.origin) && playableIds.has(edge.destination));
 const outgoingByCity = new Map<string, Connection[]>();
-for (const connection of connections) {
+for (const connection of transportConnections) {
   const outgoing = outgoingByCity.get(connection.origin) ?? [];
   outgoing.push(connection);
   outgoingByCity.set(connection.origin, outgoing);
 }
 
 export function getCity(id: string): City | undefined {
-  return cityById.get(id);
+  return playableIds.has(id) ? cityById.get(id) : undefined;
 }
 
 export function getConnections(origin: string, destination: string): Connection[] {

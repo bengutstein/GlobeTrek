@@ -1,7 +1,7 @@
 import { getCity, getConnections, getOutgoingConnections } from "./transport-data";
 import type { ChallengeBenchmarks, Connection, Journey, ScoreWeights, TransportMode } from "./types";
 
-export const MAX_LEGS = 6;
+export const MAX_LEGS = 20;
 export type MoveError = "unknown-city" | "same-city" | "visited-city" | "leg-limit" | "unavailable-connection";
 
 export function validateMove(origin: string, destination: string, mode: TransportMode, visited: string[], legCount: number): { valid: true; connection: Connection } | { valid: false; reason: MoveError } {
@@ -55,11 +55,10 @@ type RouteLabel = {
 };
 
 function dominatesLabel(first: RouteLabel, second: RouteLabel): boolean {
-  if (first.legs.length > second.legs.length || first.costUsd > second.costUsd || first.durationMinutes > second.durationMinutes) return false;
-  for (const cityId of first.visited) {
-    if (!second.visited.has(cityId)) return false;
-  }
-  return true;
+  // All edge costs are nonnegative and durations positive. If substituting a
+  // dominating prefix creates a cycle later, removing that cycle produces a
+  // valid path with no more legs, cost, or time.
+  return first.legs.length <= second.legs.length && first.costUsd <= second.costUsd && first.durationMinutes <= second.durationMinutes;
 }
 
 function dominatesJourney(first: RouteLabel, second: RouteLabel): boolean {
@@ -117,20 +116,28 @@ export function enumerateParetoJourneys(origin: string, destination: string, max
 export function canCompleteJourney(origin: string, destination: string, maxLegs: number, blockedCities: string[] = []): boolean {
   if (!getCity(origin) || !getCity(destination) || maxLegs < 0) return false;
   if (origin === destination) return true;
-  const blocked = new Set(blockedCities.filter((cityId) => cityId !== origin));
-  const visit = (cityId: string, visited: Set<string>, legCount: number): boolean => {
-    if (cityId === destination) return true;
-    if (legCount >= maxLegs) return false;
-    for (const connection of getOutgoingConnections(cityId)) {
+  const visited = new Set(blockedCities.filter((cityId) => cityId !== origin));
+  visited.add(origin);
+  const queue = [{ cityId: origin, legs: 0 }];
+  for (let index = 0; index < queue.length; index += 1) {
+    const current = queue[index];
+    if (current.legs >= maxLegs) continue;
+    for (const connection of getOutgoingConnections(current.cityId)) {
       if (visited.has(connection.destination)) continue;
+      if (connection.destination === destination) return true;
       visited.add(connection.destination);
-      const reaches = visit(connection.destination, visited, legCount + 1);
-      visited.delete(connection.destination);
-      if (reaches) return true;
+      queue.push({ cityId: connection.destination, legs: current.legs + 1 });
     }
-    return false;
-  };
-  return visit(origin, new Set(blocked).add(origin), 0);
+  }
+  return false;
+}
+
+export function getJourneyStatus(origin: string, destination: string, legs: Connection[]): "arrived" | "leg-limit" | "blocked" | "in-progress" {
+  const visited = [origin, ...legs.map((leg) => leg.destination)];
+  const current = visited[visited.length - 1];
+  if (current === destination) return "arrived";
+  if (legs.length >= MAX_LEGS) return "leg-limit";
+  return canCompleteJourney(current, destination, MAX_LEGS - legs.length, visited.slice(0, -1)) ? "in-progress" : "blocked";
 }
 
 export const DEFAULT_SCORE_WEIGHTS: ScoreWeights = { cost: 0.5, time: 0.5, imbalance: 0.25 };

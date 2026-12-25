@@ -1,12 +1,13 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeftRight,
   ArrowRight,
   Check,
-  CarFront,
+  BusFront,
+  CircleHelp,
   Compass,
   Copy,
   Footprints,
@@ -24,10 +25,13 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { generateDailyChallenge } from "@/lib/daily-challenge";
-import { calculateScore, canCompleteJourney, getChallengeBenchmarks, MAX_LEGS, summarizeJourney, validateMove } from "@/lib/game-engine";
+import { cityCountry, cityLabel, findExactCity, searchCities } from "@/lib/city-search";
+import { getHelpDestinations, HELP_MODES, MODE_COLORS } from "@/lib/connection-help";
+import { calculateScore, getChallengeBenchmarks, getJourneyStatus, MAX_LEGS, summarizeJourney, validateMove } from "@/lib/game-engine";
 import { normalizeSavedLegs } from "@/lib/persistence";
+import { generatePracticeRoute } from "@/lib/practice-challenge";
 import { cities, getCity, getConnections } from "@/lib/transport-data";
-import type { ChallengeCategory, Connection, DailyChallenge, TransportMode } from "@/lib/types";
+import type { Connection, DailyChallenge, TransportMode } from "@/lib/types";
 
 const WorldMap = dynamic(() => import("@/components/WorldMap"), {
   ssr: false,
@@ -40,17 +44,10 @@ type PlayerStats = { currentStreak: number; longestStreak: number; scores: numbe
 type SavedGame = { legs: Connection[]; finished: boolean };
 
 const EMPTY_STATS: PlayerStats = { currentStreak: 0, longestStreak: 0, scores: [], results: [], completedDates: [] };
-const PRACTICE_ROUTES: { category: ChallengeCategory; origin: string; destination: string }[] = [
-  { category: "Regional", origin: "paris", destination: "amsterdam" },
-  { category: "Cross-country", origin: "new-york", destination: "los-angeles" },
-  { category: "International", origin: "london", destination: "rome" },
-  { category: "Island hop", origin: "rome", destination: "santorini" },
-  { category: "Intercontinental", origin: "new-york", destination: "tokyo" },
-];
 
 const MODE_INFO: Record<TransportMode, { label: string; icon: LucideIcon; className: string }> = {
   walk: { label: "Walk", icon: Footprints, className: "walk" },
-  drive: { label: "Drive", icon: CarFront, className: "drive" },
+  bus: { label: "Bus", icon: BusFront, className: "bus" },
   fly: { label: "Fly", icon: Plane, className: "fly" },
   boat: { label: "Boat", icon: Ship, className: "boat" },
   train: { label: "Train", icon: TrainFront, className: "train" },
@@ -95,12 +92,6 @@ function displayChallenge(challenge: DailyChallenge, number: number) {
   return { ...challenge, number };
 }
 
-function canContinueJourney(challenge: DailyChallenge, legs: Connection[]) {
-  const citiesVisited = [challenge.origin, ...legs.map((leg) => leg.destination)];
-  const current = citiesVisited[citiesVisited.length - 1];
-  return canCompleteJourney(current, challenge.destination, MAX_LEGS - legs.length, citiesVisited.slice(0, -1));
-}
-
 function readStored<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
   try {
@@ -116,34 +107,42 @@ export default function GamePage() {
   const [mode, setMode] = useState<GameMode>("daily");
   const [legs, setLegs] = useState<Connection[]>(() => normalizeSavedLegs(readStored<SavedGame>(`globetrek:daily:${challenge.date}`, { legs: [], finished: false }).legs, challenge.origin));
   const [selectedCityId, setSelectedCityId] = useState(challenge.destination);
-  const [searchValue, setSearchValue] = useState(() => `${getCity(challenge.destination)?.name}, ${getCity(challenge.destination)?.country}`);
+  const [searchValue, setSearchValue] = useState(() => cityLabel(getCity(challenge.destination)!));
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchIndex, setSearchIndex] = useState(0);
   const [selectedMode, setSelectedMode] = useState<TransportMode | null>(null);
   const [travelingLeg, setTravelingLeg] = useState<Connection | null>(null);
   const [stats, setStats] = useState<PlayerStats>(() => readStored("globetrek:stats", EMPTY_STATS));
   const [clock, setClock] = useState(() => Date.now());
   const [copied, setCopied] = useState(false);
-  const [practiceIndex, setPracticeIndex] = useState(0);
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [helpEnabled, setHelpEnabled] = useState(false);
+  const [helpModes, setHelpModes] = useState<TransportMode[]>(HELP_MODES);
 
   const origin = getCity(challenge.origin)!;
   const destination = getCity(challenge.destination)!;
   const currentCityId = legs.length ? legs[legs.length - 1].destination : challenge.origin;
   const currentCity = getCity(currentCityId)!;
   const visited = [challenge.origin, ...legs.map((leg) => leg.destination)];
-  const reachedDestination = currentCityId === challenge.destination;
-  const finished = reachedDestination || legs.length >= MAX_LEGS || !canContinueJourney(challenge, legs);
+  const journeyStatus = getJourneyStatus(challenge.origin, challenge.destination, legs);
+  const reachedDestination = journeyStatus === "arrived";
+  const finished = reachedDestination;
   const journey = summarizeJourney(legs);
   const benchmarks = useMemo(() => getChallengeBenchmarks(challenge.origin, challenge.destination), [challenge.destination, challenge.origin]);
   const score = finished && reachedDestination && benchmarks ? calculateScore(journey.costUsd, journey.durationMinutes, benchmarks) : 0;
   const selectedCity = getCity(selectedCityId);
+  const searchResults = useMemo(() => searchCities(searchValue), [searchValue]);
   const selectedVisited = visited.includes(selectedCityId);
   const availableConnections = selectedCity && !selectedVisited ? getConnections(currentCityId, selectedCityId) : [];
   const currentQuote = selectedMode ? availableConnections.find((connection) => connection.mode === selectedMode) : undefined;
   const previewLeg = travelingLeg ?? currentQuote;
+  const helpDestinations = useMemo(() => helpEnabled
+    ? getHelpDestinations(currentCityId, helpModes, [challenge.origin, ...legs.map((leg) => leg.destination)])
+    : [], [challenge.origin, currentCityId, helpEnabled, helpModes, legs]);
+  const helpConnections = useMemo(() => helpDestinations.flatMap((group) => group.connections), [helpDestinations]);
   const nextPuzzleAt = Math.floor(clock / 86_400_000) * 86_400_000 + 86_400_000;
   const dailyCompleted = stats.completedDates.includes(challenge.date);
   const activeSessionKey = mode === "daily" ? `globetrek:daily:${challenge.date}` : "globetrek:practice";
-  const shareText = `🌍 GlobalTourist #${challenge.number}\n${origin.name} → ${destination.name}\n${legs.map((leg) => ({ walk: "🚶", drive: "🚗", fly: "✈️", boat: "⛴️", train: "🚆" })[leg.mode]).join(" ") || "—"}\nScore: ${score}/1000`;
+  const shareText = `🌍 GlobalTourist #${challenge.number}\n${origin.name} → ${destination.name}\n${legs.map((leg) => ({ walk: "🚶", bus: "🚌", fly: "✈️", boat: "⛴️", train: "🚆" })[leg.mode]).join(" ") || "—"}\nScore: ${score}/1000`;
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -155,7 +154,8 @@ export default function GamePage() {
       setChallenge(daily);
       setSelectedCityId(daily.destination);
       const target = getCity(daily.destination)!;
-      setSearchValue(`${target.name}, ${target.country}`);
+      setSearchValue(cityLabel(target));
+      setSearchOpen(false);
       setSelectedMode(null);
       setTravelingLeg(null);
       setLegs(normalizeSavedLegs(readStored<SavedGame>(`globetrek:daily:${daily.date}`, { legs: [], finished: false }).legs, daily.origin));
@@ -163,23 +163,32 @@ export default function GamePage() {
     return () => window.clearInterval(timer);
   }, [challenge.date, mode]);
 
-  useEffect(() => () => {
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-  }, []);
-
   useEffect(() => {
     const saved: SavedGame = { legs, finished };
     localStorage.setItem(activeSessionKey, JSON.stringify(saved));
   }, [activeSessionKey, finished, legs]);
 
   function recordDailyResult(completedLegs: Connection[]) {
-    if (mode !== "daily" || stats.completedDates.includes(challenge.date)) return;
+    if (mode !== "daily") return;
     const dateBefore = new Date(`${challenge.date}T00:00:00Z`);
     dateBefore.setUTCDate(dateBefore.getUTCDate() - 1);
     const yesterday = dateBefore.toISOString().slice(0, 10);
     const completedJourney = summarizeJourney(completedLegs);
     const arrived = completedLegs[completedLegs.length - 1]?.destination === challenge.destination;
     const nextScore = arrived && benchmarks ? calculateScore(completedJourney.costUsd, completedJourney.durationMinutes, benchmarks) : 0;
+    const previousIndex = stats.results.findIndex((result) => result.date === challenge.date);
+    if (stats.completedDates.includes(challenge.date)) {
+      if (previousIndex < 0) return;
+      const scores = [...stats.scores];
+      const scoreIndex = scores.length - 1 - previousIndex;
+      if (scoreIndex >= 0) scores[scoreIndex] = nextScore;
+      const results = [...stats.results];
+      results[previousIndex] = { date: challenge.date, number: challenge.number, score: nextScore, origin: challenge.origin, destination: challenge.destination, costUsd: completedJourney.costUsd, durationMinutes: completedJourney.durationMinutes };
+      const nextStats = { ...stats, scores, results };
+      setStats(nextStats);
+      localStorage.setItem("globetrek:stats", JSON.stringify(nextStats));
+      return;
+    }
     const nextStreak = stats.completedDates.includes(yesterday) ? stats.currentStreak + 1 : 1;
     const nextStats: PlayerStats = {
       currentStreak: nextStreak,
@@ -196,34 +205,47 @@ export default function GamePage() {
     const city = getCity(cityId);
     if (!city) return;
     setSelectedCityId(cityId);
-    setSearchValue(`${city.name}, ${city.country}`);
+    setSearchValue(cityLabel(city));
     setSelectedMode(null);
+    setSearchOpen(false);
+  }
+
+  function toggleHelpMode(transport: TransportMode) {
+    setHelpModes((current) => current.includes(transport) ? current.filter((item) => item !== transport) : [...current, transport]);
+  }
+
+  function chooseHelpCity(cityId: string) {
+    chooseCity(cityId);
+    if (window.matchMedia("(max-width: 760px)").matches) {
+      document.getElementById("trip-planner")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    }
   }
 
   function handleSearch(value: string) {
     setSearchValue(value);
-    const normalized = value.trim().toLowerCase();
-    const match = cities.find((city) => `${city.name}, ${city.country}`.toLowerCase() === normalized || city.name.toLowerCase() === normalized);
-    if (match) {
-      setSelectedCityId(match.id);
-      setSelectedMode(null);
-    }
+    setSelectedCityId(findExactCity(value)?.id ?? "");
+    setSelectedMode(null);
+    setSearchIndex(0);
+    setSearchOpen(true);
   }
 
   function confirmLeg() {
-    if (!currentQuote || !selectedMode || travelingLeg || finished) return;
+    if (!currentQuote || !selectedMode || travelingLeg || finished || journeyStatus !== "in-progress") return;
     const validation = validateMove(currentCityId, selectedCityId, selectedMode, visited, legs.length);
     if (!validation.valid) return;
     setTravelingLeg(validation.connection);
-    timeoutRef.current = setTimeout(() => {
-      const completedLegs = [...legs, validation.connection];
-      setLegs(completedLegs);
-      setTravelingLeg(null);
-      setSelectedCityId(challenge.destination);
-      setSearchValue(`${destination.name}, ${destination.country}`);
-      setSelectedMode(null);
-      if (validation.connection.destination === challenge.destination || completedLegs.length >= MAX_LEGS || !canContinueJourney(challenge, completedLegs)) recordDailyResult(completedLegs);
-    }, 1450);
+  }
+
+  function finishTravel() {
+    if (!travelingLeg) return;
+    const completedLegs = [...legs, travelingLeg];
+    setLegs(completedLegs);
+    setTravelingLeg(null);
+    setSelectedCityId(challenge.destination);
+    setSearchValue(cityLabel(destination));
+    setSearchOpen(false);
+    setSelectedMode(null);
+    if (travelingLeg.destination === challenge.destination) recordDailyResult(completedLegs);
   }
 
   function undoLeg() {
@@ -232,15 +254,14 @@ export default function GamePage() {
   }
 
   function startPractice() {
-    const nextIndex = mode === "practice" ? (practiceIndex + 1) % PRACTICE_ROUTES.length : practiceIndex;
-    const route = PRACTICE_ROUTES[nextIndex];
-    setPracticeIndex(nextIndex);
+    const route = generatePracticeRoute(mode === "practice" ? challenge : undefined);
     setMode("practice");
     setChallenge(displayChallenge({ ...challenge, category: route.category, origin: route.origin, destination: route.destination }, 0));
     setLegs([]);
     setSelectedCityId(route.destination);
     const target = getCity(route.destination)!;
-    setSearchValue(`${target.name}, ${target.country}`);
+    setSearchValue(cityLabel(target));
+    setSearchOpen(false);
     setSelectedMode(null);
     setTravelingLeg(null);
   }
@@ -251,7 +272,8 @@ export default function GamePage() {
     setChallenge(daily);
     setSelectedCityId(daily.destination);
     const target = getCity(daily.destination)!;
-    setSearchValue(`${target.name}, ${target.country}`);
+    setSearchValue(cityLabel(target));
+    setSearchOpen(false);
     setSelectedMode(null);
     setTravelingLeg(null);
     try {
@@ -282,7 +304,7 @@ export default function GamePage() {
   return <main className="app-shell">
     <header className="topbar">
       <a className="brand" href="#top" aria-label="GlobalTourist home"><span className="brand-mark"><Globe2 size={21} strokeWidth={1.7} /></span><span>Global<span>Tourist</span></span></a>
-      <div className="topbar-center"><span className="topbar-kicker">A DAILY GEOGRAPHY GAME</span><span className="topbar-divider" /><span className="issue-number">{mode === "daily" ? `FIELD NOTE Nº ${challenge.number}` : "PRACTICE ATLAS"}</span></div>
+      <div className="topbar-center"><span className="topbar-kicker">The travel game</span><span className="topbar-divider" /><span className="issue-number">{mode === "daily" ? `No. ${challenge.number}` : "Practice"}</span></div>
       <button className={`mode-switch ${mode === "practice" ? "mode-switch--practice" : ""}`} onClick={mode === "daily" ? startPractice : returnToDaily}>
         <RotateCcw size={15} />{mode === "daily" ? "Practice" : "Daily puzzle"}
       </button>
@@ -290,17 +312,17 @@ export default function GamePage() {
 
     <section className="trip-heading" id="top">
       <div className="trip-heading-copy">
-        <div className="eyebrow"><span className="eyebrow-dot" />{mode === "daily" ? challenge.category.toUpperCase() : "UNLIMITED PRACTICE"}<span className="eyebrow-divider">/</span>{new Date(`${challenge.date}T00:00:00Z`).toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}</div>
+        <div className="eyebrow"><span className="eyebrow-dot" />{mode === "daily" ? "TODAY'S JOURNEY" : "PRACTICE JOURNEY"}<span className="eyebrow-divider">·</span>{mode === "daily" ? new Date(`${challenge.date}T00:00:00Z`).toLocaleDateString("en", { day: "numeric", month: "short", timeZone: "UTC" }) : challenge.category.toUpperCase()}</div>
         <div className="destination-line">
-          <div className="city-endpoint"><span className="endpoint-label">DEPARTURE</span><h1>{origin.name}</h1><p>{origin.country}</p></div>
+          <div className="city-endpoint"><span className="endpoint-label">FROM</span><h1>{origin.name}</h1><p>{cityCountry(origin)}</p></div>
           <div className="trip-connector"><span /><ArrowRight size={20} /><span /></div>
-          <div className="city-endpoint city-endpoint--arrival"><span className="endpoint-label">DESTINATION</span><h1>{destination.name}</h1><p>{destination.country}</p></div>
+          <div className="city-endpoint city-endpoint--arrival"><span className="endpoint-label">TO</span><h1>{destination.name}</h1><p>{cityCountry(destination)}</p></div>
         </div>
       </div>
       <div className="daily-status">
         <div className="daily-status-head"><span>{mode === "daily" ? "NEXT ROUTE IN" : "PRACTICE SESSION"}</span><Compass size={17} /></div>
         <strong>{mode === "daily" ? formatCountDown(nextPuzzleAt - clock) : "NO LIMIT"}</strong>
-        <div className="daily-status-foot"><span>{mode === "daily" ? `PUZZLE ${challenge.number}` : "PLAY YOUR WAY"}</span><span className="status-live"><i />{mode === "daily" && dailyCompleted ? "COMPLETED" : finished ? "ROUTE ENDED" : "IN PROGRESS"}</span></div>
+        <div className="daily-status-foot"><span>{mode === "daily" ? `PUZZLE ${challenge.number}` : "PLAY YOUR WAY"}</span><span className="status-live"><i />{finished && (mode !== "daily" || dailyCompleted) ? "COMPLETED" : "IN PROGRESS"}</span></div>
       </div>
     </section>
 
@@ -314,10 +336,9 @@ export default function GamePage() {
 
         {finished ? <section className="result-panel">
           <div className="result-emblem"><Trophy size={22} /></div>
-          <p className="eyebrow">{reachedDestination ? "DESTINATION REACHED" : "JOURNEY ENDED"}</p>
+          <p className="eyebrow">DESTINATION REACHED</p>
           <div className="final-score"><strong>{score}</strong><span>/ 1,000</span></div>
           <h2>{getTier(score, reachedDestination)}</h2>
-          {!reachedDestination && <p className="result-copy">{legs.length >= MAX_LEGS ? "Six legs are up. The destination is still out there." : "No loop-free connection remains to reach the destination."}</p>}
           <div className="result-metrics"><span>{formatMoney(journey.costUsd)}<small>EXPENSES</small></span><span>{formatDuration(journey.durationMinutes)}<small>IN TRANSIT</small></span><span>{journey.distanceKm.toLocaleString()} km<small>DISTANCE</small></span></div>
           <div className="used-modes"><span>YOUR MODES</span>{routeModes.length ? routeModes.map((item, index) => <i key={`${item.label}-${index}`} className={`mode-dot mode-dot--${item.className}`} title={item.label}><item.icon size={13} /></i>) : <small>None</small>}</div>
           {benchmarks && <div className="comparison-list">
@@ -329,18 +350,27 @@ export default function GamePage() {
           <button className="share-button" onClick={copyResult}>{copied ? <Check size={15} /> : <Copy size={15} />}{copied ? "Copied" : "Copy spoiler-free result"}</button>
           {mode === "practice" ? <button className="text-action" onClick={startPractice}><RotateCcw size={14} />Try another route</button> : <p className="share-note">Shared results include the endpoints and modes, never your stopovers.</p>}
         </section> : <>
-          <div className="move-panel">
-            <div className="panel-title"><div><span className="section-index">01</span><h2>Choose your next stop</h2></div><span className="panel-title-note">FROM {currentCity.name.toUpperCase()}</span></div>
-            <label className="search-field"><Search size={16} /><input list="city-options" value={searchValue} onChange={(event) => handleSearch(event.target.value)} placeholder="Search a city or country" aria-label="Search for a city" /><datalist id="city-options">{cities.map((city) => <option key={city.id} value={`${city.name}, ${city.country}`} />)}</datalist></label>
+          <div className="move-panel" id="trip-planner">
+            <div className="panel-title"><div><h2>Plan your next stop</h2></div></div>
+            <div className="city-search" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setSearchOpen(false); }}>
+              <label className="search-field"><Search size={18} /><input type="search" value={searchValue} onChange={(event) => handleSearch(event.target.value)} onFocus={() => setSearchOpen(true)} onKeyDown={(event) => {
+                if (event.key === "ArrowDown" && searchResults.length) { event.preventDefault(); setSearchOpen(true); setSearchIndex((index) => Math.min(index + 1, searchResults.length - 1)); }
+                if (event.key === "ArrowUp" && searchResults.length) { event.preventDefault(); setSearchIndex((index) => Math.max(index - 1, 0)); }
+                if (event.key === "Enter" && searchOpen && searchResults[searchIndex]) { event.preventDefault(); chooseCity(searchResults[searchIndex].id); }
+                if (event.key === "Escape") setSearchOpen(false);
+              }} placeholder="Search for a city" aria-label="Search for a city" role="combobox" aria-autocomplete="list" aria-expanded={searchOpen && searchResults.length > 0} aria-controls={searchOpen && searchResults.length ? "city-search-results" : undefined} aria-activedescendant={searchOpen && searchResults[searchIndex] ? `city-result-${searchResults[searchIndex].id}` : undefined} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" /></label>
+              {searchOpen && searchValue.trim() && (searchResults.length ? <ul className="city-search-results" id="city-search-results" role="listbox" aria-label="Matching cities">{searchResults.map((city, index) => <li key={city.id} role="presentation"><button type="button" id={`city-result-${city.id}`} role="option" aria-selected={index === searchIndex} className={index === searchIndex ? "is-active" : ""} onPointerDown={(event) => event.preventDefault()} onClick={() => chooseCity(city.id)}><span>{city.name}<small>{cityCountry(city)}</small></span>{visited.includes(city.id) && <small>Visited</small>}</button></li>)}</ul> : <div className="city-search-empty">No cities found.</div>)}
+            </div>
             <p className="current-location"><LocateFixed size={13} />You are in <strong>{currentCity.name}</strong>{selectedVisited && selectedCityId !== currentCityId && <span className="warning-text"> · Already visited</span>}</p>
+            {journeyStatus !== "in-progress" && <p className="warning-text" role="status">{journeyStatus === "leg-limit" ? `You have used all ${MAX_LEGS} legs.` : "No route to the destination remains with your current stops."} Undo a leg in your journey log to choose another route.</p>}
 
-            <div className="section-rule"><span>02</span><span>CHOOSE A WAY THERE</span><span className="rule-line" /></div>
+            <div className="section-rule"><span>HOW WILL YOU TRAVEL?</span><span className="rule-line" /></div>
             <div className="transport-options">
               {(Object.keys(MODE_INFO) as TransportMode[]).map((transport) => {
                 const option = MODE_INFO[transport];
                 const Icon = option.icon;
                 const available = availableConnections.some((connection) => connection.mode === transport);
-                return <button key={transport} className={`transport-option transport-option--${option.className} ${selectedMode === transport ? "is-selected" : ""} ${!available ? "is-unavailable" : ""}`} disabled={!available || travelingLeg !== null} onClick={() => setSelectedMode(transport)} title={available ? `Travel by ${option.label.toLowerCase()}` : `No curated ${option.label.toLowerCase()} connection for this city pair`}>
+                return <button key={transport} type="button" aria-pressed={selectedMode === transport} className={`transport-option transport-option--${option.className} ${selectedMode === transport ? "is-selected" : ""} ${!available ? "is-unavailable" : ""}`} disabled={!available || travelingLeg !== null} onClick={() => setSelectedMode(transport)} title={available ? `Travel by ${option.label.toLowerCase()}` : `No curated ${option.label.toLowerCase()} connection for this city pair`}>
                   <Icon size={18} strokeWidth={1.8} /><span>{option.label}</span>{selectedMode === transport && <Check className="transport-check" size={13} />}
                 </button>;
               })}
@@ -350,11 +380,11 @@ export default function GamePage() {
               <div className="quote-header"><span>TRIP ESTIMATE</span><span className={`quote-mode quote-mode--${MODE_INFO[currentQuote.mode].className}`}>{MODE_INFO[currentQuote.mode].label.toUpperCase()}</span></div>
               <div className="quote-city-line"><span>{currentCity.name}</span><ArrowRight size={14} /><span>{selectedCity?.name}</span></div>
               <div className="quote-values"><span><strong>{formatMoney(currentQuote.costUsd)}</strong><small>COST</small></span><span><strong>{formatDuration(currentQuote.durationMinutes)}</strong><small>DURATION</small></span><span><strong>{currentQuote.distanceKm.toLocaleString()} km</strong><small>DISTANCE</small></span></div>
-              <button className="confirm-button" onClick={confirmLeg} disabled={!selectedMode || !currentQuote || !!travelingLeg}>
+              <button className="confirm-button" onClick={confirmLeg} disabled={!selectedMode || !currentQuote || !!travelingLeg || journeyStatus !== "in-progress"}>
                 {travelingLeg ? <><span className="button-spinner" />On the way</> : <>Confirm journey leg<ArrowRight size={17} /></>}
               </button>
               <p className="estimate-note">{currentQuote.evidence}. Fixed game estimates; fares vary and exclude meals and accommodation. {currentQuote.sourceUrl ? <>Service reference: <a href={currentQuote.sourceUrl} target="_blank" rel="noreferrer">view source</a> (checked {currentQuote.checkedOn}); price is an estimate.</> : "This connection has not yet been source-verified."}</p>
-            </div> : <div className="no-connection"><MapPin size={16} /><span>{selectedVisited ? "Choose a city you have not visited yet." : availableConnections.length ? "Choose a transport mode to see the trip estimate." : "No connection mapped yet. Our network is incomplete; try another city."}</span></div>}
+            </div> : <div className="no-connection"><MapPin size={16} /><span>{!selectedCity ? "Choose a city from the search or map." : selectedVisited ? "Choose a city you have not visited yet." : availableConnections.length ? "Choose a transport mode to see the trip estimate." : "No connection mapped yet. Try another city or open connection help."}</span></div>}
           </div>
 
           <section className="route-ledger">
@@ -362,14 +392,14 @@ export default function GamePage() {
             {legs.length ? <ol className="ledger-list">{legs.map((leg, index) => {
               const Icon = MODE_INFO[leg.mode].icon;
               return <li key={`${leg.id}-${index}`}><span className={`ledger-icon ledger-icon--${MODE_INFO[leg.mode].className}`}><Icon size={13} /></span><span className="ledger-route"><strong>{getCity(leg.origin)?.name}</strong><small>{MODE_INFO[leg.mode].label.toLowerCase()} to {getCity(leg.destination)?.name}</small></span><span className="ledger-number">{String(index + 1).padStart(2, "0")}</span></li>;
-            })}</ol> : <div className="ledger-empty"><span>01</span><p>Your first leg is waiting.</p><ArrowLeftRight size={16} /></div>}
-            {!finished && <div className="remaining-legs"><span>ROUTE CAPACITY</span><div>{Array.from({ length: MAX_LEGS }, (_, index) => <i key={index} className={index < legs.length ? "filled" : ""} />)}</div><small>{MAX_LEGS - legs.length} LEFT</small></div>}
+            })}</ol> : <div className="ledger-empty"><p>No legs yet.</p><ArrowLeftRight size={16} /></div>}
+            {!finished && <div className="remaining-legs"><span>LEGS REMAINING</span><div>{Array.from({ length: MAX_LEGS }, (_, index) => <i key={index} className={index < legs.length ? "filled" : ""} />)}</div><small>{MAX_LEGS - legs.length} LEFT</small></div>}
           </section>
         </>}
 
         <section className="record-strip">
           <div className="record-icon"><Sparkles size={16} /></div>
-          <div className="record-main"><span>YOUR FIELD RECORD</span><strong>{displayedStreak}<small> DAY STREAK</small></strong></div>
+          <div className="record-main"><span>YOUR STATS</span><strong>{displayedStreak}<small> DAY STREAK</small></strong></div>
           <div className="record-detail"><span>BEST {stats.longestStreak} DAYS</span><span>AVG {stats.scores.length ? averageScore : "—"}</span></div>
         </section>
       </aside>
@@ -377,12 +407,35 @@ export default function GamePage() {
       <section className="map-column" aria-label="Interactive route map">
         <div className="map-frame">
           <div className="map-topline"><span><i />WORLD ATLAS</span><span>{cities.length} CITIES · {MAX_LEGS} LEGS MAX</span></div>
-          <WorldMap originId={challenge.origin} destinationId={challenge.destination} currentId={currentCityId} selectedId={selectedCityId} completedLegs={legs} previewLeg={previewLeg ?? undefined} travelingLeg={travelingLeg ?? undefined} onSelectCity={chooseCity} />
+          <WorldMap originId={challenge.origin} destinationId={challenge.destination} currentId={currentCityId} selectedId={selectedCityId} completedLegs={legs} previewLeg={previewLeg ?? undefined} travelingLeg={travelingLeg ?? undefined} helpConnections={helpConnections} onSelectCity={chooseCity} onTravelComplete={finishTravel} />
           <div className="map-current-tag"><MapPin size={14} /><span>YOU ARE HERE</span><strong>{currentCity.name}</strong></div>
           {travelingLeg && <div className="map-travel-status"><span className="travel-status-pulse" />TRAVEL IN PROGRESS</div>}
           <div className="map-legend"><span><i className="legend-start" />START</span><span><i className="legend-current" />YOU</span><span><i className="legend-destination" />DESTINATION</span></div>
         </div>
-        <div className="map-caption"><div><span className="caption-number">01 / MAP</span><span>Click a marked city to plan your next connection.</span></div><span className="map-scale-note">SCHEMATIC ROUTES · NOT LIVE NAVIGATION</span></div>
+        <div className="map-caption"><div><span className="caption-number">MAP</span><span>Tap a city to plan your next stop.</span></div><span className="map-scale-note">ROUTES ARE APPROXIMATE</span></div>
+
+        <div className="help-toolbar">
+          <button className={`help-toggle ${helpEnabled ? "is-active" : ""}`} type="button" aria-pressed={helpEnabled} aria-controls={helpEnabled ? "connection-help" : undefined} onClick={() => setHelpEnabled((enabled) => !enabled)}><CircleHelp size={16} />{helpEnabled ? "Hide connection help" : "Show connection help"}</button>
+          <span>See where you can go from {currentCity.name}</span>
+        </div>
+        {helpEnabled && <section className="connection-help" id="connection-help" aria-labelledby="connection-help-heading">
+          <div className="help-header"><div><span className="help-kicker">CONNECTION HELP</span><h2 id="connection-help-heading">From {currentCity.name}</h2></div><span className="help-count">{helpDestinations.length} {helpDestinations.length === 1 ? "DESTINATION" : "DESTINATIONS"}</span></div>
+          <p className="help-intro">Choose a mode to filter the map and list. Select a city to plan a leg.</p>
+          <div className="help-filters" role="group" aria-label="Filter connections by transport mode">{HELP_MODES.map((transport) => {
+            const option = MODE_INFO[transport];
+            const Icon = option.icon;
+            const active = helpModes.includes(transport);
+            return <button key={transport} type="button" className={`help-filter ${active ? "is-active" : ""}`} aria-pressed={active} onClick={() => toggleHelpMode(transport)}><i style={{ backgroundColor: MODE_COLORS[transport] }} /><Icon size={13} style={{ color: MODE_COLORS[transport] }} />{option.label}</button>;
+          })}</div>
+          {helpDestinations.length ? <ul className="help-destinations">{helpDestinations.map(({ city, modes: availableModes, visited: alreadyVisited }) => <li key={city.id}>
+            <button className={`help-destination ${selectedCityId === city.id ? "is-selected" : ""}`} type="button" disabled={alreadyVisited || finished || !!travelingLeg || journeyStatus !== "in-progress"} onClick={() => chooseHelpCity(city.id)}>
+              <span className="help-city"><strong>{city.name}</strong><small>{cityCountry(city)}{alreadyVisited ? " · Visited" : ""}</small></span>
+              <span className="help-city-modes">{availableModes.map((transport) => <span key={transport} className="help-mode-badge"><i style={{ backgroundColor: MODE_COLORS[transport] }} />{MODE_INFO[transport].label}</span>)}</span>
+              <ArrowRight size={15} className="help-city-arrow" />
+            </button>
+          </li>)}</ul> : <p className="help-empty">No connections match these modes. Turn a mode on to see its destinations.</p>}
+          <p className="help-note">Visited cities remain visible but cannot be revisited. Lines are schematic and may overlap; use the mode filters to isolate them.</p>
+        </section>}
 
         {finished && <section className="postgame-panel">
           <div className="postgame-title"><div><span className="section-index">03</span><h2>After the journey</h2></div><span>{reachedDestination ? "ROUTE REVIEW" : "THE LONG WAY ROUND"}</span></div>
@@ -391,6 +444,6 @@ export default function GamePage() {
       </section>
     </section>
 
-    <footer className="page-footer"><span>GLOBALTOURIST <i>·</i> PLAN THE PATH, NOT JUST THE ARRIVAL.</span><span>FIXED ESTIMATES · NO LIVE PRICES OR TIMETABLES</span><span className="footer-results">{stats.results.slice(0, 3).map((result) => <span key={result.date}>#{result.number} · {result.score}</span>)}</span></footer>
+    <footer className="page-footer"><span>GlobalTourist</span><span>Prices and travel times are estimates.</span><span className="footer-results">{stats.results.slice(0, 3).map((result) => <span key={result.date}>#{result.number} · {result.score}</span>)}</span></footer>
   </main>;
 }

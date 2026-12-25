@@ -1,4 +1,4 @@
-export type TransportMode = "walk" | "drive" | "fly" | "boat" | "train";
+export type TransportMode = "walk" | "bus" | "fly" | "boat" | "train";
 export type GeoPoint = [latitude: number, longitude: number];
 
 export type City = {

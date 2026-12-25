@@ -6,7 +6,12 @@ const outputPath = path.join(process.cwd(), "src/lib/expanded-cities.ts");
 
 const existingIds = new Set([
   "london", "dover", "edinburgh", "holyhead", "dublin", "harwich", "hook-of-holland", "calais", "paris", "brussels", "amsterdam", "berlin", "lyon", "rome", "milan", "madrid", "barcelona", "lisbon", "athens", "piraeus", "santorini", "istanbul", "new-york", "boston", "chicago", "miami", "los-angeles", "san-francisco", "honolulu", "tokyo", "osaka", "seoul", "hong-kong", "sydney", "auckland", "wellington", "picton", "christchurch",
+  "fort-lauderdale-port", "bimini-port", "san-juan-port",
 ]);
+
+// Remove boroughs that are already represented by a city node. Filter after
+// ranking so removing one does not silently replace it with a different city.
+const excludedIds = new Set(["queens-us"]);
 
 const africa = new Set(["DZ","AO","BJ","BW","BF","BI","CM","CV","CF","TD","KM","CG","CD","CI","DJ","EG","GQ","ER","SZ","ET","GA","GM","GH","GN","GW","KE","LS","LR","LY","MG","MW","ML","MR","MU","MA","MZ","NA","NE","NG","RW","ST","SN","SC","SL","SO","ZA","SS","SD","TZ","TG","TN","UG","ZM","ZW"]);
 const europe = new Set(["AL","AD","AT","BY","BE","BA","BG","HR","CZ","DK","EE","FI","FR","DE","GR","HU","IS","IE","IT","LV","LT","LU","MK","MT","MD","MC","ME","NL","NO","PL","PT","RO","RU","RS","SK","SI","ES","SE","CH","UA","GB"]);
@@ -67,18 +72,19 @@ for (const city of ordered) {
   });
 }
 
+const publishedCities = selected.filter((city) => !excludedIds.has(city.id));
 const escapeString = (value) => JSON.stringify(value);
 const lines = [
   "import type { City } from \"./types\";",
   "",
   "export const expandedCities: City[] = [",
-  ...selected.map((city) => `  { id: ${escapeString(city.id)}, name: ${escapeString(city.name)}, country: ${escapeString(city.country)}, countryCode: ${escapeString(city.countryCode)}, coordinates: [${city.coordinates[0]}, ${city.coordinates[1]}], region: ${escapeString(city.region)} },`),
+  ...publishedCities.map((city) => `  { id: ${escapeString(city.id)}, name: ${escapeString(city.name)}, country: ${escapeString(city.country)}, countryCode: ${escapeString(city.countryCode)}, coordinates: [${city.coordinates[0]}, ${city.coordinates[1]}], region: ${escapeString(city.region)} },`),
   "];",
   "",
-  `export const expandedCommercialFlightIds = [${selected.filter((city) => city.countryCode !== "AQ").map((city) => escapeString(city.id)).join(", ")}];`,
+  `export const expandedCommercialFlightIds = [${publishedCities.filter((city) => city.countryCode !== "AQ").map((city) => escapeString(city.id)).join(", ")}];`,
   "",
 ];
 
 fs.mkdirSync(path.dirname(outputPath), { recursive: true });
 fs.writeFileSync(outputPath, lines.join("\n"), "utf8");
-console.log(`Generated ${selected.length} cities (${selected.filter((city) => city.countryCode !== "AQ").length} commercial-airport candidates).`);
+console.log(`Generated ${publishedCities.length} cities (${publishedCities.filter((city) => city.countryCode !== "AQ").length} commercial-airport candidates).`);

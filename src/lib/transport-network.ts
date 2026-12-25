@@ -70,7 +70,7 @@ function corridor(originId: string, destinationId: string, mode: TransportMode, 
   }
 }
 
-const drive = (a: string,b: string,d: number,c: number,t: number,e: string) => corridor(a,b,"drive",d,c,t,e);
+const drive = (a: string,b: string,d: number,c: number,t: number,e: string) => corridor(a,b,"bus",d,c,t,e);
 const walk = (a: string,b: string,d: number,t: number,e: string) => corridor(a,b,"walk",d,0,t,e);
 const rail = (a: string,b: string,d: number,c: number,t: number,e: string) => corridor(a,b,"train",d,c,t,e);
 const ferry = (a: string,b: string,d: number,c: number,t: number,e: string) => corridor(a,b,"boat",d,c,t,e);
@@ -173,7 +173,7 @@ const addNeighbor = (origin: City, destination: City, mode: TransportMode, dista
   const reverse = `${mode}|${destination.id}|${origin.id}`;
   if (modePairs.has(forward) || modePairs.has(reverse)) return;
   if (mode === "walk") walk(origin.id,destination.id,Math.round(distance),Math.round(distance/5*60),"Continuous public-road or urban pedestrian corridor");
-  if (mode === "drive") drive(origin.id,destination.id,Math.round(distance),Math.round(18+distance*.12),Math.round(30+distance/80*60),"Mapped road corridor; fixed game estimate");
+  if (mode === "bus") drive(origin.id,destination.id,Math.round(distance),Math.round(18+distance*.12),Math.round(30+distance/80*60),"Mapped road corridor; fixed game estimate");
   if (mode === "train") rail(origin.id,destination.id,Math.round(distance),Math.round(12+distance*.1),Math.round(30+distance/100*60),"Regional passenger rail corridor");
   if (mode === "boat") ferry(origin.id,destination.id,Math.round(distance),Math.round(25+distance*.16),Math.round(60+distance/35*60),"Scheduled passenger ferry or boat corridor");
   modePairs.add(forward);
@@ -185,7 +185,7 @@ for (const city of expandedCities) {
   const walkCandidate = sameCountry.map((c) => ({c,d:haversine(city,c)})).filter((x) => x.d>=1&&x.d<=25).sort((a,b)=>a.d-b.d)[0];
   if (walkCandidate) addNeighbor(city,walkCandidate.c,"walk",walkCandidate.d);
   const driveCandidates = sameCountry.map((c)=>({c,d:haversine(city,c)})).filter((x)=>x.d>=10&&x.d<=500).sort((a,b)=>a.d-b.d).slice(0,2);
-  for (const item of driveCandidates) addNeighbor(city,item.c,"drive",item.d);
+  for (const item of driveCandidates) addNeighbor(city,item.c,"bus",item.d);
   const trainCandidate = sameCountry.map((c)=>({c,d:haversine(city,c)})).filter((x)=>x.d>=40&&x.d<=700).sort((a,b)=>a.d-b.d)[0];
   if (trainCandidate) addNeighbor(city,trainCandidate.c,"train",trainCandidate.d);
   if (islandCodes.has(city.countryCode)) {

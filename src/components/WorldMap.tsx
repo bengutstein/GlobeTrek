@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import { MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
+import { MODE_COLORS } from "@/lib/connection-help";
+import { cityCountry } from "@/lib/city-search";
+import { minimumWorldZoom } from "@/lib/map-bounds";
 import { cities, getCity } from "@/lib/transport-data";
 import type { Connection, GeoPoint } from "@/lib/types";
 
@@ -14,8 +17,13 @@ type WorldMapProps = {
   completedLegs: Connection[];
   previewLeg?: Connection;
   travelingLeg?: Connection;
+  helpConnections: Connection[];
   onSelectCity: (cityId: string) => void;
+  onTravelComplete: () => void;
 };
+
+// Web Mercator's usable latitude range, with just one copy of the world.
+const WORLD_BOUNDS: L.LatLngBoundsExpression = [[-85.05112878, -180], [85.05112878, 180]];
 
 function markerIcon(kind: "city" | "start" | "current" | "destination" | "selected" | "traveler") {
   const icon = kind === "traveler"
@@ -39,6 +47,29 @@ function MapInteractions({ onSelectCity }: { onSelectCity: (cityId: string) => v
   return null;
 }
 
+function KeepMapWithinWorld() {
+  const map = useMap();
+
+  useEffect(() => {
+    const updateBounds = () => {
+      map.invalidateSize({ animate: false, pan: false });
+      const size = map.getSize();
+      map.setMinZoom(minimumWorldZoom(size.x, size.y));
+      map.panInsideBounds(WORLD_BOUNDS, { animate: false });
+    };
+    updateBounds();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(updateBounds);
+    observer?.observe(map.getContainer());
+    window.addEventListener("resize", updateBounds);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", updateBounds);
+    };
+  }, [map]);
+
+  return null;
+}
+
 function ChallengeViewport({ originId, destinationId }: { originId: string; destinationId: string }) {
   const map = useMap();
 
@@ -58,13 +89,16 @@ function ChallengeViewport({ originId, destinationId }: { originId: string; dest
   return null;
 }
 
-function MovingTraveler({ connection }: { connection?: Connection }) {
+function MovingTraveler({ connection, onComplete }: { connection?: Connection; onComplete: () => void }) {
   if (!connection) return null;
-  return <TravelerAnimation key={connection.id} connection={connection} />;
+  return <TravelerAnimation key={connection.id} connection={connection} onComplete={onComplete} />;
 }
 
-function TravelerAnimation({ connection }: { connection: Connection }) {
+function TravelerAnimation({ connection, onComplete }: { connection: Connection; onComplete: () => void }) {
   const [position, setPosition] = useState<GeoPoint>(connection.route[0][0]);
+  const completeRef = useRef(onComplete);
+
+  useEffect(() => { completeRef.current = onComplete; }, [onComplete]);
 
   useEffect(() => {
     let frame = 0;
@@ -73,7 +107,10 @@ function TravelerAnimation({ connection }: { connection: Connection }) {
       ? connection.route.filter((segment) => Array.isArray(segment) && segment.length >= 2 && segment.every((point) => Array.isArray(point) && point.length === 2 && point.every(Number.isFinite)))
       : [];
     const totalSteps = segments.reduce((total, segment) => total + segment.length - 1, 0);
-    if (totalSteps < 1) return;
+    if (totalSteps < 1) {
+      completeRef.current();
+      return;
+    }
     const advance = (now: number) => {
       const progress = Math.min(1, (now - startedAt) / 1400);
       let remainingSteps = progress * totalSteps;
@@ -92,6 +129,7 @@ function TravelerAnimation({ connection }: { connection: Connection }) {
         remainingSteps -= segmentSteps;
       }
       if (progress < 1) frame = requestAnimationFrame(advance);
+      else completeRef.current();
     };
     frame = requestAnimationFrame(advance);
     return () => cancelAnimationFrame(frame);
@@ -101,37 +139,37 @@ function TravelerAnimation({ connection }: { connection: Connection }) {
   return <Marker position={position} icon={markerIcon("traveler")} zIndexOffset={1200} interactive={false} />;
 }
 
-function RouteLines({ legs, previewLeg, travelingLeg }: { legs: Connection[]; previewLeg?: Connection; travelingLeg?: Connection }) {
+function RouteLines({ legs, previewLeg, travelingLeg, helpConnections }: { legs: Connection[]; previewLeg?: Connection; travelingLeg?: Connection; helpConnections: Connection[] }) {
   const lineOptions = useMemo(() => ({ color: "#315f53", weight: 4, opacity: 0.88, lineCap: "round" as const, lineJoin: "round" as const }), []);
+  const dashes = { walk: "2 7", bus: "12 5", fly: "6 5", boat: "3 8", train: "12 4 2 4" };
 
   return <>
-    {legs.flatMap((leg, index) => leg.route.map((segment, segmentIndex) => <Polyline key={`${leg.id}-${index}-${segmentIndex}`} positions={segment} pathOptions={{ color: modeColor(leg.mode), weight: 4, opacity: 0.9, lineCap: "round" }} />))}
-    {previewLeg?.route.map((segment, index) => <Polyline key={`preview-${index}`} positions={segment} pathOptions={{ ...lineOptions, color: modeColor(previewLeg.mode), dashArray: "8 8", opacity: 0.68 }} />)}
-    {travelingLeg?.route.map((segment, index) => <Polyline key={`traveling-${index}`} positions={segment} className="traveling-route" pathOptions={{ color: modeColor(travelingLeg.mode), weight: 5, opacity: 0.96 }} />)}
+    {helpConnections.flatMap((connection, index) => connection.route.map((segment, segmentIndex) => <Polyline key={`help-${connection.id}-${index}-${segmentIndex}`} positions={segment} pathOptions={{ color: MODE_COLORS[connection.mode], weight: 3, opacity: 0.58, dashArray: dashes[connection.mode], interactive: false }} />))}
+    {legs.flatMap((leg, index) => leg.route.map((segment, segmentIndex) => <Polyline key={`${leg.id}-${index}-${segmentIndex}`} positions={segment} pathOptions={{ color: MODE_COLORS[leg.mode], weight: 4, opacity: 0.9, lineCap: "round" }} />))}
+    {previewLeg?.route.map((segment, index) => <Polyline key={`preview-${index}`} positions={segment} pathOptions={{ ...lineOptions, color: MODE_COLORS[previewLeg.mode], dashArray: "8 8", opacity: 0.68 }} />)}
+    {travelingLeg?.route.map((segment, index) => <Polyline key={`traveling-${index}`} positions={segment} className="traveling-route" pathOptions={{ color: MODE_COLORS[travelingLeg.mode], weight: 5, opacity: 0.96 }} />)}
   </>;
 }
 
-function modeColor(mode: Connection["mode"]): string {
-  return { walk: "#c47645", drive: "#387b67", fly: "#476f9d", boat: "#238d9a", train: "#b07833" }[mode];
-}
-
-export default function WorldMap({ originId, destinationId, currentId, selectedId, completedLegs, previewLeg, travelingLeg, onSelectCity }: WorldMapProps) {
+export default function WorldMap({ originId, destinationId, currentId, selectedId, completedLegs, previewLeg, travelingLeg, helpConnections, onSelectCity, onTravelComplete }: WorldMapProps) {
   const origin = getCity(originId);
 
-  return <MapContainer className="world-map" center={origin?.coordinates ?? [18, 0]} zoom={2} minZoom={2} maxZoom={10} scrollWheelZoom zoomControl worldCopyJump>
+  return <MapContainer className="world-map" center={origin?.coordinates ?? [18, 0]} zoom={2} minZoom={2} maxZoom={10} maxBounds={WORLD_BOUNDS} maxBoundsViscosity={1} scrollWheelZoom zoomControl>
     <TileLayer
       attribution='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors'
-      url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+      url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+      noWrap
     />
+    <KeepMapWithinWorld />
     <ChallengeViewport originId={originId} destinationId={destinationId} />
     <MapInteractions onSelectCity={onSelectCity} />
-    <RouteLines legs={completedLegs} previewLeg={previewLeg} travelingLeg={travelingLeg} />
+    <RouteLines legs={completedLegs} previewLeg={previewLeg} travelingLeg={travelingLeg} helpConnections={helpConnections} />
     {cities.map((city) => {
       const kind = city.id === destinationId ? "destination" : city.id === originId ? "start" : city.id === currentId ? "current" : city.id === selectedId ? "selected" : "city";
       return <Marker key={city.id} position={city.coordinates} icon={markerIcon(kind)} eventHandlers={{ click: () => onSelectCity(city.id) }}>
-        <Tooltip direction="top" offset={[0, -8]}>{city.name}, {city.country}</Tooltip>
+        <Tooltip direction="top" offset={[0, -8]}>{city.name}, {cityCountry(city)}</Tooltip>
       </Marker>;
     })}
-    <MovingTraveler connection={travelingLeg} />
+    <MovingTraveler connection={travelingLeg} onComplete={onTravelComplete} />
   </MapContainer>;
 }

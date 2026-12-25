@@ -78,7 +78,7 @@ function corridor(originId: string, destinationId: string, mode: TransportMode, 
   }
 }
 
-const drive = (a: string, b: string, d: number, c: number, t: number, e: string) => corridor(a, b, "drive", d, c, t, e);
+const drive = (a: string, b: string, d: number, c: number, t: number, e: string) => corridor(a, b, "bus", d, c, t, e);
 const walk = (a: string, b: string, d: number, t: number, e: string) => corridor(a, b, "walk", d, 0, t, e);
 const rail = (a: string, b: string, d: number, c: number, t: number, e: string) => corridor(a, b, "train", d, c, t, e);
 const ferry = (a: string, b: string, d: number, c: number, t: number, e: string) => corridor(a, b, "boat", d, c, t, e);
@@ -124,7 +124,7 @@ fly("sydney", "auckland", 2160, 220, 315, "Direct scheduled airport-pair service
 
 const mappedPairs = new Set(connections.map((connection) => `${connection.mode}|${connection.origin}|${connection.destination}`));
 
-function mapRoad(origin: City, destination: City, mode: "walk" | "drive", distance: number) {
+function mapRoad(origin: City, destination: City, mode: "walk" | "bus", distance: number) {
   const forward = `${mode}|${origin.id}|${destination.id}`;
   const reverse = `${mode}|${destination.id}|${origin.id}`;
   if (mappedPairs.has(forward) || mappedPairs.has(reverse)) return;
@@ -141,7 +141,7 @@ for (const city of cities) {
   for (const item of walkCandidates) mapRoad(city, item.candidate, "walk", item.distance);
 
   const driveCandidates = sameCountry.map((candidate) => ({ candidate, distance: haversineKm(city, candidate) })).filter((item) => item.distance >= 10 && item.distance <= 650).sort((a, b) => a.distance - b.distance).slice(0, 3);
-  for (const item of driveCandidates) mapRoad(city, item.candidate, "drive", item.distance);
+  for (const item of driveCandidates) mapRoad(city, item.candidate, "bus", item.distance);
 
   if (islandCodes.has(city.countryCode)) {
     const boatCandidate = cities.filter((candidate) => candidate.id !== city.id && candidate.region === city.region && islandCodes.has(candidate.countryCode)).map((candidate) => ({ candidate, distance: haversineKm(city, candidate) })).filter((item) => item.distance >= 40 && item.distance <= 900).sort((a, b) => a.distance - b.distance)[0];
@@ -158,7 +158,7 @@ for (const city of cities) {
 
 for (const city of cities) {
   const regionalCandidate = cities.filter((candidate) => candidate.id !== city.id && candidate.region === city.region).map((candidate) => ({ candidate, distance: haversineKm(city, candidate) })).filter((item) => item.distance >= 150 && item.distance <= 900).sort((a, b) => a.distance - b.distance)[0];
-  if (regionalCandidate) mapRoad(city, regionalCandidate.candidate, "drive", regionalCandidate.distance);
+  if (regionalCandidate) mapRoad(city, regionalCandidate.candidate, "bus", regionalCandidate.distance);
 
   if (["IT", "FR", "DE", "ES", "GB", "NL", "BE", "JP", "US", "CN", "IN", "AU", "NZ", "BR", "AR", "ZA", "EG"].includes(city.countryCode)) {
     const trainCandidate = cities.filter((candidate) => candidate.id !== city.id && candidate.region === city.region).map((candidate) => ({ candidate, distance: haversineKm(city, candidate) })).filter((item) => item.distance >= 40 && item.distance <= 700).sort((a, b) => a.distance - b.distance)[0];

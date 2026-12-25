@@ -13,7 +13,8 @@ export function normalizeSavedLegs(value: unknown, origin: string, maxLegs = MAX
     if (!candidate || typeof candidate !== "object") break;
     const savedLeg = candidate as { destination?: unknown; mode?: unknown };
     if (typeof savedLeg.destination !== "string" || typeof savedLeg.mode !== "string") break;
-    const connection = getConnections(currentCity, savedLeg.destination).find((edge) => edge.mode === savedLeg.mode);
+    const mode = savedLeg.mode === "drive" ? "bus" : savedLeg.mode;
+    const connection = getConnections(currentCity, savedLeg.destination).find((edge) => edge.mode === mode);
     if (!connection || visited.has(connection.destination)) break;
     legs.push(connection);
     visited.add(connection.destination);
