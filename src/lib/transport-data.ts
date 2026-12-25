@@ -1583,6 +1583,120 @@ for (const [origin, destination, duration] of [
   connections[connections.length - 1].checkedOn = "2026-12-25";
 }
 
+// Direct scheduled flights from the UK, France and Spain to African cities.
+// Fares are representative one-way USD estimates; durations include about
+// two hours of airport processing and an additional Dakar airport transfer.
+const europeAfricaFlights: [string, string, number, number, number, string][] = [
+  ["london", "casablanca-ma", 2105, 210, 320, "LHR-CMN"],
+  ["london", "marrakesh-ma", 2277, 190, 350, "LGW-RAK"],
+  ["london", "tunis-tn", 1800, 200, 290, "LGW-TUN"],
+  ["london", "cairo-eg", 3549, 310, 430, "LHR-CAI"],
+  ["london", "lagos-ng", 5030, 520, 535, "LHR-LOS"],
+  ["london", "accra-gh", 5128, 510, 535, "LHR-ACC"],
+  ["london", "nairobi-ke", 6879, 580, 665, "LHR-NBO"],
+  ["london", "cape-town-za", 9735, 720, 830, "LHR-CPT"],
+  ["birmingham-gb", "marrakesh-ma", 2385, 190, 340, "BHX-RAK"],
+  ["liverpool-gb", "marrakesh-ma", 2463, 185, 350, "LPL-RAK"],
+  ["edinburgh", "marrakesh-ma", 2580, 205, 365, "EDI-RAK"],
+  ["paris", "casablanca-ma", 1900, 180, 300, "CDG-CMN"],
+  ["paris", "marrakesh-ma", 2100, 185, 320, "CDG-RAK"],
+  ["paris", "algiers-dz", 1378, 170, 265, "CDG-ALG"],
+  ["paris", "tunis-tn", 1495, 170, 275, "CDG-TUN"],
+  ["paris", "cairo-eg", 3226, 300, 390, "CDG-CAI"],
+  ["paris", "dakar-sn", 4239, 420, 525, "CDG-DSS"],
+  ["paris", "abidjan-ci", 4928, 500, 525, "CDG-ABJ"],
+  ["paris", "douala-cm", 5076, 530, 580, "CDG-DLA"],
+  ["paris", "nairobi-ke", 6490, 570, 625, "CDG-NBO"],
+  ["paris", "antananarivo-mg", 8750, 720, 770, "CDG-TNR"],
+  ["lyon", "casablanca-ma", 1710, 180, 290, "LYS-CMN"],
+  ["lyon", "marrakesh-ma", 1860, 180, 305, "LYS-RAK"],
+  ["lyon", "algiers-dz", 1110, 155, 245, "LYS-ALG"],
+  ["lyon", "tunis-tn", 1140, 155, 245, "LYS-TUN"],
+  ["marseille-fr", "casablanca-ma", 1510, 165, 275, "MRS-CMN"],
+  ["marseille-fr", "marrakesh-ma", 1690, 170, 290, "MRS-RAK"],
+  ["marseille-fr", "algiers-dz", 770, 145, 220, "MRS-ALG"],
+  ["marseille-fr", "tunis-tn", 840, 145, 225, "MRS-TUN"],
+  ["marseille-fr", "oran-dz", 1000, 155, 240, "MRS-ORN"],
+  ["madrid", "marrakesh-ma", 1068, 145, 250, "MAD-RAK"],
+  ["madrid", "rabat-ma", 790, 135, 220, "MAD-RBA"],
+  ["madrid", "algiers-dz", 750, 150, 225, "MAD-ALG"],
+  ["madrid", "cairo-eg", 3367, 290, 410, "MAD-CAI"],
+  ["madrid", "dakar-sn", 3170, 340, 450, "MAD-DSS"],
+  ["barcelona", "casablanca-ma", 1232, 160, 260, "BCN-CMN"],
+  ["barcelona", "marrakesh-ma", 1411, 165, 275, "BCN-RAK"],
+  ["barcelona", "algiers-dz", 523, 135, 205, "BCN-ALG"],
+  ["barcelona", "tunis-tn", 863, 145, 230, "BCN-TUN"],
+  ["sevilla-es", "marrakesh-ma", 677, 130, 205, "SVQ-RAK"],
+  ["ma-laga-es", "casablanca-ma", 470, 130, 200, "AGP-CMN"],
+  ["ma-laga-es", "marrakesh-ma", 660, 130, 215, "AGP-RAK"],
+  ["valencia-es", "casablanca-ma", 1040, 155, 245, "VLC-CMN"],
+];
+for (const [origin, destination, distance, fare, duration, airportPair] of europeAfricaFlights) {
+  if (connections.some((edge) => edge.mode === "fly" && edge.origin === origin && edge.destination === destination)) {
+    throw new Error(`Duplicate Europe–Africa flight: ${origin} -> ${destination}`);
+  }
+  verifiedSources[`fly|${origin}|${destination}`] = `https://www.flightsfrom.com/${airportPair}`;
+  const airportAccess = destination === "dakar-sn" ? "; Dakar airport-to-city transfer included approximately" : "";
+  flight(origin, destination, distance, fare, duration, `${airportPair} nonstop; one-way fare and total duration including airport processing are estimates; schedules vary${airportAccess}`);
+  for (const edge of connections.slice(-2)) edge.checkedOn = "2026-12-25";
+}
+
+// Additional published Europe–Africa nonstops. Both directions were checked
+// separately; durations reflect representative schedules plus two hours of
+// airport processing, and fares are approximate one-way USD economy prices.
+const additionalEuropeAfricaFlights: [string, string, number, number, number, number, string][] = [
+  ["lisbon", "casablanca-ma", 621, 145, 215, 210, "LIS-CMN"],
+  ["lisbon", "dakar-sn", 2807, 310, 435, 420, "LIS-DSS"],
+  ["lisbon", "luanda-ao", 5842, 560, 660, 695, "LIS-NBJ"],
+  ["lisbon", "maputo-mz", 8446, 700, 760, 785, "LIS-MPM"],
+  ["brussels", "kigali-rw", 6396, 650, 630, 720, "BRU-KGL"],
+  ["brussels", "kinshasa-cd", 6269, 650, 610, 605, "BRU-FIH"],
+  ["brussels", "dakar-sn", 4492, 420, 560, 530, "BRU-DSS"],
+  ["brussels", "accra-gh", 5084, 470, 530, 530, "BRU-ACC"],
+  ["brussels", "abidjan-ci", 5163, 490, 540, 550, "BRU-ABJ"],
+  ["frankfurt-am-main-de", "addis-ababa-et", 5378, 510, 530, 565, "FRA-ADD"],
+  ["frankfurt-am-main-de", "cape-town-za", 9445, 750, 835, 855, "FRA-CPT"],
+  ["frankfurt-am-main-de", "cairo-eg", 2937, 290, 375, 400, "FRA-CAI"],
+  ["frankfurt-am-main-de", "johannesburg-za", 8737, 700, 780, 805, "FRA-JNB"],
+  ["frankfurt-am-main-de", "lagos-ng", 4884, 500, 515, 510, "FRA-LOS"],
+  ["amsterdam", "nairobi-ke", 6714, 600, 635, 670, "AMS-NBO"],
+  ["amsterdam", "accra-gh", 5243, 490, 510, 525, "AMS-ACC"],
+  ["amsterdam", "johannesburg-za", 9067, 720, 775, 795, "AMS-JNB"],
+  ["amsterdam", "cairo-eg", 3304, 300, 455, 425, "AMS-CAI"],
+  ["rome", "tunis-tn", 579, 145, 205, 205, "FCO-TUN"],
+  ["rome", "algiers-dz", 966, 160, 240, 240, "FCO-ALG"],
+  ["rome", "casablanca-ma", 1986, 200, 315, 310, "FCO-CMN"],
+  ["rome", "cairo-eg", 2161, 240, 320, 360, "FCO-CAI"],
+  ["rome", "addis-ababa-et", 4506, 480, 485, 515, "FCO-ADD"],
+  ["rome", "marrakesh-ma", 2136, 190, 340, 325, "FCO-RAK"],
+  ["milan", "cairo-eg", 2630, 260, 395, 380, "MXP-CAI"],
+  ["milan", "addis-ababa-et", 5011, 510, 520, 575, "MXP-ADD"],
+  ["milan", "casablanca-ma", 1957, 190, 310, 305, "MXP-CMN"],
+  ["milan", "dakar-sn", 4226, 420, 540, 570, "MXP-DSS"],
+  ["istanbul", "cairo-eg", 1267, 200, 270, 275, "IST-CAI"],
+  ["istanbul", "addis-ababa-et", 3743, 400, 445, 480, "IST-ADD"],
+  ["istanbul", "nairobi-ke", 4833, 470, 525, 555, "IST-NBO"],
+  ["istanbul", "algiers-dz", 2268, 230, 350, 340, "IST-ALG"],
+  ["istanbul", "tunis-tn", 1677, 205, 305, 295, "IST-TUN"],
+];
+for (const [origin, destination, distance, fare, outboundMinutes, returnMinutes, airportPair] of additionalEuropeAfricaFlights) {
+  const [originAirport, destinationAirport] = airportPair.split("-");
+  const airportAccess = destination === "dakar-sn" ? "; includes estimated Dakar airport-to-city transfer" :
+    destination === "luanda-ao" ? "; includes estimated Luanda airport-to-city transfer" : "";
+  for (const [from, to, minutes, pair] of [
+    [origin, destination, outboundMinutes, airportPair],
+    [destination, origin, returnMinutes, `${destinationAirport}-${originAirport}`],
+  ] as const) {
+    if (connections.some((edge) => edge.mode === "fly" && edge.origin === from && edge.destination === to)) {
+      throw new Error(`Duplicate Europe–Africa flight: ${from} -> ${to}`);
+    }
+    verifiedSources[`fly|${from}|${to}`] = `https://www.flightsfrom.com/${pair}`;
+    corridor(from, to, "fly", distance, fare, minutes,
+      `${pair} nonstop; one-way fare and duration including airport processing are estimates; schedules vary${airportAccess}`, false);
+    connections[connections.length - 1].checkedOn = "2026-12-25";
+  }
+}
+
 // These motorway coach corridors pass through mapped intermediate cities.
 // Let the itinerary builder combine the shorter legs and count those stops.
 for (let index = connections.length - 1; index >= 0; index -= 1) {

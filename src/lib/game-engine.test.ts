@@ -9,6 +9,58 @@ import { generatePracticeRoute } from "./practice-challenge";
 import { cities, expandConnection, getCity, getConnections, getOutgoingConnections, transportConnections } from "./transport-data";
 
 describe("transport validation", () => {
+  it("offers additional European hub flights to Africa with independently sourced return services", () => {
+    for (const [origin, destination, forwardAirports, returnAirports] of [
+      ["lisbon", "luanda-ao", "LIS-NBJ", "NBJ-LIS"],
+      ["lisbon", "maputo-mz", "LIS-MPM", "MPM-LIS"],
+      ["brussels", "kinshasa-cd", "BRU-FIH", "FIH-BRU"],
+      ["brussels", "kigali-rw", "BRU-KGL", "KGL-BRU"],
+      ["frankfurt-am-main-de", "addis-ababa-et", "FRA-ADD", "ADD-FRA"],
+      ["amsterdam", "nairobi-ke", "AMS-NBO", "NBO-AMS"],
+      ["rome", "cairo-eg", "FCO-CAI", "CAI-FCO"],
+      ["milan", "dakar-sn", "MXP-DSS", "DSS-MXP"],
+      ["istanbul", "tunis-tn", "IST-TUN", "TUN-IST"],
+    ]) {
+      for (const [from, to, pair] of [[origin, destination, forwardAirports], [destination, origin, returnAirports]]) {
+        const flights = getConnections(from, to).filter((edge) => edge.mode === "fly");
+        expect(flights, `${from} to ${to}`).toHaveLength(1);
+        expect(flights[0].sourceUrl).toBe(`https://www.flightsfrom.com/${pair}`);
+        expect(flights[0].costUsd).toBeGreaterThan(0);
+        expect(flights[0].durationMinutes).toBeGreaterThan(120);
+        expect(validateMove(from, to, "fly", [from], 0).valid).toBe(true);
+      }
+    }
+    const outbound = getConnections("brussels", "kigali-rw").find((edge) => edge.mode === "fly")!;
+    const inbound = getConnections("kigali-rw", "brussels").find((edge) => edge.mode === "fly")!;
+    expect(inbound.durationMinutes).toBeGreaterThan(outbound.durationMinutes);
+    expect(getConnections("lisbon", "luanda-ao").find((edge) => edge.mode === "fly")?.evidence).toContain("airport-to-city transfer");
+    expect(getConnections("milan", "dakar-sn").find((edge) => edge.mode === "fly")?.evidence).toContain("airport-to-city transfer");
+  });
+
+  it("connects UK, French and Spanish cities to African destinations by air", () => {
+    for (const [origin, destination, airportPair] of [
+      ["london", "lagos-ng", "LHR-LOS"],
+      ["london", "nairobi-ke", "LHR-NBO"],
+      ["birmingham-gb", "marrakesh-ma", "BHX-RAK"],
+      ["paris", "abidjan-ci", "CDG-ABJ"],
+      ["lyon", "algiers-dz", "LYS-ALG"],
+      ["marseille-fr", "tunis-tn", "MRS-TUN"],
+      ["madrid", "dakar-sn", "MAD-DSS"],
+      ["barcelona", "casablanca-ma", "BCN-CMN"],
+      ["sevilla-es", "marrakesh-ma", "SVQ-RAK"],
+    ]) {
+      for (const [from, to] of [[origin, destination], [destination, origin]]) {
+        const flights = getConnections(from, to).filter((edge) => edge.mode === "fly");
+        expect(flights, `${from} to ${to}`).toHaveLength(1);
+        expect(flights[0].sourceUrl).toBe(`https://www.flightsfrom.com/${airportPair}`);
+        expect(flights[0].durationMinutes).toBeGreaterThan(120);
+        expect(flights[0].costUsd).toBeGreaterThan(0);
+        expect(validateMove(from, to, "fly", [from], 0).valid).toBe(true);
+      }
+    }
+    expect(getConnections("madrid", "dakar-sn").find((edge) => edge.mode === "fly")?.evidence).toContain("airport-to-city transfer");
+  });
+
   it("offers sourced European trains, coaches and regional flights in both directions", () => {
     for (const [origin, destination, mode] of [
       ["berlin", "prague-cz", "train"],
