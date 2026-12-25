@@ -6,7 +6,6 @@ export function normalizeSavedLegs(value: unknown, origin: string, maxLegs = MAX
   if (!Array.isArray(value) || maxLegs < 1) return [];
 
   const legs: Connection[] = [];
-  const visited = new Set([origin]);
   let currentCity = origin;
 
   for (const candidate of value.slice(0, maxLegs)) {
@@ -17,9 +16,8 @@ export function normalizeSavedLegs(value: unknown, origin: string, maxLegs = MAX
     const connection = getConnections(currentCity, savedLeg.destination).find((edge) => edge.mode === mode);
     if (!connection) break;
     const steps = expandConnection(connection);
-    if (legs.length + steps.length > maxLegs || steps.some((step) => visited.has(step.destination))) break;
+    if (legs.length + steps.length > maxLegs) break;
     legs.push(...steps);
-    for (const step of steps) visited.add(step.destination);
     currentCity = connection.destination;
   }
 

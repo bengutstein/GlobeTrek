@@ -4,7 +4,7 @@ import type { ChallengeBenchmarks, Connection, Journey } from "./types";
 
 export type BestRouteResult = { journey: Journey; optimal: boolean };
 
-// Lower bounds ignore the minimum-leg and no-revisit rules. They are therefore
+// Lower bounds ignore the minimum-leg requirement. They are therefore
 // optimistic and can guide the search without excluding a better valid route.
 function lowerBounds(destination: string, metric: "costUsd" | "durationMinutes"): Map<string, number> {
   const incoming = new Map<string, Connection[]>();
@@ -65,7 +65,7 @@ export function findBestRoute(origin: string, destination: string, minimumLegs: 
   for (let depth = 1; depth <= MAX_LEGS && frontier.length; depth += 1) {
     const next: Candidate[] = [];
     for (const candidate of frontier) for (const edge of getStepConnections(candidate.city)) {
-      if (candidate.visited.has(edge.destination) || (edge.destination === destination && depth < minimumLegs)) continue;
+      if ((minimumLegs <= 0 && candidate.visited.has(edge.destination)) || (edge.destination === destination && depth < minimumLegs)) continue;
       const cost = candidate.cost + edge.costUsd;
       const duration = candidate.duration + edge.durationMinutes;
       if (edge.destination === destination) {

@@ -27,12 +27,15 @@ describe("connection help", () => {
 
   it("shows all usable modes from the current city and respects journey restrictions", () => {
     const groups = getAvailableHelpDestinations("paris", HELP_MODES, ["paris", "lyon"], 1, "milan", 5);
-    expect(groups.every((group) => group.city.id !== "lyon")).toBe(true);
+    const lyon = groups.find((group) => group.city.id === "lyon");
+    expect(lyon?.visited).toBe(true);
+    expect(lyon?.modes).toContain("bus");
     expect(groups.every((group) => group.city.id !== "milan")).toBe(true);
     expect(groups.some((group) => group.city.id === "brussels")).toBe(true);
     expect(groups.flatMap((group) => group.connections).every((connection) => connection.origin === "paris")).toBe(true);
     const brussels = getAvailableHelpDestinations("brussels", HELP_MODES, ["paris", "brussels"], 1, "milan", 0);
     expect(brussels.flatMap((group) => group.connections).every((connection) => connection.origin === "brussels")).toBe(true);
+    expect(brussels.find((group) => group.city.id === "paris")?.visited).toBe(true);
   });
 
   it("draws schematic lines from the current city, including across the date line", () => {

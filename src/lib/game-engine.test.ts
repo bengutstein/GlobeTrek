@@ -239,11 +239,26 @@ describe("transport validation", () => {
     expect(validateMove("boston", "new-york", "walk", ["boston"], 0).valid).toBe(true);
   });
 
-  it("allows a twentieth leg, rejects a twenty-first, and still rejects revisits", () => {
-    expect(validateMove("paris", "brussels", "bus", ["paris", "brussels"], 1)).toEqual({ valid: false, reason: "visited-city" });
+  it("allows revisiting cities while enforcing the twenty-leg limit", () => {
+    expect(validateMove("paris", "brussels", "bus", ["paris", "brussels", "paris"], 2).valid).toBe(true);
+    expect(validateMove("paris", "paris", "bus", ["paris"], 0)).toEqual({ valid: false, reason: "same-city" });
     expect(MAX_LEGS).toBe(20);
     expect(validateMove("paris", "brussels", "bus", ["paris"], 19).valid).toBe(true);
     expect(validateMove("paris", "brussels", "bus", ["paris"], 20)).toEqual({ valid: false, reason: "leg-limit" });
+  });
+
+  it("restores repeat visits and expanded bus stops without losing history", () => {
+    const saved = [
+      { destination: "paris", mode: "train" },
+      { destination: "london", mode: "train" },
+      { destination: "paris", mode: "train" },
+      { destination: "milan", mode: "bus" },
+    ];
+    const restored = normalizeSavedLegs(saved, "london");
+    expect(restored.map((leg) => leg.destination)).toEqual(["paris", "london", "paris", "lyon", "milan"]);
+    expect(normalizeSavedLegs(saved, "london", 4)).toHaveLength(3);
+    expect(restored.reduce((sum, leg) => sum + leg.costUsd, 0)).toBeGreaterThan(0);
+    expect(canCompleteWithMinimum("honolulu", "boston", 4, 4)).toBe(true);
   });
 
   it("restores journeys with more than six saved legs", () => {
@@ -292,11 +307,11 @@ describe("transport validation", () => {
     expect(canCompleteJourney("paris", "rome", 0)).toBe(false);
   });
 
-  it("keeps a stranded route recoverable and recognizes arrival even on the final leg", () => {
+  it("allows returning through visited cities and recognizes arrival even on the final leg", () => {
     const path = ["new-york", "los-angeles", "san-francisco", "tokyo", "honolulu"];
     const legs = path.slice(1).map((destination, index) => getConnections(path[index], destination).find((edge) => edge.mode === "fly")!);
     expect(legs.every(Boolean)).toBe(true);
-    expect(getJourneyStatus("new-york", "boston", legs)).toBe("blocked");
+    expect(getJourneyStatus("new-york", "boston", legs)).toBe("in-progress");
     expect(getJourneyStatus("new-york", "boston", legs.slice(0, -1))).toBe("in-progress");
     expect(getJourneyStatus("new-york", "honolulu", legs)).toBe("arrived");
     const capped = Array.from({ length: MAX_LEGS }, () => legs[0]);
@@ -587,7 +602,7 @@ describe("transport validation", () => {
     const bus = getConnections(saigon, "hanoi-vn").find((edge) => edge.mode === "bus")!;
     expect(expandConnection(bus).map((edge) => edge.destination)).toEqual(["da-nang-vn", "hanoi-vn"]);
     expect(bus.costUsd).toBe(54);
-    expect(validateMove(saigon, "hanoi-vn", "bus", [saigon, "da-nang-vn"], 1)).toEqual({ valid: false, reason: "visited-city" });
+    expect(validateMove(saigon, "hanoi-vn", "bus", [saigon, "da-nang-vn", saigon], 2)).toMatchObject({ valid: true, legs: expandConnection(bus) });
     expect(validateMove(saigon, "hanoi-vn", "walk", [saigon, "da-nang-vn"], 1).valid).toBe(true);
     const walk = getConnections(saigon, "hanoi-vn").find((edge) => edge.mode === "walk")!;
     expect(walk.costUsd).toBe(0);
@@ -655,7 +670,7 @@ describe("transport validation", () => {
     const steps = expandConnection(bus);
     expect(steps.map((step) => step.destination)).toEqual(["lyon", "milan"]);
     expect(validateMove("paris", "milan", "bus", ["paris"], 0)).toMatchObject({ valid: true, legs: steps });
-    expect(validateMove("paris", "milan", "bus", ["paris", "lyon"], 1)).toEqual({ valid: false, reason: "visited-city" });
+    expect(validateMove("paris", "milan", "bus", ["paris", "lyon", "paris"], 2)).toMatchObject({ valid: true, legs: steps });
     expect(validateMove("paris", "milan", "bus", ["paris"], 19)).toEqual({ valid: false, reason: "leg-limit" });
     expect(validateMove("paris", "milan", "bus", ["paris"], 3, { destination: "milan", minimumLegs: 5 }).valid).toBe(true);
     expect(validateMove("paris", "milan", "bus", ["paris"], 2, { destination: "milan", minimumLegs: 5 })).toEqual({ valid: false, reason: "destination-too-early" });

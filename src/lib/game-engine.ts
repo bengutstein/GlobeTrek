@@ -2,18 +2,16 @@ import { expandConnection, getCity, getConnections, getStepConnections } from ".
 import type { ChallengeBenchmarks, Connection, Journey, ScoreWeights, TransportMode } from "./types";
 
 export const MAX_LEGS = 20;
-export type MoveError = "unknown-city" | "same-city" | "visited-city" | "leg-limit" | "unavailable-connection" | "destination-too-early" | "destination-passed";
+export type MoveError = "unknown-city" | "same-city" | "leg-limit" | "unavailable-connection" | "destination-too-early" | "destination-passed";
 
-export function validateMove(origin: string, destination: string, mode: TransportMode, visited: string[], legCount: number, challenge?: { destination: string; minimumLegs: number }): { valid: true; connection: Connection; legs: Connection[] } | { valid: false; reason: MoveError } {
+export function validateMove(origin: string, destination: string, mode: TransportMode, _visited: string[], legCount: number, challenge?: { destination: string; minimumLegs: number }): { valid: true; connection: Connection; legs: Connection[] } | { valid: false; reason: MoveError } {
   if (!getCity(origin) || !getCity(destination)) return { valid: false, reason: "unknown-city" };
   if (origin === destination) return { valid: false, reason: "same-city" };
-  if (visited.includes(destination)) return { valid: false, reason: "visited-city" };
   if (legCount >= MAX_LEGS) return { valid: false, reason: "leg-limit" };
   const connection = getConnections(origin, destination).find((candidate) => candidate.mode === mode);
   if (!connection) return { valid: false, reason: "unavailable-connection" };
   const legs = expandConnection(connection);
   if (legCount + legs.length > MAX_LEGS) return { valid: false, reason: "leg-limit" };
-  if (legs.some((leg) => visited.includes(leg.destination))) return { valid: false, reason: "visited-city" };
   if (challenge) {
     const destinationIndex = legs.findIndex((leg) => leg.destination === challenge.destination);
     if (destinationIndex >= 0 && destinationIndex !== legs.length - 1) return { valid: false, reason: "destination-passed" };
@@ -144,31 +142,28 @@ export function destinationLocked(cityId: string, destination: string, completed
   return cityId === destination && completedLegs + 1 < minimumLegs;
 }
 
-// Before the minimum is reached, explore simple paths without visiting the
-// destination early. Once it is reached, ordinary reachability is sufficient.
+// Track reachability by both city and leg count so a valid journey may return
+// to an earlier stop before reaching the destination.
 export function canCompleteWithMinimum(origin: string, destination: string, remaining: number, minimum: number, blockedCities: string[] = []): boolean {
   if (minimum <= 0) return canCompleteJourney(origin, destination, remaining, blockedCities);
-  if (remaining < minimum || origin === destination || !canCompleteJourney(origin, destination, remaining, blockedCities)) return false;
-  const visited = new Set(blockedCities);
-  visited.add(origin);
-  // Exhaustive simple-path search can grow exponentially on the dense world
-  // graph. If the budget is exhausted, stay in progress instead of declaring
-  // a viable route blocked; the player can still undo a dead-end leg.
-  let budget = 150;
-  const search = (current: string, left: number, required: number): boolean => {
-    if (--budget < 0) return true;
-    if (required <= 1) return canCompleteJourney(current, destination, left, [...visited].filter((id) => id !== current));
-    const destinations = new Set<string>();
-    for (const edge of getStepConnections(current)) {
-      if (edge.destination === destination || visited.has(edge.destination) || destinations.has(edge.destination)) continue;
-      destinations.add(edge.destination);
-      visited.add(edge.destination);
-      if (search(edge.destination, left - 1, required - 1)) return true;
-      visited.delete(edge.destination);
+  if (!getCity(origin) || !getCity(destination) || remaining < minimum || origin === destination) return false;
+  const blocked = new Set(blockedCities.filter((cityId) => cityId !== origin));
+  let currentCities = new Set([origin]);
+  for (let leg = 1; leg <= remaining && currentCities.size; leg += 1) {
+    const nextCities = new Set<string>();
+    for (const current of currentCities) {
+      for (const edge of getStepConnections(current)) {
+        if (blocked.has(edge.destination)) continue;
+        if (edge.destination === destination) {
+          if (leg >= minimum) return true;
+        } else {
+          nextCities.add(edge.destination);
+        }
+      }
     }
-    return false;
-  };
-  return search(origin, remaining, minimum);
+    currentCities = nextCities;
+  }
+  return false;
 }
 
 export function getJourneyStatus(origin: string, destination: string, legs: Connection[], minimumLegs = 0): "arrived" | "leg-limit" | "blocked" | "in-progress" {
@@ -176,7 +171,7 @@ export function getJourneyStatus(origin: string, destination: string, legs: Conn
   const current = visited[visited.length - 1];
   if (current === destination) return legs.length >= minimumLegs ? "arrived" : "blocked";
   if (legs.length >= MAX_LEGS) return "leg-limit";
-  return canCompleteWithMinimum(current, destination, MAX_LEGS - legs.length, minimumLegs - legs.length, visited.slice(0, -1)) ? "in-progress" : "blocked";
+  return canCompleteWithMinimum(current, destination, MAX_LEGS - legs.length, minimumLegs - legs.length) ? "in-progress" : "blocked";
 }
 
 export const DEFAULT_SCORE_WEIGHTS: ScoreWeights = { cost: 0.5, time: 0.5, imbalance: 0.25 };

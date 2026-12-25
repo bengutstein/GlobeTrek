@@ -21,7 +21,6 @@ import {
   Sparkles,
   Trophy,
   TrainFront,
-  Undo2,
   type LucideIcon,
 } from "lucide-react";
 import { generateDailyChallenge } from "@/lib/daily-challenge";
@@ -176,9 +175,8 @@ export default function GamePage() {
   const bestRouteLabel = mode === "practice" || searchedRoute?.optimal ? "Best balanced route" : searchComplete && searchedRoute === null ? "Comparison route" : "Best route found";
   const selectedCity = getCity(selectedCityId);
   const searchResults = useMemo(() => searchCities(searchValue), [searchValue]);
-  const selectedVisited = visited.includes(selectedCityId);
   const moveRule = { destination: challenge.destination, minimumLegs };
-  const possibleConnections = selectedCity && !selectedVisited ? getConnections(currentCityId, selectedCityId) : [];
+  const possibleConnections = selectedCity && selectedCityId !== currentCityId ? getConnections(currentCityId, selectedCityId) : [];
   const moveResults = possibleConnections.map((connection) => ({ connection, result: validateMove(currentCityId, selectedCityId, connection.mode, visited, legs.length, moveRule) }));
   const availableConnections = moveResults.filter(({ result }) => result.valid).map(({ connection }) => connection);
   const unavailableReason = moveResults.find(({ result }) => !result.valid)?.result;
@@ -321,11 +319,6 @@ export default function GamePage() {
     }
   }
 
-  function undoLeg() {
-    if (finished || travelingLeg || legs.length === 0) return;
-    setLegs((previous) => previous.slice(0, -1));
-  }
-
   function startPractice() {
     const route = generatePracticeRoute(mode === "practice" ? challenge : undefined);
     setMode("practice");
@@ -379,7 +372,7 @@ export default function GamePage() {
         <ol className="rules-list">
           <li><strong>Choose your next city.</strong> Tap the map or use the list of available connections.</li>
           <li><strong>Pick how to travel.</strong> Compare the estimated cost and time, then confirm your move.</li>
-          <li><strong>Plan your route.</strong> You have up to {MAX_LEGS} legs and cannot revisit a city. Bus journeys count the mapped stops they pass through; walking counts as one leg.</li>
+          <li><strong>Plan your route.</strong> You have up to {MAX_LEGS} legs and can return to cities you have visited. Each trip counts toward your total; bus journeys count the mapped stops they pass through, while walking counts as one leg.</li>
           <li><strong>Reach your destination.</strong> Your score rewards a balance of cost and time. Explore the daily route or try a random practice journey.</li>
         </ol>
         <p className="rules-note">Routes, fares and travel times are game estimates.</p>
@@ -461,8 +454,8 @@ export default function GamePage() {
               }} placeholder="Search for a city" aria-label="Search for a city" role="combobox" aria-autocomplete="list" aria-expanded={searchOpen && searchResults.length > 0} aria-controls={searchOpen && searchResults.length ? "city-search-results" : undefined} aria-activedescendant={searchOpen && searchResults[searchIndex] ? `city-result-${searchResults[searchIndex].id}` : undefined} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" /></label>
               {searchOpen && searchValue.trim() && (searchResults.length ? <ul className="city-search-results" id="city-search-results" role="listbox" aria-label="Matching cities">{searchResults.map((city, index) => <li key={city.id} role="presentation"><button type="button" id={`city-result-${city.id}`} role="option" aria-selected={index === searchIndex} className={index === searchIndex ? "is-active" : ""} onPointerDown={(event) => event.preventDefault()} onClick={() => chooseCity(city.id)}><span>{city.name}<small>{cityCountry(city)}</small></span>{visited.includes(city.id) && <small>Visited</small>}</button></li>)}</ul> : <div className="city-search-empty">No cities found.</div>)}
             </div>
-            <p className="current-location"><LocateFixed size={13} />You are in <strong>{currentCity.name}</strong>{selectedVisited && selectedCityId !== currentCityId && <span className="warning-text"> · Already visited</span>}</p>
-            {journeyStatus === "leg-limit" && <p className="warning-text" role="status">You have used all {MAX_LEGS} legs. Undo a leg in your journey log to choose another route.</p>}
+            <p className="current-location"><LocateFixed size={13} />You are in <strong>{currentCity.name}</strong></p>
+            {journeyStatus === "leg-limit" && <p className="warning-text" role="status">You have used all {MAX_LEGS} legs for this journey.</p>}
 
             <div className="section-rule"><span>HOW WILL YOU TRAVEL?</span><span className="rule-line" /></div>
             <div className="transport-options">
@@ -486,12 +479,12 @@ export default function GamePage() {
                 {travelingLeg ? <><span className="button-spinner" />On the way</> : <>Confirm journey leg<ArrowRight size={17} /></>}
               </button>
               <p className="estimate-note">{currentQuote.evidence}. Fixed game estimates; fares vary and exclude meals and accommodation. {currentQuote.sourceUrl ? <>Service reference: <a href={currentQuote.sourceUrl} target="_blank" rel="noreferrer">view source</a> (checked {currentQuote.checkedOn}); price is an estimate.</> : "This connection has not yet been source-verified."}</p>
-            </div> : <div className="no-connection"><MapPin size={16} /><span>{!selectedCity ? "Choose a city from the search or map." : selectedVisited ? "Choose a city you have not visited yet." : availableConnections.length ? "Choose a transport mode to see the trip estimate." : unavailableReason && !unavailableReason.valid ? ({ "destination-too-early": `Reach the destination on leg ${minimumLegs} or later.`, "destination-passed": "This itinerary passes through your destination. Choose it as your stop instead.", "visited-city": "This itinerary passes through a city you have already visited.", "leg-limit": `This itinerary would exceed ${MAX_LEGS} legs.`, "unknown-city": "Choose a city on the map.", "same-city": "Choose a different city.", "unavailable-connection": "No connection mapped yet." })[unavailableReason.reason] : "No connection mapped yet. Try another city or open connection help."}</span></div>}
+            </div> : <div className="no-connection"><MapPin size={16} /><span>{!selectedCity ? "Choose a city from the search or map." : selectedCityId === currentCityId ? "Choose a different city." : availableConnections.length ? "Choose a transport mode to see the trip estimate." : unavailableReason && !unavailableReason.valid ? ({ "destination-too-early": `Reach the destination on leg ${minimumLegs} or later.`, "destination-passed": "This itinerary passes through your destination. Choose it as your stop instead.", "leg-limit": `This itinerary would exceed ${MAX_LEGS} legs.`, "unknown-city": "Choose a city on the map.", "same-city": "Choose a different city.", "unavailable-connection": "No connection mapped yet." })[unavailableReason.reason] : "No connection mapped yet. Try another city or open connection help."}</span></div>}
             <ScoringExplanation mode={mode} />
           </div>
 
           <section className="route-ledger">
-            <div className="ledger-heading"><h2>Journey log</h2><button onClick={undoLeg} disabled={legs.length === 0 || !!travelingLeg} aria-label="Undo last travel leg" title="Undo last leg"><Undo2 size={16} /></button></div>
+            <div className="ledger-heading"><h2>Journey log</h2></div>
             {legs.length ? <ol className="ledger-list">{legs.map((leg, index) => {
               const Icon = MODE_INFO[leg.mode].icon;
               return <li key={`${leg.id}-${index}`}><span className={`ledger-icon ledger-icon--${MODE_INFO[leg.mode].className}`}><Icon size={13} /></span><span className="ledger-route"><strong>{getCity(leg.origin)?.name}</strong><small>{MODE_INFO[leg.mode].label.toLowerCase()} to {getCity(leg.destination)?.name}</small></span><span className="ledger-number">{String(index + 1).padStart(2, "0")}</span></li>;
@@ -529,7 +522,7 @@ export default function GamePage() {
             return <button key={transport} type="button" className={`help-filter ${active ? "is-active" : ""}`} aria-pressed={active} onClick={() => toggleHelpMode(transport)}><i style={{ backgroundColor: MODE_COLORS[transport] }} /><Icon size={13} style={{ color: MODE_COLORS[transport] }} />{option.label}</button>;
           })}</div>
           {helpDestinations.length ? <ul className="help-destinations">{helpDestinations.map(({ city, modes: availableModes, visited: alreadyVisited }) => <li key={city.id}>
-            <button className={`help-destination ${selectedCityId === city.id ? "is-selected" : ""}`} type="button" disabled={alreadyVisited || finished || !!travelingLeg || journeyStatus === "leg-limit"} onClick={() => chooseHelpCity(city.id)}>
+            <button className={`help-destination ${selectedCityId === city.id ? "is-selected" : ""}`} type="button" disabled={finished || !!travelingLeg || journeyStatus === "leg-limit"} onClick={() => chooseHelpCity(city.id)}>
               <span className="help-city"><strong>{city.name}</strong><small>{cityCountry(city)}{alreadyVisited ? " · Visited" : ""}</small></span>
               <span className="help-city-modes">{availableModes.map((transport) => <span key={transport} className="help-mode-badge"><i style={{ backgroundColor: MODE_COLORS[transport] }} />{MODE_INFO[transport].label}</span>)}</span>
               <ArrowRight size={15} className="help-city-arrow" />

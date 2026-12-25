@@ -178,9 +178,6 @@ a { color: inherit; text-decoration: none; }
 
 .route-ledger { padding: 13px 15px 12px; }
 .ledger-heading { display: flex; align-items: center; justify-content: space-between; }
-.ledger-heading button { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid #dce2da; border-radius: 3px; background: #fff; color: #4f695a; cursor: pointer; }
-.ledger-heading button:hover:not(:disabled) { border-color: #91aa98; background: #f0f5ef; }
-.ledger-heading button:disabled { color: #bac2ba; cursor: not-allowed; }
 .ledger-list { display: flex; flex-direction: column; gap: 0; max-height: 218px; overflow-y: auto; margin: 8px 0 0; padding: 0; list-style: none; }
 .ledger-list li { position: relative; display: flex; align-items: center; gap: 9px; min-height: 41px; border-bottom: 1px solid #e8ebe5; }
 .ledger-list li:last-child { border: 0; }
@@ -511,7 +508,6 @@ a { color: inherit; text-decoration: none; }
   .estimate-note a { text-decoration: underline; }
   .no-connection { min-height: 56px; padding: 10px 12px; border-radius: 7px; font-size: 13px; }
   .route-ledger { padding: 14px 16px; }
-  .ledger-heading button { width: 44px; height: 44px; border-radius: 7px; }
   .ledger-list { max-height: 250px; }
   .ledger-list li { min-height: 54px; }
   .ledger-route strong { font-size: 13px; }
@@ -597,7 +593,6 @@ body { background: var(--paper); font-family: -apple-system, BlinkMacSystemFont,
 .estimate-note a { text-decoration: underline; }
 .no-connection { min-height: 58px; border-color: #d9ded5; font-size: 12px; }
 .route-ledger { padding: 16px 20px; }
-.ledger-heading button { width: 38px; height: 38px; }
 .ledger-route strong { font-size: 12px; }
 .ledger-route small { font-size: 10px; }
 .ledger-empty p { color: #7b867c; font-family: inherit; font-size: 12px; font-style: normal; }
