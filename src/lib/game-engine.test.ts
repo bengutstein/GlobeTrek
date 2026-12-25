@@ -305,7 +305,9 @@ describe("transport validation", () => {
     expect(walking?.evidence).toContain("not independently verified");
     expect(walking?.costUsd).toBe(0);
     expect(getConnections("tokyo", "seoul").some((edge) => edge.mode === "bus" || edge.mode === "walk")).toBe(false);
-    expect(getConnections("bangkok-th", "phnom-penh-kh").some((edge) => edge.mode === "bus" || edge.mode === "walk")).toBe(false);
+    const cambodiaCoach = getConnections("bangkok-th", "phnom-penh-kh").find((edge) => edge.mode === "bus");
+    expect(cambodiaCoach?.segments?.map((edge) => edge.destination)).toEqual(["vientiane-la", "phnom-penh-kh"]);
+    expect(getConnections("bangkok-th", "phnom-penh-kh").some((edge) => edge.mode === "walk")).toBe(false);
   });
 
   it("connects additional Asian bus corridors and pedestrian networks in both directions", () => {
@@ -365,6 +367,35 @@ describe("transport validation", () => {
     expect(getHelpLine(walk)).toEqual(walk.route);
     expect(walk.route.length).toBeGreaterThan(2);
     expect(getConnections(saigon, "phnom-penh-kh").find((edge) => edge.mode === "fly")?.sourceUrl).toBe("https://www.flightsfrom.com/SGN-KTI");
+    for (const [destination, pair] of [["hong-kong", "SGN-HKG"], ["guangzhou-cn", "SGN-CAN"], ["shanghai-cn", "SGN-PVG"], ["beijing-cn", "SGN-PKX"], ["taipei-tw", "SGN-TPE"], ["jakarta-id", "SGN-CGK"], ["delhi-in", "SGN-DEL"], ["quezon-city-ph", "SGN-MNL"]]) {
+      for (const [from, to] of [[saigon, destination], [destination, saigon]]) {
+        const flight = getConnections(from, to).find((edge) => edge.mode === "fly");
+        expect(flight?.sourceUrl).toBe(`https://www.flightsfrom.com/${pair}`);
+        expect(validateMove(from, to, "fly", [from], 0).valid).toBe(true);
+        const end = getHelpLine(flight!).at(-1)?.at(-1);
+        expect(end?.[0]).toBeCloseTo(getCity(to)!.coordinates[0]);
+        expect(end?.[1]).toBeCloseTo(getCity(to)!.coordinates[1]);
+      }
+    }
+  });
+
+  it("connects Vietnam, Laos, Cambodia and Thailand through Vientiane", () => {
+    expect(getCity("vientiane-la")?.countryCode).toBe("LA");
+    for (const [origin, destination, modes] of [
+      ["vientiane-la", "bangkok-th", ["bus", "train", "fly"]],
+      ["vientiane-la", "hanoi-vn", ["bus", "walk", "fly"]],
+      ["vientiane-la", "da-nang-vn", ["bus"]],
+      ["vientiane-la", "phnom-penh-kh", ["bus", "fly"]],
+      ["vientiane-la", "ho-chi-minh-city-vn", ["bus", "walk", "fly"]],
+    ] as const) {
+      for (const mode of modes) for (const [from, to] of [[origin, destination], [destination, origin]]) {
+        expect(validateMove(from, to, mode, [from], 0).valid, `${from} to ${to} by ${mode}`).toBe(true);
+      }
+    }
+    const coach = getConnections("ho-chi-minh-city-vn", "bangkok-th").find((edge) => edge.mode === "bus")!;
+    expect(expandConnection(coach).map((edge) => edge.destination)).toEqual(["phnom-penh-kh", "vientiane-la", "bangkok-th"]);
+    expect(getConnections("vientiane-la", "bangkok-th").some((edge) => edge.mode === "walk")).toBe(false);
+    expect(getConnections("vientiane-la", "phnom-penh-kh").find((edge) => edge.mode === "bus")?.evidence).toContain("transfer required");
   });
 
   it("connects South American cities with sourced coaches, walking estimates, and operating rail", () => {

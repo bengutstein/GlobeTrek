@@ -39,6 +39,7 @@ const candidateCities: City[] = [
   { id: "osaka", name: "Osaka", country: "Japan", countryCode: "JP", coordinates: [34.6937, 135.5023], region: "Asia" },
   { id: "seoul", name: "Seoul", country: "South Korea", countryCode: "KR", coordinates: [37.5665, 126.978], region: "Asia" },
   { id: "hong-kong", name: "Hong Kong", country: "China", countryCode: "HK", coordinates: [22.3193, 114.1694], region: "Asia" },
+  { id: "vientiane-la", name: "Vientiane", country: "Laos", countryCode: "LA", coordinates: [17.9757, 102.6331], region: "Asia" },
   { id: "sydney", name: "Sydney", country: "Australia", countryCode: "AU", coordinates: [-33.8688, 151.2093], region: "Oceania" },
   { id: "auckland", name: "Auckland", country: "New Zealand", countryCode: "NZ", coordinates: [-36.8509, 174.7645], region: "Oceania" },
   { id: "wellington", name: "Wellington", country: "New Zealand", countryCode: "NZ", coordinates: [-41.2866, 174.7756], region: "Oceania" },
@@ -410,6 +411,7 @@ const asianRailServices: [string, string, number, number, number, string, string
   ["bandung-id", "surabaya-id", 700, 30, 720, "KAI intercity train on Java", "https://www.seat61.com/Indonesia.htm"],
   ["singapore-sg", "kuala-lumpur-my", 360, 25, 480, "KTM shuttle to Johor Bahru then ETS to Kuala Lumpur; separate tickets, city transfer and border processing estimated", "https://www.seat61.com/Malaysia.htm"],
   ["bangkok-th", "kuala-lumpur-my", 1500, 45, 1380, "Thai sleeper and Malaysian ETS trains; change at Padang Besar, buy separate tickets and allow for border processing", "https://www.seat61.com/Malaysia.htm"],
+  ["bangkok-th", "vientiane-la", 650, 26, 780, "State Railway of Thailand overnight train to Vientiane Khamsavath; station transfers are extra", "https://www.laostickets.com/routes/vientiane-to-bangkok/"],
   ["jeddah-sa", "mecca-sa", 78, 20, 45, "Haramain high-speed train; Mecca entry restrictions apply", "https://www.seat61.com/Saudi-Arabia.htm"],
   ["jeddah-sa", "medina-sa", 372, 45, 125, "Haramain high-speed train", "https://www.seat61.com/Saudi-Arabia.htm"],
   ["mecca-sa", "medina-sa", 450, 55, 160, "Haramain high-speed train; Mecca entry restrictions apply", "https://www.seat61.com/Saudi-Arabia.htm"],
@@ -737,6 +739,19 @@ const asianFlightServices: [string, string, number, number, number, string][] = 
   ["ho-chi-minh-city-vn", "hanoi-vn", 1150, 95, 255, "SGN-HAN"],
   ["ho-chi-minh-city-vn", "da-nang-vn", 610, 75, 205, "SGN-DAD"],
   ["ho-chi-minh-city-vn", "phnom-penh-kh", 210, 150, 235, "SGN-KTI"],
+  ["ho-chi-minh-city-vn", "hong-kong", 1500, 175, 285, "SGN-HKG"],
+  ["ho-chi-minh-city-vn", "guangzhou-cn", 1600, 180, 295, "SGN-CAN"],
+  ["ho-chi-minh-city-vn", "shanghai-cn", 2750, 220, 365, "SGN-PVG"],
+  ["ho-chi-minh-city-vn", "beijing-cn", 3300, 270, 405, "SGN-PKX"],
+  ["ho-chi-minh-city-vn", "taipei-tw", 2220, 190, 335, "SGN-TPE"],
+  ["ho-chi-minh-city-vn", "jakarta-id", 1890, 170, 305, "SGN-CGK"],
+  ["ho-chi-minh-city-vn", "delhi-in", 3670, 280, 450, "SGN-DEL"],
+  ["ho-chi-minh-city-vn", "quezon-city-ph", 1620, 185, 360, "SGN-MNL"],
+  ["ho-chi-minh-city-vn", "vientiane-la", 915, 140, 240, "SGN-VTE"],
+  ["bangkok-th", "vientiane-la", 520, 130, 200, "BKK-VTE"],
+  ["vientiane-la", "hanoi-vn", 480, 135, 200, "VTE-HAN"],
+  ["vientiane-la", "phnom-penh-kh", 780, 180, 235, "VTE-KTI"],
+  ["vientiane-la", "singapore-sg", 1870, 190, 320, "VTE-SIN"],
 ];
 for (const [origin, destination, distance, fare, duration, airportPair] of asianFlightServices) {
   if (connections.some((edge) => edge.origin === origin && edge.destination === destination && edge.mode === "fly")) throw new Error(`Duplicate Asian flight: ${origin} -> ${destination}`);
@@ -869,6 +884,19 @@ for (const [origin, destination, distance, cost, duration, description, source] 
   if (connections.some((edge) => edge.origin === origin && edge.destination === destination && edge.mode === "bus")) throw new Error(`Duplicate Asian road: ${origin} -> ${destination}`);
   if (source) verifiedSources[`drive|${origin}|${destination}`] = source;
   landDrive(origin, destination, distance, cost, duration, `${description}; fuel, tolls and driving time are estimates, route and access may vary`);
+}
+
+// Cross-border coach services and itineraries through Laos. Transfer and
+// border delays vary; fares are per passenger and timings are estimates.
+const laosCoachServices: [string, string, number, number, number, string, string][] = [
+  ["vientiane-la", "hanoi-vn", 760, 45, 1380, "Sleeper coach via Nam Phao–Cau Treo", "https://laosbustickets.com/vientiane-hanoi/"],
+  ["vientiane-la", "da-nang-vn", 850, 55, 1320, "Sleeper coach via Savannakhet and Lao Bao", "https://laovietbus.com/en/danang-savannakhet"],
+  ["vientiane-la", "phnom-penh-kh", 1030, 70, 1470, "Coach and onward vehicle via Pakse; transfer required", "https://buscps.com/en/routes/vientiane-phnom-penh"],
+  ["vientiane-la", "bangkok-th", 650, 50, 720, "International coach via the Thai–Lao Friendship Bridge", "https://www.laostickets.com/routes/vientiane-to-bangkok/"],
+];
+for (const [origin, destination, distance, fare, duration, description, source] of laosCoachServices) {
+  verifiedSources[`bus|${origin}|${destination}`] = source;
+  corridor(origin, destination, "bus", distance, fare, duration, `${description}; one-way fare, duration and border processing are estimates, schedules vary`);
 }
 
 // Walking is modeled separately from driving: a motorway does not imply a
@@ -1152,6 +1180,7 @@ const asianPedestrianCrossings: [string, string, number, string, GeoPoint, strin
   ["delhi-in", "kathmandu-np", 1250, "Sunauli–Belahiya", [27.47, 83.455], "https://trade.ntb.gov.np/travel-essentials/traveling-by-roadentry-points/"],
   ["bangkok-th", "kuala-lumpur-my", 1500, "Padang Besar", [6.66, 100.32], "https://www.mekongregion.com/hatyai/thailand-malaysia-checkpoints/"],
   ["hanoi-vn", "guangzhou-cn", 1650, "Lao Cai–Hekou", [22.51, 103.96], "https://www.vietnamtourism.com/en/crossing-the-border-between-vietnam-and-china-routes-and-checkpoints"],
+  ["vientiane-la", "hanoi-vn", 800, "Nam Phao–Cau Treo", [18.39, 105.16], "https://bordercrossinghub.com/cau-treo-nam-phao-border-crossing/"],
 ];
 for (const [from, to, km, crossing, coordinates, source] of asianPedestrianCrossings) {
   landWalk(from, to, km, Math.round(km / 4 * 60), `Estimated walking journey via ${crossing}; source describes the border crossing only. Full pedestrian route, distance and border access are not independently verified; excludes rest and accommodation`);
@@ -1187,6 +1216,10 @@ const vietnamLandRoutes: [string, string, GeoPoint[]][] = [
   ["da-nang-vn", "ho-chi-minh-city-vn", [[13.78, 109.22], [12.24, 109.19], [10.95, 108.10]]],
   ["hanoi-vn", "ho-chi-minh-city-vn", [[18.68, 105.68], [16.46, 107.59], [16.06778, 108.22083], [13.78, 109.22], [12.24, 109.19], [10.95, 108.10]]],
   ["phnom-penh-kh", "ho-chi-minh-city-vn", [[11.25, 105.31], [11.08, 106.18]]],
+  ["vientiane-la", "hanoi-vn", [[18.39, 105.16], [18.68, 105.68]]],
+  ["vientiane-la", "da-nang-vn", [[16.55, 104.76], [16.62, 106.61], [16.46, 107.59]]],
+  ["vientiane-la", "phnom-penh-kh", [[15.12, 105.8], [13.52, 105.97]]],
+  ["vientiane-la", "bangkok-th", [[17.88, 102.74], [17.41, 102.79], [16.43, 102.83], [14.98, 102.10]]],
 ];
 for (const [from, to, via] of vietnamLandRoutes) {
   for (const edge of connections) {
