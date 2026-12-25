@@ -24,10 +24,10 @@ import {
   Undo2,
   type LucideIcon,
 } from "lucide-react";
-import { generateDailyChallenge } from "@/lib/daily-challenge";
+import { DAILY_MIN_LEGS, generateDailyChallenge } from "@/lib/daily-challenge";
 import { cityCountry, cityLabel, findExactCity, searchCities } from "@/lib/city-search";
 import { getHelpDestinations, HELP_MODES, MODE_COLORS } from "@/lib/connection-help";
-import { calculateScore, getChallengeBenchmarks, getJourneyStatus, MAX_LEGS, summarizeJourney, validateMove } from "@/lib/game-engine";
+import { calculateScore, destinationLocked, getChallengeBenchmarks, getJourneyStatus, getReferenceBenchmarks, MAX_LEGS, summarizeJourney, validateMove } from "@/lib/game-engine";
 import { normalizeSavedLegs } from "@/lib/persistence";
 import { generatePracticeRoute } from "@/lib/practice-challenge";
 import { cities, getCity, getConnections } from "@/lib/transport-data";
@@ -41,7 +41,7 @@ const WorldMap = dynamic(() => import("@/components/WorldMap"), {
 type GameMode = "daily" | "practice";
 type ResultRecord = { date: string; number: number; score: number; origin: string; destination: string; costUsd: number; durationMinutes: number };
 type PlayerStats = { currentStreak: number; longestStreak: number; scores: number[]; results: ResultRecord[]; completedDates: string[] };
-type SavedGame = { legs: Connection[]; finished: boolean };
+type SavedGame = { legs: Connection[]; finished: boolean; origin?: string; destination?: string };
 
 const EMPTY_STATS: PlayerStats = { currentStreak: 0, longestStreak: 0, scores: [], results: [], completedDates: [] };
 
@@ -88,8 +88,14 @@ function routeName(legs: Connection[]) {
   return legs.map((leg) => getCity(leg.origin)?.name ?? leg.origin).concat(getCity(legs[legs.length - 1].destination)?.name ?? "").join(" → ");
 }
 
-function displayChallenge(challenge: DailyChallenge, number: number) {
+function displayChallenge<T extends DailyChallenge>(challenge: T, number: number): T {
   return { ...challenge, number };
+}
+
+function readDailyLegs(challenge: DailyChallenge): Connection[] {
+  const saved = readStored<SavedGame>(`globetrek:daily:${challenge.date}`, { legs: [], finished: false });
+  if (saved.origin !== challenge.origin || saved.destination !== challenge.destination) return [];
+  return normalizeSavedLegs(saved.legs, challenge.origin);
 }
 
 function readStored<T>(key: string, fallback: T): T {
@@ -105,7 +111,7 @@ function readStored<T>(key: string, fallback: T): T {
 export default function GamePage() {
   const [challenge, setChallenge] = useState(() => generateDailyChallenge(new Date()));
   const [mode, setMode] = useState<GameMode>("daily");
-  const [legs, setLegs] = useState<Connection[]>(() => normalizeSavedLegs(readStored<SavedGame>(`globetrek:daily:${challenge.date}`, { legs: [], finished: false }).legs, challenge.origin));
+  const [legs, setLegs] = useState<Connection[]>(() => readDailyLegs(challenge));
   const [selectedCityId, setSelectedCityId] = useState(challenge.destination);
   const [searchValue, setSearchValue] = useState(() => cityLabel(getCity(challenge.destination)!));
   const [searchOpen, setSearchOpen] = useState(false);
@@ -123,16 +129,18 @@ export default function GamePage() {
   const currentCityId = legs.length ? legs[legs.length - 1].destination : challenge.origin;
   const currentCity = getCity(currentCityId)!;
   const visited = [challenge.origin, ...legs.map((leg) => leg.destination)];
-  const journeyStatus = getJourneyStatus(challenge.origin, challenge.destination, legs);
+  const minimumLegs = mode === "daily" ? DAILY_MIN_LEGS : 0;
+  const journeyStatus = useMemo(() => getJourneyStatus(challenge.origin, challenge.destination, legs, minimumLegs), [challenge.origin, challenge.destination, legs, minimumLegs]);
   const reachedDestination = journeyStatus === "arrived";
   const finished = reachedDestination;
   const journey = summarizeJourney(legs);
-  const benchmarks = useMemo(() => getChallengeBenchmarks(challenge.origin, challenge.destination), [challenge.destination, challenge.origin]);
+  const benchmarks = useMemo(() => mode === "daily" ? getReferenceBenchmarks(challenge.referenceLegs) : getChallengeBenchmarks(challenge.origin, challenge.destination), [mode, challenge.destination, challenge.origin, challenge.referenceLegs]);
   const score = finished && reachedDestination && benchmarks ? calculateScore(journey.costUsd, journey.durationMinutes, benchmarks) : 0;
   const selectedCity = getCity(selectedCityId);
   const searchResults = useMemo(() => searchCities(searchValue), [searchValue]);
   const selectedVisited = visited.includes(selectedCityId);
-  const availableConnections = selectedCity && !selectedVisited ? getConnections(currentCityId, selectedCityId) : [];
+  const destinationTooEarly = destinationLocked(selectedCityId, challenge.destination, legs.length, minimumLegs);
+  const availableConnections = selectedCity && !selectedVisited && !destinationTooEarly ? getConnections(currentCityId, selectedCityId) : [];
   const currentQuote = selectedMode ? availableConnections.find((connection) => connection.mode === selectedMode) : undefined;
   const previewLeg = travelingLeg ?? currentQuote;
   const helpDestinations = useMemo(() => helpEnabled
@@ -149,8 +157,8 @@ export default function GamePage() {
       const now = Date.now();
       setClock(now);
       if (mode !== "daily") return;
+      if (new Date(now).toISOString().slice(0, 10) === challenge.date) return;
       const daily = generateDailyChallenge(new Date(now));
-      if (daily.date === challenge.date) return;
       setChallenge(daily);
       setSelectedCityId(daily.destination);
       const target = getCity(daily.destination)!;
@@ -158,15 +166,15 @@ export default function GamePage() {
       setSearchOpen(false);
       setSelectedMode(null);
       setTravelingLeg(null);
-      setLegs(normalizeSavedLegs(readStored<SavedGame>(`globetrek:daily:${daily.date}`, { legs: [], finished: false }).legs, daily.origin));
+      setLegs(readDailyLegs(daily));
     }, 1000);
     return () => window.clearInterval(timer);
   }, [challenge.date, mode]);
 
   useEffect(() => {
-    const saved: SavedGame = { legs, finished };
+    const saved: SavedGame = { legs, finished, origin: challenge.origin, destination: challenge.destination };
     localStorage.setItem(activeSessionKey, JSON.stringify(saved));
-  }, [activeSessionKey, finished, legs]);
+  }, [activeSessionKey, finished, legs, challenge.origin, challenge.destination]);
 
   function recordDailyResult(completedLegs: Connection[]) {
     if (mode !== "daily") return;
@@ -230,7 +238,7 @@ export default function GamePage() {
   }
 
   function confirmLeg() {
-    if (!currentQuote || !selectedMode || travelingLeg || finished || journeyStatus !== "in-progress") return;
+    if (!currentQuote || !selectedMode || travelingLeg || finished || journeyStatus !== "in-progress" || destinationTooEarly) return;
     const validation = validateMove(currentCityId, selectedCityId, selectedMode, visited, legs.length);
     if (!validation.valid) return;
     setTravelingLeg(validation.connection);
@@ -276,13 +284,7 @@ export default function GamePage() {
     setSearchOpen(false);
     setSelectedMode(null);
     setTravelingLeg(null);
-    try {
-      const saved = localStorage.getItem(`globetrek:daily:${daily.date}`);
-      const savedGame = saved ? JSON.parse(saved) as SavedGame : { legs: [], finished: false };
-      setLegs(normalizeSavedLegs(savedGame.legs, daily.origin));
-    } catch {
-      setLegs([]);
-    }
+    setLegs(readDailyLegs(daily));
   }
 
   async function copyResult() {
@@ -341,12 +343,13 @@ export default function GamePage() {
           <h2>{getTier(score, reachedDestination)}</h2>
           <div className="result-metrics"><span>{formatMoney(journey.costUsd)}<small>EXPENSES</small></span><span>{formatDuration(journey.durationMinutes)}<small>IN TRANSIT</small></span><span>{journey.distanceKm.toLocaleString()} km<small>DISTANCE</small></span></div>
           <div className="used-modes"><span>YOUR MODES</span>{routeModes.length ? routeModes.map((item, index) => <i key={`${item.label}-${index}`} className={`mode-dot mode-dot--${item.className}`} title={item.label}><item.icon size={13} /></i>) : <small>None</small>}</div>
-          {benchmarks && <div className="comparison-list">
+          {mode === "daily" && benchmarks && <div className="comparison-list"><div><span>{DAILY_MIN_LEGS}-leg reference</span><strong>{formatMoney(benchmarks.bestBalancedJourney.costUsd)} <i>· {formatDuration(benchmarks.bestBalancedJourney.durationMinutes)}</i></strong></div></div>}
+          {mode === "practice" && benchmarks && <div className="comparison-list">
             <div><span>Cheapest possible</span><strong>{formatMoney(benchmarks.cheapestJourney.costUsd)} <i>· {formatDuration(benchmarks.cheapestJourney.durationMinutes)}</i></strong></div>
             <div><span>Fastest possible</span><strong>{formatMoney(benchmarks.fastestJourney.costUsd)} <i>· {formatDuration(benchmarks.fastestJourney.durationMinutes)}</i></strong></div>
             <div><span>Best balance</span><strong>{formatMoney(benchmarks.bestBalancedJourney.costUsd)} <i>· {formatDuration(benchmarks.bestBalancedJourney.durationMinutes)}</i></strong></div>
           </div>}
-          {reachedDestination && benchmarks && <p className="result-copy">A balanced route: {routeName(benchmarks.bestBalancedJourney.legs)}.</p>}
+          {reachedDestination && benchmarks && <p className="result-copy">{mode === "daily" ? "Reference route" : "A balanced route"}: {routeName(benchmarks.bestBalancedJourney.legs)}.{mode === "daily" ? " Your score compares cost and time with this valid route; it is not necessarily the optimal route." : ""}</p>}
           <button className="share-button" onClick={copyResult}>{copied ? <Check size={15} /> : <Copy size={15} />}{copied ? "Copied" : "Copy spoiler-free result"}</button>
           {mode === "practice" ? <button className="text-action" onClick={startPractice}><RotateCcw size={14} />Try another route</button> : <p className="share-note">Shared results include the endpoints and modes, never your stopovers.</p>}
         </section> : <>
@@ -362,6 +365,7 @@ export default function GamePage() {
               {searchOpen && searchValue.trim() && (searchResults.length ? <ul className="city-search-results" id="city-search-results" role="listbox" aria-label="Matching cities">{searchResults.map((city, index) => <li key={city.id} role="presentation"><button type="button" id={`city-result-${city.id}`} role="option" aria-selected={index === searchIndex} className={index === searchIndex ? "is-active" : ""} onPointerDown={(event) => event.preventDefault()} onClick={() => chooseCity(city.id)}><span>{city.name}<small>{cityCountry(city)}</small></span>{visited.includes(city.id) && <small>Visited</small>}</button></li>)}</ul> : <div className="city-search-empty">No cities found.</div>)}
             </div>
             <p className="current-location"><LocateFixed size={13} />You are in <strong>{currentCity.name}</strong>{selectedVisited && selectedCityId !== currentCityId && <span className="warning-text"> · Already visited</span>}</p>
+            {mode === "daily" && <p className="current-location">Daily rule: reach {destination.name} in at least {DAILY_MIN_LEGS} legs.</p>}
             {journeyStatus !== "in-progress" && <p className="warning-text" role="status">{journeyStatus === "leg-limit" ? `You have used all ${MAX_LEGS} legs.` : "No route to the destination remains with your current stops."} Undo a leg in your journey log to choose another route.</p>}
 
             <div className="section-rule"><span>HOW WILL YOU TRAVEL?</span><span className="rule-line" /></div>
@@ -384,7 +388,7 @@ export default function GamePage() {
                 {travelingLeg ? <><span className="button-spinner" />On the way</> : <>Confirm journey leg<ArrowRight size={17} /></>}
               </button>
               <p className="estimate-note">{currentQuote.evidence}. Fixed game estimates; fares vary and exclude meals and accommodation. {currentQuote.sourceUrl ? <>Service reference: <a href={currentQuote.sourceUrl} target="_blank" rel="noreferrer">view source</a> (checked {currentQuote.checkedOn}); price is an estimate.</> : "This connection has not yet been source-verified."}</p>
-            </div> : <div className="no-connection"><MapPin size={16} /><span>{!selectedCity ? "Choose a city from the search or map." : selectedVisited ? "Choose a city you have not visited yet." : availableConnections.length ? "Choose a transport mode to see the trip estimate." : "No connection mapped yet. Try another city or open connection help."}</span></div>}
+            </div> : <div className="no-connection"><MapPin size={16} /><span>{!selectedCity ? "Choose a city from the search or map." : selectedVisited ? "Choose a city you have not visited yet." : destinationTooEarly ? `Visit ${DAILY_MIN_LEGS - legs.length - 1} more ${DAILY_MIN_LEGS - legs.length - 1 === 1 ? "city" : "cities"} before your final leg.` : availableConnections.length ? "Choose a transport mode to see the trip estimate." : "No connection mapped yet. Try another city or open connection help."}</span></div>}
           </div>
 
           <section className="route-ledger">
@@ -428,7 +432,7 @@ export default function GamePage() {
             return <button key={transport} type="button" className={`help-filter ${active ? "is-active" : ""}`} aria-pressed={active} onClick={() => toggleHelpMode(transport)}><i style={{ backgroundColor: MODE_COLORS[transport] }} /><Icon size={13} style={{ color: MODE_COLORS[transport] }} />{option.label}</button>;
           })}</div>
           {helpDestinations.length ? <ul className="help-destinations">{helpDestinations.map(({ city, modes: availableModes, visited: alreadyVisited }) => <li key={city.id}>
-            <button className={`help-destination ${selectedCityId === city.id ? "is-selected" : ""}`} type="button" disabled={alreadyVisited || finished || !!travelingLeg || journeyStatus !== "in-progress"} onClick={() => chooseHelpCity(city.id)}>
+            <button className={`help-destination ${selectedCityId === city.id ? "is-selected" : ""}`} type="button" disabled={alreadyVisited || finished || !!travelingLeg || journeyStatus !== "in-progress" || destinationLocked(city.id, challenge.destination, legs.length, minimumLegs)} onClick={() => chooseHelpCity(city.id)}>
               <span className="help-city"><strong>{city.name}</strong><small>{cityCountry(city)}{alreadyVisited ? " · Visited" : ""}</small></span>
               <span className="help-city-modes">{availableModes.map((transport) => <span key={transport} className="help-mode-badge"><i style={{ backgroundColor: MODE_COLORS[transport] }} />{MODE_INFO[transport].label}</span>)}</span>
               <ArrowRight size={15} className="help-city-arrow" />
@@ -439,7 +443,7 @@ export default function GamePage() {
 
         {finished && <section className="postgame-panel">
           <div className="postgame-title"><div><span className="section-index">03</span><h2>After the journey</h2></div><span>{reachedDestination ? "ROUTE REVIEW" : "THE LONG WAY ROUND"}</span></div>
-          <div className="postgame-grid"><div><span>YOUR ROUTE</span><strong>{routeName(legs)}</strong></div><div><span>LOWEST-LOSS ROUTE</span><strong>{benchmarks ? routeName(benchmarks.bestBalancedJourney.legs) : "No route found"}</strong></div><div><span>TRAVEL DISTANCE</span><strong>{journey.distanceKm.toLocaleString()} km</strong></div></div>
+          <div className="postgame-grid"><div><span>YOUR ROUTE</span><strong>{routeName(legs)}</strong></div><div><span>{mode === "daily" ? "REFERENCE ROUTE" : "LOWEST-LOSS ROUTE"}</span><strong>{benchmarks ? routeName(benchmarks.bestBalancedJourney.legs) : "No route found"}</strong></div><div><span>TRAVEL DISTANCE</span><strong>{journey.distanceKm.toLocaleString()} km</strong></div></div>
         </section>}
       </section>
     </section>

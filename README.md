@@ -1,6 +1,6 @@
 # GlobalTourist
 
-GlobalTourist is a daily geography strategy game built with Next.js, TypeScript, and Leaflet. Route each day's start and destination through a connected global transport network, including three Caribbean ferry access points. Every leg has a fixed estimated cost, duration, distance, and schematic route; the challenge is to arrive within 20 legs while balancing expense against time.
+GlobalTourist is a daily geography strategy game built with Next.js, TypeScript, and Leaflet. Route each day's start and destination through a connected global transport network, including three Caribbean ferry access points. Every leg has a fixed estimated cost, duration, distance, and schematic route; the daily challenge is to arrive in 5–20 legs while balancing expense against time.
 
 ## Run locally
 
@@ -36,11 +36,11 @@ The app is statically prerendered by Next.js; game state, the daily date, and pl
 - Pick any city marker or search for a city, then choose one of the explicitly listed modes for that city pair.
 - Turn on connection help below the map to see all destinations from your current city, with mode colors on the map and in the list. Filter by mode or select a destination to plan your next leg; already visited cities remain visible but cannot be selected.
 - Walking, bus, rail, ferry, and flight connections are separate graph edges. Bus and walking journeys can combine same-mode corridors into one game leg; bus itineraries can require transfers. Ferry and flight edges are not used to infer land journeys.
-- Cities cannot be revisited and a journey is capped at 20 legs. A journey ends on arrival; if the cap is reached or no onward route remains, undo a leg to try a different route.
-- Daily categories rotate through regional, cross-country, international, island, and intercontinental trips. A date-stable hash chooses among curated pairs in each category. The engine checks that each selected pair has a valid journey within the leg limit.
+- Cities cannot be revisited and a journey is capped at 20 legs. Daily journeys require at least five legs; practice has no minimum. A journey ends on arrival; if the cap is reached or no onward route remains, undo a leg to try a different route.
+- Each UTC date seeds a reproducible selection across the playable world. The game generates a valid five-leg reference itinerary first, so every daily challenge can be completed within the rules. The destination may be reachable in fewer legs, but cannot be selected before the fifth leg.
 - Benchmarks use a Pareto label search over simple (loop-free) paths up to 20 legs, pruning routes dominated in cost, time, and leg count.
 - `DEFAULT_SCORE_WEIGHTS` in `src/lib/game-engine.ts` configures the cost, time, and imbalance weights. Pass the same weights to `getChallengeBenchmarks` and `calculateScore` when running a playtest with different weights.
-- Scores compare the player's journey to the cheapest, fastest, and lowest-loss valid journeys for the same challenge. A journey that uses all 20 legs without arriving receives zero.
+- Practice scores compare the player's journey to the cheapest, fastest, and lowest-loss valid journeys for the same challenge. Daily scores compare cost and time with the generated five-leg reference itinerary, which is valid but not necessarily optimal. A journey that uses all 20 legs without arriving receives zero.
 
 ## Data and estimates
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { searchCities } from "./city-search";
-import { DAILY_CHALLENGE_PAIRS, generateDailyChallenge } from "./daily-challenge";
-import { calculateScore, canCompleteJourney, enumerateJourneys, enumerateParetoJourneys, getChallengeBenchmarks, getJourneyStatus, MAX_LEGS, validateMove } from "./game-engine";
+import { DAILY_MIN_LEGS, generateDailyChallenge } from "./daily-challenge";
+import { calculateScore, canCompleteJourney, canCompleteWithMinimum, destinationLocked, enumerateJourneys, enumerateParetoJourneys, getChallengeBenchmarks, getJourneyStatus, getReferenceBenchmarks, MAX_LEGS, validateMove } from "./game-engine";
 import { normalizeSavedLegs } from "./persistence";
 import { generatePracticeRoute } from "./practice-challenge";
 import { cities, getCity, getConnections, getOutgoingConnections, transportConnections } from "./transport-data";
@@ -410,27 +410,50 @@ describe("journey scoring", () => {
 });
 
 describe("daily challenge generation", () => {
-  it("is deterministic by UTC date and rotates its category", () => {
+  it("is deterministic by UTC date", () => {
     const localDate = new Date("2026-12-24T23:00:00-08:00");
     expect(generateDailyChallenge(localDate)).toEqual(generateDailyChallenge(new Date("2026-12-25T00:00:00Z")));
-    expect(generateDailyChallenge(new Date("2026-12-24T00:00:00Z")).category).not.toBe(
-      generateDailyChallenge(new Date("2026-12-25T00:00:00Z")).category,
-    );
   });
 
-  it("produces a solvable puzzle every day for a full category cycle", () => {
-    for (let offset = 0; offset < 35; offset += 1) {
+  it("draws worldwide endpoints with a valid five-leg reference", () => {
+    const origins = new Set<string>();
+    const regions = new Set<string>();
+    for (let offset = 0; offset < 60; offset += 1) {
       const challenge = generateDailyChallenge(new Date(Date.UTC(2026, 0, 1 + offset)));
-      expect(getChallengeBenchmarks(challenge.origin, challenge.destination)).not.toBeNull();
+      const legs = challenge.referenceLegs;
+      expect(legs).toHaveLength(DAILY_MIN_LEGS);
+      expect(legs[0].origin).toBe(challenge.origin);
+      expect(legs.at(-1)?.destination).toBe(challenge.destination);
+      const visited = [challenge.origin];
+      for (const [index, leg] of legs.entries()) {
+        expect(validateMove(visited.at(-1)!, leg.destination, leg.mode, visited, index).valid).toBe(true);
+        visited.push(leg.destination);
+      }
+      expect(new Set(visited).size).toBe(DAILY_MIN_LEGS + 1);
+      if (offset < 10) {
+        for (let index = 0; index < DAILY_MIN_LEGS; index += 1) {
+          expect(getJourneyStatus(challenge.origin, challenge.destination, legs.slice(0, index), DAILY_MIN_LEGS)).toBe("in-progress");
+        }
+      }
+      expect(getJourneyStatus(challenge.origin, challenge.destination, legs, DAILY_MIN_LEGS)).toBe("arrived");
+      const reference = getReferenceBenchmarks(legs);
+      expect(calculateScore(reference.cheapestCostUsd, reference.fastestMinutes, reference)).toBe(1000);
+      origins.add(challenge.origin);
+      regions.add(getCity(challenge.origin)!.region);
     }
+    expect(origins.size).toBeGreaterThan(30);
+    expect(regions.size).toBeGreaterThan(3);
   });
 
-  it("keeps every curated route option solvable within six legs", () => {
-    for (const category of DAILY_CHALLENGE_PAIRS) {
-      for (const [origin, destination] of category.pairs) {
-        expect(getChallengeBenchmarks(origin, destination, 6), `${category.name}: ${origin} -> ${destination}`).not.toBeNull();
-      }
-    }
+  it("locks early arrival and detects when a minimum-length journey is impossible", () => {
+    expect(DAILY_MIN_LEGS).toBe(5);
+    expect(destinationLocked("rome", "rome", 3, DAILY_MIN_LEGS)).toBe(true);
+    expect(destinationLocked("rome", "rome", 4, DAILY_MIN_LEGS)).toBe(false);
+    expect(destinationLocked("paris", "rome", 0, DAILY_MIN_LEGS)).toBe(false);
+    expect(canCompleteWithMinimum("london", "paris", 4, DAILY_MIN_LEGS)).toBe(false);
+    expect(canCompleteWithMinimum("london", "paris", 20, DAILY_MIN_LEGS)).toBe(true);
+    const short = getConnections("london", "paris").find((edge) => edge.mode === "fly")!;
+    expect(getJourneyStatus("london", "paris", [short], DAILY_MIN_LEGS)).toBe("blocked");
   });
 });
 

@@ -132,15 +132,53 @@ export function canCompleteJourney(origin: string, destination: string, maxLegs:
   return false;
 }
 
-export function getJourneyStatus(origin: string, destination: string, legs: Connection[]): "arrived" | "leg-limit" | "blocked" | "in-progress" {
+export function destinationLocked(cityId: string, destination: string, completedLegs: number, minimumLegs: number): boolean {
+  return cityId === destination && completedLegs + 1 < minimumLegs;
+}
+
+// Before the minimum is reached, explore simple paths without visiting the
+// destination early. Once it is reached, ordinary reachability is sufficient.
+export function canCompleteWithMinimum(origin: string, destination: string, remaining: number, minimum: number, blockedCities: string[] = []): boolean {
+  if (minimum <= 0) return canCompleteJourney(origin, destination, remaining, blockedCities);
+  if (remaining < minimum || origin === destination || !canCompleteJourney(origin, destination, remaining, blockedCities)) return false;
+  const visited = new Set(blockedCities);
+  visited.add(origin);
+  // Exhaustive simple-path search can grow exponentially on the dense world
+  // graph. If the budget is exhausted, stay in progress instead of declaring
+  // a viable route blocked; the player can still undo a dead-end leg.
+  let budget = 150;
+  const search = (current: string, left: number, required: number): boolean => {
+    if (--budget < 0) return true;
+    if (required <= 1) return canCompleteJourney(current, destination, left, [...visited].filter((id) => id !== current));
+    const destinations = new Set<string>();
+    for (const edge of getOutgoingConnections(current)) {
+      if (edge.destination === destination || visited.has(edge.destination) || destinations.has(edge.destination)) continue;
+      destinations.add(edge.destination);
+      visited.add(edge.destination);
+      if (search(edge.destination, left - 1, required - 1)) return true;
+      visited.delete(edge.destination);
+    }
+    return false;
+  };
+  return search(origin, remaining, minimum);
+}
+
+export function getJourneyStatus(origin: string, destination: string, legs: Connection[], minimumLegs = 0): "arrived" | "leg-limit" | "blocked" | "in-progress" {
   const visited = [origin, ...legs.map((leg) => leg.destination)];
   const current = visited[visited.length - 1];
-  if (current === destination) return "arrived";
+  if (current === destination) return legs.length >= minimumLegs ? "arrived" : "blocked";
   if (legs.length >= MAX_LEGS) return "leg-limit";
-  return canCompleteJourney(current, destination, MAX_LEGS - legs.length, visited.slice(0, -1)) ? "in-progress" : "blocked";
+  return canCompleteWithMinimum(current, destination, MAX_LEGS - legs.length, minimumLegs - legs.length, visited.slice(0, -1)) ? "in-progress" : "blocked";
 }
 
 export const DEFAULT_SCORE_WEIGHTS: ScoreWeights = { cost: 0.5, time: 0.5, imbalance: 0.25 };
+
+// Daily scores use a known valid itinerary rather than a shorter route that
+// would violate the minimum. It is a reference, not an optimality claim.
+export function getReferenceBenchmarks(legs: Connection[]): ChallengeBenchmarks {
+  const journey = journeyFromLegs(legs);
+  return { cheapestCostUsd: journey.costUsd, fastestMinutes: journey.durationMinutes, lowestLoss: 0, cheapestJourney: journey, fastestJourney: journey, bestBalancedJourney: journey, weights: DEFAULT_SCORE_WEIGHTS };
+}
 
 export function calculateLoss(costUsd: number, durationMinutes: number, cheapestCostUsd: number, fastestMinutes: number, weights = DEFAULT_SCORE_WEIGHTS): number {
   const costLoss = Math.log((costUsd + 25) / (cheapestCostUsd + 25));
