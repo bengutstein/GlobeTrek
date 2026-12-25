@@ -1148,6 +1148,54 @@ for (const [originId, destinations] of regionalRoadLinks) {
   }
 }
 
+// Reviewed road-passenger itineraries. Iraqi intercity trips may use shared
+// cars or minibuses; the game groups these with buses. Values are estimates.
+const middleEastRoadServices: [string, string, number, number, number, string, string, GeoPoint[]][] = [
+  ["istanbul", "ankara-tr", 545, 24, 385, "Intercity coach between Istanbul and Ankara", "https://global.flixbus.com/bus-routes/bus-istanbul-ankara", []],
+  ["baghdad-iq", "erbil-iq", 360, 27, 330, "Shared intercity road transport via Kirkuk; grouped under bus", "https://wb3dentransport.com/en/routes/baghdad-erbil", [[35.47, 44.39]]],
+  ["baghdad-iq", "basrah-iq", 550, 31, 360, "Intercity shared car or bus along the southern highway; grouped under bus", "https://wb3dentransport.com/en/routes/baghdad-basra", [[31.04, 46.26]]],
+  ["ankara-tr", "erbil-iq", 1550, 65, 1560, "Turkey–Iraq coach via Habur–Ibrahim Khalil; border waits and schedules vary", "https://wb3dentransport.com/en/routes/", [[37.15, 42.68], [36.86, 43.00]]],
+  ["ankara-tr", "tehran-ir", 2082, 65, 2100, "Ankara–Tehran coach via Gürbulak–Bazargan; Karaj is not a playable stop", "https://www.agrintravel.com/blog/istanbul-to-tehran-by-bus.html", [[39.72, 44.35], [38.08, 46.29], [36.27, 49.99]]],
+];
+for (const [origin, destination, distance, fare, duration, description, source, via] of middleEastRoadServices) {
+  const edges = connections.filter((edge) => edge.mode === "bus" &&
+    ((edge.origin === origin && edge.destination === destination) || (edge.origin === destination && edge.destination === origin)));
+  if (!edges.length) {
+    verifiedSources[`bus|${origin}|${destination}`] = source;
+    corridor(origin, destination, "bus", distance, fare, duration, description);
+    edges.push(...connections.slice(-2));
+  }
+  for (const edge of edges) {
+    Object.assign(edge, { distanceKm: distance, costUsd: fare, durationMinutes: duration,
+      evidence: `${description}; fare, total time and border processing are estimates`, sourceUrl: source, checkedOn: "2026-12-25" });
+    if (via.length) {
+      const points = [cityById.get(edge.origin)!.coordinates, ...(edge.origin === origin ? via : [...via].reverse()), cityById.get(edge.destination)!.coordinates];
+      edge.route = points.slice(1).flatMap((point, index) => routeCoordinates(
+        { ...cityById.get(edge.origin)!, coordinates: points[index] },
+        { ...cityById.get(edge.destination)!, coordinates: point }, "bus"));
+      edge.showRouteInHelp = true;
+    }
+  }
+}
+
+// A Baghdad-to-Tehran minibus/coach itinerary is published by the operator.
+// The reverse is a game estimate based on the same crossing, not a verified
+// reverse timetable. Both directions can be interrupted by border closures.
+const iraqIranBusSource = "https://wb3dentransport.com/en/routes/iraq-iran";
+for (const [origin, destination] of [["baghdad-iq", "tehran-ir"], ["tehran-ir", "baghdad-iq"]] as const) {
+  verifiedSources[`bus|${origin}|${destination}`] = iraqIranBusSource;
+  const direction = origin === "baghdad-iq" ? "Published Baghdad–Tehran minibus and coach itinerary" : "Estimated reverse itinerary using the Baghdad–Tehran corridor; reverse service not independently verified";
+  corridor(origin, destination, "bus", 870, 35, 1020, `${direction} via Munthiriya–Khosravi; fare, time, border access and transfers vary`, false);
+  const edge = connections[connections.length - 1];
+  const via: GeoPoint[] = [[34.39, 45.61], [34.31, 47.06], [34.8, 48.51]];
+  const points = [cityById.get(origin)!.coordinates, ...(origin === "baghdad-iq" ? via : [...via].reverse()), cityById.get(destination)!.coordinates];
+  edge.route = points.slice(1).flatMap((point, index) => routeCoordinates(
+    { ...cityById.get(origin)!, coordinates: points[index] },
+    { ...cityById.get(destination)!, coordinates: point }, "bus"));
+  edge.showRouteInHelp = true;
+  edge.checkedOn = "2026-12-25";
+}
+
 // Distances follow published corridors. Time and fuel/toll costs are game
 // estimates; border waits, rest stops and changes in road access are excluded.
 const africanRoadCorridors: [string, string, number, number, number, string, string][] = [
