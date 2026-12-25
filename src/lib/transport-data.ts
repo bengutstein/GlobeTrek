@@ -216,6 +216,8 @@ const knownCoachServices: [string, string, number, number, string][] = [
   ["tokyo", "osaka", 35, 540, "https://willer-travel.com/en/bus_search/tokyo/all/osaka/all/"],
   ["singapore-sg", "kuala-lumpur-my", 25, 420, "https://www.busonlineticket.com/booking/singapore-to-kuala-lumpur-bus-tickets.aspx"],
   ["phnom-penh-kh", "ho-chi-minh-city-vn", 28, 420, "https://12go.asia/en/travel/phnom-penh/ho-chi-minh-giant-ibis"],
+  ["hanoi-vn", "da-nang-vn", 24, 930, "https://www.redbus.vn/en/bus-tickets/routes/ha-noi-to-da-nang"],
+  ["da-nang-vn", "ho-chi-minh-city-vn", 30, 1170, "https://12go.asia/en/bus/da-nang/ho-chi-minh-city"],
   ["almaty-kz", "bishkek-kg", 15, 330, "https://12go.asia/en/travel/almaty/bishkek"],
   ["lahore-pk", "faisalabad-pk", 6, 180, "https://pkbuses.com/4-best-bus-companies-between-lahore-and-faisalabad"],
   ["kuala-lumpur-my", "kota-bharu-my", 15, 570, "https://12go.asia/en/travel/kuala-lumpur/kota-bharu"],
@@ -734,6 +736,7 @@ const asianFlightServices: [string, string, number, number, number, string][] = 
   ["jakarta-id", "medan-id", 1410, 105, 255, "CGK-KNO"],
   ["ho-chi-minh-city-vn", "hanoi-vn", 1150, 95, 255, "SGN-HAN"],
   ["ho-chi-minh-city-vn", "da-nang-vn", 610, 75, 205, "SGN-DAD"],
+  ["ho-chi-minh-city-vn", "phnom-penh-kh", 210, 150, 235, "SGN-KTI"],
 ];
 for (const [origin, destination, distance, fare, duration, airportPair] of asianFlightServices) {
   if (connections.some((edge) => edge.origin === origin && edge.destination === destination && edge.mode === "fly")) throw new Error(`Duplicate Asian flight: ${origin} -> ${destination}`);
@@ -845,7 +848,6 @@ const asianRoadCorridors: [string, string, number, number, number, string, strin
   ["hanoi-vn", "haiphong-vn", 120, 18, 120, "Hanoi–Hai Phong road corridor"],
   ["hanoi-vn", "da-nang-vn", 770, 95, 780, "Vietnam north–south road corridor"],
   ["da-nang-vn", "ho-chi-minh-city-vn", 950, 120, 960, "Vietnam north–south road corridor"],
-  ["hanoi-vn", "ho-chi-minh-city-vn", 1594, 195, 1500, "Vietnam National Highway 1 corridor", "https://www.vietnamairlines.com/en-fr/travel-from-hanoi-to-ho-chi-minh"],
   ["phnom-penh-kh", "ho-chi-minh-city-vn", 240, 28, 420, "Cambodia–Vietnam cross-border coach corridor"],
   ["almaty-kz", "bishkek-kg", 240, 15, 330, "Kazakhstan–Kyrgyzstan cross-border coach corridor"],
   ["lahore-pk", "faisalabad-pk", 180, 6, 180, "Lahore–Faisalabad coach corridor"],

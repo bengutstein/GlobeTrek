@@ -49,6 +49,7 @@ export function getAvailableHelpDestinations(origin: string, enabledModes: reado
 // the current city to its destination keeps inferred itineraries distinguishable
 // even when their underlying paths share the same corridors.
 export function getHelpLine(connection: Connection): GeoPoint[][] {
+  if (connection.showRouteInHelp) return connection.route;
   const from = getCity(connection.origin);
   const to = getCity(connection.destination);
   if (!from || !to) return [];

@@ -22,6 +22,8 @@ export type Connection = {
   evidence: string;
   sourceUrl?: string;
   checkedOn?: string;
+  // Use the corridor geometry in the connection helper where a straight line is misleading.
+  showRouteInHelp?: boolean;
   // Base legs of a combined bus itinerary; walking remains one game leg.
   segments?: Connection[];
 };
