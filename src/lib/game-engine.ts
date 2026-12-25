@@ -181,8 +181,7 @@ export function getJourneyStatus(origin: string, destination: string, legs: Conn
 
 export const DEFAULT_SCORE_WEIGHTS: ScoreWeights = { cost: 0.5, time: 0.5, imbalance: 0.25 };
 
-// Daily scores use a known valid itinerary rather than a shorter route that
-// would violate the minimum. It is a reference, not an optimality claim.
+// Daily scores use a known valid itinerary as a reference, not an optimality claim.
 export function getReferenceBenchmarks(legs: Connection[]): ChallengeBenchmarks {
   const journey = journeyFromLegs(legs);
   return { cheapestCostUsd: journey.costUsd, fastestMinutes: journey.durationMinutes, lowestLoss: 0, cheapestJourney: journey, fastestJourney: journey, bestBalancedJourney: journey, weights: DEFAULT_SCORE_WEIGHTS };

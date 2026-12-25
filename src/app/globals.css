@@ -224,7 +224,7 @@ a { color: inherit; text-decoration: none; }
 .map-mode-key { position: absolute; z-index: 500; bottom: 48px; left: 12px; display: flex; flex-wrap: wrap; gap: 6px 10px; max-width: calc(100% - 24px); padding: 7px 9px; border: 1px solid rgba(64, 83, 69, 0.19); border-radius: 4px; background: rgba(255, 254, 250, 0.94); color: #344d40; font-size: 10px; font-weight: 600; pointer-events: none; }
 .map-mode-key:empty { display: none; }
 .map-mode-key span { display: inline-flex; align-items: center; gap: 4px; }
-.map-mode-key i { width: 8px; height: 8px; border-radius: 50%; }
+.map-mode-key svg { flex: 0 0 30px; }
 .map-legend span { display: flex; align-items: center; gap: 5px; }
 .map-legend i { width: 7px; height: 7px; border: 1px solid #6b8f7b; border-radius: 50%; background: #f8fbf6; }
 .map-legend .legend-start { border-color: #173f36; background: #173f36; }

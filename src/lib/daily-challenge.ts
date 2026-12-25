@@ -1,7 +1,7 @@
 import { cities, getCity, getStepConnections } from "./transport-data";
 import type { Connection, DailyChallenge } from "./types";
 
-export const DAILY_MIN_LEGS = 5;
+export const DAILY_REFERENCE_LEGS = 5;
 export type GeneratedDailyChallenge = DailyChallenge & { referenceLegs: Connection[] };
 
 const epoch = Date.UTC(2025, 0, 1);
@@ -17,7 +17,7 @@ function stableHash(value: string): number {
 }
 
 // Use the UTC date as a seed so every player gets the same route. Construct a
-// simple minimum-length itinerary first: this guarantees the rule is achievable.
+// reference itinerary first so each daily puzzle has a valid route and baseline.
 export function generateDailyChallenge(date = new Date()): GeneratedDailyChallenge {
   const dateKey = date.toISOString().slice(0, 10);
   if (cached?.date === dateKey) return cached;
@@ -33,7 +33,7 @@ export function generateDailyChallenge(date = new Date()): GeneratedDailyChallen
     const visited = new Set([origin.id]);
     const referenceLegs: Connection[] = [];
     let current = origin.id;
-    for (let leg = 0; leg < DAILY_MIN_LEGS; leg += 1) {
+    for (let leg = 0; leg < DAILY_REFERENCE_LEGS; leg += 1) {
       // Choose the city first so routes with several modes do not dominate.
       const byDestination = new Map<string, Connection[]>();
       for (const edge of getStepConnections(current)) {
@@ -51,11 +51,11 @@ export function generateDailyChallenge(date = new Date()): GeneratedDailyChallen
       current = selected.destination;
       visited.add(current);
     }
-    if (referenceLegs.length !== DAILY_MIN_LEGS) continue;
+    if (referenceLegs.length !== DAILY_REFERENCE_LEGS) continue;
     const destination = getCity(current)!;
     const category = origin.region !== destination.region ? "Intercontinental" : origin.countryCode !== destination.countryCode ? "International" : "Cross-country";
     cached = { number: dayNumber + 1, date: dateKey, category, origin: origin.id, destination: current, referenceLegs };
     return cached;
   }
-  throw new Error(`No ${DAILY_MIN_LEGS}-leg daily journey is available on this map`);
+  throw new Error(`No ${DAILY_REFERENCE_LEGS}-leg reference journey is available on this map`);
 }

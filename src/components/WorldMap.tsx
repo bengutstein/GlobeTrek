@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import { MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
-import { getHelpLine, MODE_COLORS } from "@/lib/connection-help";
+import { getHelpLine, MODE_COLORS, MODE_DASHES } from "@/lib/connection-help";
 import { cityCountry } from "@/lib/city-search";
 import { minimumWorldZoom } from "@/lib/map-bounds";
 import { cities, getCity, transportConnections } from "@/lib/transport-data";
@@ -150,10 +150,9 @@ function TravelerAnimation({ connection, onComplete }: { connection: Connection;
 
 function RouteLines({ legs, previewLeg, travelingLeg, helpConnections }: { legs: Connection[]; previewLeg?: Connection; travelingLeg?: Connection; helpConnections: Connection[] }) {
   const lineOptions = useMemo(() => ({ color: "#315f53", weight: 4, opacity: 0.88, lineCap: "round" as const, lineJoin: "round" as const }), []);
-  const dashes = { walk: "2 7", bus: "12 5", fly: "6 5", boat: "3 8", train: "12 4 2 4" };
 
   return <>
-    {helpConnections.flatMap((connection, index) => getHelpLine(connection).map((segment, segmentIndex) => <Polyline key={`help-${connection.id}-${index}-${segmentIndex}`} positions={segment} pathOptions={{ color: MODE_COLORS[connection.mode], weight: 3, opacity: 0.8, dashArray: dashes[connection.mode], interactive: false }} />))}
+    {helpConnections.flatMap((connection, index) => getHelpLine(connection).map((segment, segmentIndex) => <Polyline key={`help-${connection.id}-${index}-${segmentIndex}`} positions={segment} pathOptions={{ color: MODE_COLORS[connection.mode], weight: 3, opacity: 0.8, dashArray: MODE_DASHES[connection.mode], interactive: false }} />))}
     {legs.flatMap((leg, index) => leg.route.map((segment, segmentIndex) => <Polyline key={`${leg.id}-${index}-${segmentIndex}`} positions={segment} pathOptions={{ color: MODE_COLORS[leg.mode], weight: 4, opacity: 0.9, lineCap: "round" }} />))}
     {previewLeg?.route.map((segment, index) => <Polyline key={`preview-${index}`} positions={segment} pathOptions={{ ...lineOptions, color: MODE_COLORS[previewLeg.mode], dashArray: "8 8", opacity: 0.68 }} />)}
     {travelingLeg?.route.map((segment, index) => <Polyline key={`traveling-${index}`} positions={segment} className="traveling-route" pathOptions={{ color: MODE_COLORS[travelingLeg.mode], weight: 5, opacity: 0.96 }} />)}

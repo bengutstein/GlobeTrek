@@ -10,6 +10,13 @@ export const MODE_COLORS: Record<TransportMode, string> = {
   boat: "#238d9a",
   train: "#b07833",
 };
+export const MODE_DASHES: Record<TransportMode, string> = {
+  walk: "2 7",
+  bus: "12 5",
+  fly: "6 5",
+  boat: "3 8",
+  train: "12 4 2 4",
+};
 
 export type HelpDestination = {
   city: City;

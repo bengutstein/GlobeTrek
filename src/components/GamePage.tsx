@@ -23,9 +23,9 @@ import {
   Undo2,
   type LucideIcon,
 } from "lucide-react";
-import { DAILY_MIN_LEGS, generateDailyChallenge } from "@/lib/daily-challenge";
+import { generateDailyChallenge } from "@/lib/daily-challenge";
 import { cityCountry, cityLabel, findExactCity, searchCities } from "@/lib/city-search";
-import { getAvailableHelpDestinations, HELP_MODES, MODE_COLORS } from "@/lib/connection-help";
+import { getAvailableHelpDestinations, HELP_MODES, MODE_COLORS, MODE_DASHES } from "@/lib/connection-help";
 import { calculateLoss, calculateScore, getChallengeBenchmarks, getJourneyStatus, getReferenceBenchmarks, MAX_LEGS, summarizeJourney, validateMove } from "@/lib/game-engine";
 import type { BestRouteResult } from "@/lib/best-route";
 import { normalizeSavedLegs } from "@/lib/persistence";
@@ -130,7 +130,7 @@ export default function GamePage() {
   const currentCityId = legs.length ? legs[legs.length - 1].destination : challenge.origin;
   const currentCity = getCity(currentCityId)!;
   const visited = [challenge.origin, ...legs.map((leg) => leg.destination)];
-  const minimumLegs = mode === "daily" ? DAILY_MIN_LEGS : 0;
+  const minimumLegs = 0;
   const journeyStatus = useMemo(() => getJourneyStatus(challenge.origin, challenge.destination, legs, minimumLegs), [challenge.origin, challenge.destination, legs, minimumLegs]);
   const reachedDestination = journeyStatus === "arrived";
   const finished = reachedDestination;
@@ -373,13 +373,13 @@ export default function GamePage() {
           <h2>{getTier(score, reachedDestination)}</h2>
           <div className="result-metrics"><span>{formatMoney(journey.costUsd)}<small>EXPENSES</small></span><span>{formatDuration(journey.durationMinutes)}<small>IN TRANSIT</small></span><span>{journey.distanceKm.toLocaleString()} km<small>DISTANCE</small></span></div>
           <div className="used-modes"><span>YOUR MODES</span>{routeModes.length ? routeModes.map((item, index) => <i key={`${item.label}-${index}`} className={`mode-dot mode-dot--${item.className}`} title={item.label}><item.icon size={13} /></i>) : <small>None</small>}</div>
-          {mode === "daily" && benchmarks && <div className="comparison-list"><div><span>{DAILY_MIN_LEGS}-leg reference</span><strong>{formatMoney(benchmarks.bestBalancedJourney.costUsd)} <i>· {formatDuration(benchmarks.bestBalancedJourney.durationMinutes)}</i></strong></div></div>}
+          {mode === "daily" && benchmarks && <div className="comparison-list"><div><span>Reference route</span><strong>{formatMoney(benchmarks.bestBalancedJourney.costUsd)} <i>· {formatDuration(benchmarks.bestBalancedJourney.durationMinutes)}</i></strong></div></div>}
           {mode === "practice" && benchmarks && <div className="comparison-list">
             <div><span>Cheapest possible</span><strong>{formatMoney(benchmarks.cheapestJourney.costUsd)} <i>· {formatDuration(benchmarks.cheapestJourney.durationMinutes)}</i></strong></div>
             <div><span>Fastest possible</span><strong>{formatMoney(benchmarks.fastestJourney.costUsd)} <i>· {formatDuration(benchmarks.fastestJourney.durationMinutes)}</i></strong></div>
             <div><span>Best balance</span><strong>{formatMoney(benchmarks.bestBalancedJourney.costUsd)} <i>· {formatDuration(benchmarks.bestBalancedJourney.durationMinutes)}</i></strong></div>
           </div>}
-          {reachedDestination && mode === "daily" && <p className="result-copy">Your score compares cost and time with the five-leg reference route.</p>}
+          {reachedDestination && mode === "daily" && <p className="result-copy">Your score compares cost and time with a reference route.</p>}
           {reachedDestination && <section className="best-route" aria-live="polite">
             <div className="best-route-heading"><h3>{mode === "daily" && !searchComplete ? "Finding a better route…" : bestRouteLabel}</h3>{bestRoute && (mode !== "daily" || searchComplete) && <span>{formatMoney(bestRoute.costUsd)} · {formatDuration(bestRoute.durationMinutes)}</span>}</div>
             {mode === "daily" && !searchComplete ? <p>Comparing possible journeys within the leg limit.</p> : bestRoute ? <>
@@ -406,7 +406,6 @@ export default function GamePage() {
               {searchOpen && searchValue.trim() && (searchResults.length ? <ul className="city-search-results" id="city-search-results" role="listbox" aria-label="Matching cities">{searchResults.map((city, index) => <li key={city.id} role="presentation"><button type="button" id={`city-result-${city.id}`} role="option" aria-selected={index === searchIndex} className={index === searchIndex ? "is-active" : ""} onPointerDown={(event) => event.preventDefault()} onClick={() => chooseCity(city.id)}><span>{city.name}<small>{cityCountry(city)}</small></span>{visited.includes(city.id) && <small>Visited</small>}</button></li>)}</ul> : <div className="city-search-empty">No cities found.</div>)}
             </div>
             <p className="current-location"><LocateFixed size={13} />You are in <strong>{currentCity.name}</strong>{selectedVisited && selectedCityId !== currentCityId && <span className="warning-text"> · Already visited</span>}</p>
-            {mode === "daily" && <p className="current-location">Daily rule: reach {destination.name} in at least {DAILY_MIN_LEGS} legs.</p>}
             {journeyStatus === "leg-limit" && <p className="warning-text" role="status">You have used all {MAX_LEGS} legs. Undo a leg in your journey log to choose another route.</p>}
 
             <div className="section-rule"><span>HOW WILL YOU TRAVEL?</span><span className="rule-line" /></div>
@@ -457,7 +456,7 @@ export default function GamePage() {
           <WorldMap originId={challenge.origin} destinationId={challenge.destination} currentId={currentCityId} selectedId={selectedCityId} completedLegs={finished && routeView === "best" && bestRoute && (mode !== "daily" || searchComplete) ? bestRoute.legs : legs} previewLeg={previewLeg ?? undefined} travelingLeg={travelingLeg ?? undefined} helpConnections={finished ? [] : helpConnections} onSelectCity={chooseCity} onTravelComplete={finishTravel} />
           <div className="map-current-tag"><MapPin size={14} /><span>YOU ARE HERE</span><strong>{currentCity.name}</strong></div>
           {travelingLeg && <div className="map-travel-status"><span className="travel-status-pulse" />TRAVEL IN PROGRESS</div>}
-          <div className="map-mode-key" aria-label="Connection colors">{HELP_MODES.filter((transport) => helpModes.includes(transport)).map((transport) => <span key={transport}><i style={{ backgroundColor: MODE_COLORS[transport] }} />{MODE_INFO[transport].label}</span>)}</div>
+          <div className="map-mode-key" aria-label="Connection lines">{HELP_MODES.filter((transport) => helpModes.includes(transport)).map((transport) => <span key={transport}><svg width="30" height="8" viewBox="0 0 30 8" aria-hidden="true"><line x1="1.5" y1="4" x2="28.5" y2="4" stroke={MODE_COLORS[transport]} strokeWidth="3" strokeOpacity="0.8" strokeLinecap="round" strokeDasharray={MODE_DASHES[transport]} /></svg>{MODE_INFO[transport].label}</span>)}</div>
           <div className="map-legend"><span><i className="legend-start" />START</span><span><i className="legend-current" />YOU</span><span><i className="legend-destination" />DESTINATION</span><span><i className="legend-hub" />HUB</span></div>
         </div>
         <div className="map-caption"><div><span className="caption-number">MAP</span><span>{finished ? (routeView === "best" && bestRoute && (mode !== "daily" || searchComplete) ? `Showing ${bestRouteLabel.toLowerCase()}.` : "Showing your completed route.") : `Lines show available connections from ${currentCity.name}. Tap a city to plan your next stop.`}</span></div><span className="map-scale-note">ROUTES ARE APPROXIMATE</span></div>

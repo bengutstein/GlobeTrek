@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { searchCities } from "./city-search";
 import { getAvailableHelpDestinations, getHelpLine, HELP_MODES } from "./connection-help";
-import { DAILY_MIN_LEGS, generateDailyChallenge } from "./daily-challenge";
+import { DAILY_REFERENCE_LEGS, generateDailyChallenge } from "./daily-challenge";
 import { calculateLoss, calculateScore, canCompleteJourney, canCompleteWithMinimum, destinationLocked, enumerateJourneys, enumerateParetoJourneys, getChallengeBenchmarks, getJourneyStatus, getReferenceBenchmarks, MAX_LEGS, validateMove } from "./game-engine";
 import { findBestRoute } from "./best-route";
 import { normalizeSavedLegs } from "./persistence";
@@ -586,15 +586,15 @@ describe("daily challenge generation", () => {
   it("finds a valid comparison route no worse than the supplied reference", () => {
     const challenge = generateDailyChallenge(new Date("2026-12-24T00:00:00Z"));
     const benchmarks = getReferenceBenchmarks(challenge.referenceLegs);
-    const result = findBestRoute(challenge.origin, challenge.destination, DAILY_MIN_LEGS, benchmarks, [challenge.referenceLegs], 20);
+    const result = findBestRoute(challenge.origin, challenge.destination, 0, benchmarks, [challenge.referenceLegs], 20);
     expect(result).not.toBeNull();
     const journey = result!.journey;
-    expect(journey.legs.length).toBeGreaterThanOrEqual(DAILY_MIN_LEGS);
+    expect(journey.legs.length).toBeGreaterThanOrEqual(1);
     expect(journey.legs.length).toBeLessThanOrEqual(MAX_LEGS);
-    expect(getJourneyStatus(challenge.origin, challenge.destination, journey.legs, DAILY_MIN_LEGS)).toBe("arrived");
+    expect(getJourneyStatus(challenge.origin, challenge.destination, journey.legs, 0)).toBe("arrived");
     const visited = [challenge.origin];
     for (const [index, leg] of journey.legs.entries()) {
-      expect(validateMove(visited.at(-1)!, leg.destination, leg.mode, visited, index, { destination: challenge.destination, minimumLegs: DAILY_MIN_LEGS }).valid).toBe(true);
+      expect(validateMove(visited.at(-1)!, leg.destination, leg.mode, visited, index, { destination: challenge.destination, minimumLegs: 0 }).valid).toBe(true);
       visited.push(leg.destination);
     }
     expect(calculateLoss(journey.costUsd, journey.durationMinutes, benchmarks.cheapestCostUsd, benchmarks.fastestMinutes)).toBeLessThanOrEqual(0);
@@ -610,7 +610,7 @@ describe("daily challenge generation", () => {
     for (let offset = 0; offset < 60; offset += 1) {
       const challenge = generateDailyChallenge(new Date(Date.UTC(2026, 0, 1 + offset)));
       const legs = challenge.referenceLegs;
-      expect(legs).toHaveLength(DAILY_MIN_LEGS);
+      expect(legs).toHaveLength(DAILY_REFERENCE_LEGS);
       expect(legs[0].origin).toBe(challenge.origin);
       expect(legs.at(-1)?.destination).toBe(challenge.destination);
       const visited = [challenge.origin];
@@ -618,13 +618,13 @@ describe("daily challenge generation", () => {
         expect(validateMove(visited.at(-1)!, leg.destination, leg.mode, visited, index).valid).toBe(true);
         visited.push(leg.destination);
       }
-      expect(new Set(visited).size).toBe(DAILY_MIN_LEGS + 1);
+      expect(new Set(visited).size).toBe(DAILY_REFERENCE_LEGS + 1);
       if (offset < 10) {
-        for (let index = 0; index < DAILY_MIN_LEGS; index += 1) {
-          expect(getJourneyStatus(challenge.origin, challenge.destination, legs.slice(0, index), DAILY_MIN_LEGS)).toBe("in-progress");
+        for (let index = 0; index < DAILY_REFERENCE_LEGS; index += 1) {
+          expect(getJourneyStatus(challenge.origin, challenge.destination, legs.slice(0, index), 0)).toBe("in-progress");
         }
       }
-      expect(getJourneyStatus(challenge.origin, challenge.destination, legs, DAILY_MIN_LEGS)).toBe("arrived");
+      expect(getJourneyStatus(challenge.origin, challenge.destination, legs, 0)).toBe("arrived");
       const reference = getReferenceBenchmarks(legs);
       expect(calculateScore(reference.cheapestCostUsd, reference.fastestMinutes, reference)).toBe(1000);
       origins.add(challenge.origin);
@@ -634,15 +634,12 @@ describe("daily challenge generation", () => {
     expect(regions.size).toBeGreaterThan(3);
   });
 
-  it("locks early arrival and detects when a minimum-length journey is impossible", () => {
-    expect(DAILY_MIN_LEGS).toBe(5);
-    expect(destinationLocked("rome", "rome", 3, DAILY_MIN_LEGS)).toBe(true);
-    expect(destinationLocked("rome", "rome", 4, DAILY_MIN_LEGS)).toBe(false);
-    expect(destinationLocked("paris", "rome", 0, DAILY_MIN_LEGS)).toBe(false);
-    expect(canCompleteWithMinimum("london", "paris", 4, DAILY_MIN_LEGS)).toBe(false);
-    expect(canCompleteWithMinimum("london", "paris", 20, DAILY_MIN_LEGS)).toBe(true);
+  it("allows a daily destination on the first leg", () => {
+    expect(destinationLocked("paris", "paris", 0, 0)).toBe(false);
+    expect(canCompleteWithMinimum("london", "paris", 1, 0)).toBe(true);
     const short = getConnections("london", "paris").find((edge) => edge.mode === "fly")!;
-    expect(getJourneyStatus("london", "paris", [short], DAILY_MIN_LEGS)).toBe("blocked");
+    expect(validateMove("london", "paris", "fly", ["london"], 0, { destination: "paris", minimumLegs: 0 }).valid).toBe(true);
+    expect(getJourneyStatus("london", "paris", [short], 0)).toBe("arrived");
   });
 });
 
