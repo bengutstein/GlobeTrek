@@ -1756,9 +1756,32 @@ const indiaChinaAtlanticFlights: [string, string, number, number, number, string
   ["rio-de-janeiro-br", "paris", 9170, 700, 800, "GIG-CDG"],
 ];
 
+// Scheduled nonstop links from the Indian cities on the map to African and
+// East Asian hubs. One-way fares and total times include game estimates for
+// airport processing; services and prices vary by date.
+const indiaAfricaEastAsiaFlights: [string, string, number, number, number, string][] = [
+  ["mumbai-in", "nairobi-ke", 4556, 450, 495, "BOM-NBO"],
+  ["mumbai-in", "addis-ababa-et", 3854, 420, 445, "BOM-ADD"],
+  ["mumbai-in", "dar-es-salaam-tz", 4708, 440, 495, "BOM-DAR"],
+  ["mumbai-in", "cairo-eg", 4362, 350, 520, "BOM-CAI"],
+  ["delhi-in", "addis-ababa-et", 4577, 450, 515, "DEL-ADD"],
+  ["delhi-in", "cairo-eg", 4425, 420, 565, "DEL-CAI"],
+  ["bengaluru-in", "addis-ababa-et", 4291, 440, 495, "BLR-ADD"],
+  ["delhi-in", "tokyo", 5890, 570, 625, "DEL-HND"],
+  ["delhi-in", "seoul", 4677, 500, 570, "DEL-ICN"],
+  ["delhi-in", "hong-kong", 3768, 330, 475, "DEL-HKG"],
+  ["delhi-in", "shanghai-cn", 4313, 390, 510, "DEL-PVG"],
+  ["delhi-in", "guangzhou-cn", 3669, 320, 445, "DEL-CAN"],
+  ["mumbai-in", "tokyo", 6825, 600, 675, "BOM-NRT"],
+  ["mumbai-in", "hong-kong", 4297, 360, 480, "BOM-HKG"],
+  ["bengaluru-in", "tokyo", 6737, 590, 645, "BLR-NRT"],
+  ["bengaluru-in", "hong-kong", 3976, 350, 485, "BLR-HKG"],
+  ["kolkata-in", "shanghai-cn", 3442, 300, 390, "CCU-PVG"],
+];
+
 for (const [mode, services] of [
   ["train", indiaChinaTrains],
-  ["fly", indiaChinaAtlanticFlights.map(([origin, destination, distance, fare, duration, pair]): EuropeanService =>
+  ["fly", [...indiaChinaAtlanticFlights, ...indiaAfricaEastAsiaFlights].map(([origin, destination, distance, fare, duration, pair]): EuropeanService =>
     [origin, destination, distance, fare, duration, `${pair} nonstop; airport processing included`, `https://www.flightsfrom.com/${pair}`])],
 ] as const) {
   for (const [origin, destination, distance, fare, duration, description, source] of services) {
