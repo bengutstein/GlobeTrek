@@ -1652,6 +1652,83 @@ for (const [mode, services] of [["train", northAmericaSoutheastAsiaTrains], ["bu
   }
 }
 
+// Sourced rail services in India and China. Fares are illustrative one-way
+// economy estimates; station access, schedules and service classes vary.
+const indiaChinaTrains: EuropeanService[] = [
+  ["delhi-in", "mumbai-in", 1384, 40, 960, "Mumbai Rajdhani overnight train between New Delhi and Mumbai Central", "https://www.confirmtkt.com/train-schedule/12952"],
+  ["delhi-in", "kolkata-in", 1449, 40, 1025, "Howrah Rajdhani overnight train between New Delhi and Howrah", "https://www.confirmtkt.com/train-schedule/12302"],
+  ["delhi-in", "bengaluru-in", 2360, 65, 2040, "Bengaluru Rajdhani between Hazrat Nizamuddin and KSR Bengaluru", "https://www.confirmtkt.com/train-schedule/22692"],
+  ["mumbai-in", "bengaluru-in", 1136, 30, 1325, "Udyan Express between Mumbai CSMT and Bengaluru", "https://m.indiarailinfo.com/train/pdf/22330"],
+  ["mumbai-in", "kolkata-in", 1965, 45, 2015, "Howrah Mail between Mumbai CSMT and Howrah", "https://indiarailinfo.com/train/pdf/660"],
+  ["beijing-cn", "tianjin-cn", 120, 9, 40, "Beijing–Tianjin intercity high-speed train", "https://www.travelchinaguide.com/china-trains/high-speed/beijing-tianjin-intercity.htm"],
+  ["tianjin-cn", "shanghai-cn", 1215, 85, 300, "Tianjin–Shanghai high-speed train", "https://www.travelchinaguide.com/china-trains/shanghai-tianjin.htm"],
+  ["beijing-cn", "guangzhou-cn", 2298, 145, 540, "Beijing–Guangzhou high-speed train", "https://www.travelchinaguide.com/china-trains/beijing-guangzhou/index.htm"],
+  ["shanghai-cn", "guangzhou-cn", 1790, 120, 450, "Shanghai–Guangzhou high-speed train", "https://www.travelchinaguide.com/china-trains/shanghai-guangzhou-highspeed.htm"],
+  ["guangzhou-cn", "hong-kong", 142, 35, 90, "Guangzhou–Hong Kong West Kowloon high-speed train; border processing varies", "https://www.travelchinaguide.com/china-trains/guangzhou-hongkong.htm"],
+];
+
+// Published nonstop airport pairs; prices and total durations including airport
+// processing are one-way game estimates. Flight schedules may vary by season.
+const indiaChinaAtlanticFlights: [string, string, number, number, number, string][] = [
+  ["mumbai-in", "bengaluru-in", 835, 80, 235, "BOM-BLR"],
+  ["mumbai-in", "kolkata-in", 1650, 110, 300, "BOM-CCU"],
+  ["mumbai-in", "kathmandu-np", 1590, 180, 300, "BOM-KTM"],
+  ["mumbai-in", "colombo-lk", 1530, 170, 280, "BOM-CMB"],
+  ["mumbai-in", "london", 7210, 520, 720, "BOM-LHR"],
+  ["mumbai-in", "paris", 7010, 520, 700, "BOM-CDG"],
+  ["mumbai-in", "new-york", 12550, 850, 1110, "BOM-EWR"],
+  ["delhi-in", "london", 6700, 510, 700, "DEL-LHR"],
+  ["delhi-in", "paris", 6600, 500, 710, "DEL-CDG"],
+  ["delhi-in", "new-york", 11770, 820, 1110, "DEL-JFK"],
+  ["delhi-in", "toronto-ca", 11700, 850, 1150, "DEL-YYZ"],
+  ["beijing-cn", "shanghai-cn", 1100, 125, 285, "PEK-PVG"],
+  ["beijing-cn", "guangzhou-cn", 1890, 155, 320, "PEK-CAN"],
+  ["shanghai-cn", "guangzhou-cn", 1210, 125, 285, "PVG-CAN"],
+  ["chicago", "london", 6350, 520, 615, "ORD-LHR"],
+  ["chicago", "paris", 6700, 520, 620, "ORD-CDG"],
+  ["chicago", "frankfurt-am-main-de", 6980, 550, 640, "ORD-FRA"],
+  ["chicago", "dublin", 5890, 480, 590, "ORD-DUB"],
+  ["boston", "london", 5260, 450, 540, "BOS-LHR"],
+  ["boston", "paris", 5540, 480, 570, "BOS-CDG"],
+  ["houston-us", "london", 7780, 550, 700, "IAH-LHR"],
+  ["miami", "london", 7150, 540, 665, "MIA-LHR"],
+  ["miami", "paris", 7380, 550, 680, "MIA-CDG"],
+  ["sa-o-paulo-br", "lisbon", 7977, 600, 720, "GRU-LIS"],
+  ["sa-o-paulo-br", "london", 9500, 700, 825, "GRU-LHR"],
+  ["sa-o-paulo-br", "paris", 9454, 700, 805, "GRU-CDG"],
+  ["sa-o-paulo-br", "frankfurt-am-main-de", 9810, 720, 825, "GRU-FRA"],
+  ["sa-o-paulo-br", "amsterdam", 9800, 720, 830, "GRU-AMS"],
+  ["sa-o-paulo-br", "casablanca-ma", 7930, 680, 720, "GRU-CMN"],
+  ["sa-o-paulo-br", "cape-town-za", 6360, 650, 590, "GRU-CPT"],
+  ["sa-o-paulo-br", "luanda-ao", 6570, 680, 650, "GRU-NBJ"],
+  ["sa-o-paulo-br", "addis-ababa-et", 10570, 820, 840, "GRU-ADD"],
+  ["montre-al-ca", "casablanca-ma", 5706, 560, 550, "YUL-CMN"],
+  ["montre-al-ca", "algiers-dz", 6309, 580, 610, "YUL-ALG"],
+  ["rio-de-janeiro-br", "lisbon", 7710, 600, 710, "GIG-LIS"],
+  ["rio-de-janeiro-br", "paris", 9170, 700, 800, "GIG-CDG"],
+];
+
+for (const [mode, services] of [
+  ["train", indiaChinaTrains],
+  ["fly", indiaChinaAtlanticFlights.map(([origin, destination, distance, fare, duration, pair]): EuropeanService =>
+    [origin, destination, distance, fare, duration, `${pair} nonstop; airport processing included`, `https://www.flightsfrom.com/${pair}`])],
+] as const) {
+  for (const [origin, destination, distance, fare, duration, description, source] of services) {
+    const existing = connections.filter((edge) => edge.mode === mode &&
+      ((edge.origin === origin && edge.destination === destination) || (edge.origin === destination && edge.destination === origin)));
+    if (existing.some((edge) => edge.sourceUrl)) continue;
+    const evidence = `${description}; one-way fare and travel time are estimates; schedules vary`;
+    for (const edge of existing) {
+      Object.assign(edge, { distanceKm: distance, costUsd: fare, durationMinutes: duration, evidence, sourceUrl: source, checkedOn: "2026-12-25" });
+    }
+    if (!existing.length) {
+      verifiedSources[`${mode}|${origin}|${destination}`] = source;
+      corridor(origin, destination, mode, distance, fare, duration, evidence);
+      for (const edge of connections.slice(-2)) edge.checkedOn = "2026-12-25";
+    }
+  }
+}
+
 // The Ethiopian–Djibouti railway currently requires a change at Dire Dawa.
 // Eastbound typically requires an overnight wait; the reverse connection is
 // shorter. Timetables are date-sensitive and the two tickets are separate.
