@@ -95,7 +95,8 @@ const verifiedSources: Record<string, string> = {
   "train|paris|brussels": "https://www.eurostar.com/uk-en/about-eurostar/our-company",
   "train|paris|amsterdam": "https://www.eurostar.com/uk-en/about-eurostar/our-company",
   "train|brussels|amsterdam": "https://www.eurostar.com/uk-en/about-eurostar/our-company",
-  "boat|dover|calais": "https://www.dfds.com/en-gb/passenger-ferries/ferry-crossings/ferries-to-france/dover-calais",
+  "boat|dover|calais": "https://www.poferries.com/en/travel-information/travelling-as-a-foot-passenger",
+  "train|london|dover": "https://www.southeasternrailway.co.uk/trains/london-st-pancras-to-dover-priory",
   "boat|harwich|hook-of-holland": "https://www.stenaline.co.uk/rail-and-sail/to-holland/faqs",
   "boat|holyhead|dublin": "https://www.irishferries.com/ie-en/routes-and-times/dublin-holyhead/",
   "boat|naples-it|palermo-it": "https://www.gnv.it/en/ferries-destinations/sicily/naples-palermo",
@@ -311,6 +312,7 @@ landWalk("rome", "naples-it", 225, 2700, "Estimated pedestrian corridor on the A
 rail("rome", "naples-it", 225, 29, 70, "Direct high-speed Frecciarossa service");
 
 rail("london", "edinburgh", 670, 95, 270, "Direct LNER passenger rail service");
+rail("london", "dover", 125, 30, 80, "Southeastern London St Pancras–Dover Priory; fare and journey time are estimates");
 rail("london", "brussels", 373, 110, 125, "Direct Eurostar service through the Channel Tunnel");
 rail("london", "amsterdam", 357, 125, 240, "Direct Eurostar service through the Channel Tunnel");
 rail("calais", "paris", 300, 54, 112, "Passenger rail corridor via Lille");
@@ -415,6 +417,7 @@ for (const [origin, destination, distance, fare, duration, description, source] 
 }
 
 ferry("harwich", "hook-of-holland", 190, 115, 390, "Stena Line ferry; approximate crossing time only");
+ferry("dover", "calais", 42, 30, 210, "P&O Dover–Calais foot-passenger ferry; includes estimated check-in and disembarkation, times and fares vary");
 ferry("holyhead", "dublin", 108, 92, 210, "Irish Ferries cruise ferry; crossing time only");
 ferry("piraeus", "santorini", 235, 58, 330, "Scheduled Piraeus–Santorini passenger ferry service");
 ferry("wellington", "picton", 92, 51, 210, "Scheduled Cook Strait passenger ferry service");
@@ -771,7 +774,7 @@ const asianWalkingEstimates: [string, string, number][] = [
   ["davao-ph", "budta-ph", 280],
   ["tehran-ir", "karaj-ir", 50], ["tehran-ir", "isfahan-ir", 460], ["tehran-ir", "mashhad-ir", 900],
   ["amman-jo", "zarqa-jo", 35],
-  ["istanbul", "ankara-tr", 460], ["istanbul", "bursa-tr", 240], ["ankara-tr", "adana-tr", 500], ["ankara-tr", "i-zmir-tr", 590],
+  ["ankara-tr", "adana-tr", 500], ["ankara-tr", "i-zmir-tr", 590],
 ];
 for (const [origin, destination, distance] of asianWalkingEstimates) {
   landWalk(origin, destination, distance, Math.round(distance / 4 * 60), "Estimated walking journey; pedestrian route and access not independently verified, time excludes rests and accommodation");
@@ -919,6 +922,10 @@ for (const [origin, destination, distance] of africanWalkingEstimates) {
 
 // Continental road links are approximate game estimates, not routed directions.
 // Explicit exclusion keeps Honolulu and any future non-contiguous US city out.
+landDrive("new-york", "philadelphia-us", 155, 20, 120, "Northeast road corridor");
+landDrive("chicago", "houston-us", 1750, 160, 1080, "Chicago–Houston road corridor");
+landDrive("houston-us", "phoenix-us", 1900, 170, 1140, "Houston–Phoenix road corridor");
+landDrive("phoenix-us", "los-angeles", 600, 55, 390, "Phoenix–Los Angeles road corridor");
 const continentalUsIds = ["new-york", "boston", "chicago", "miami", "fort-lauderdale-port", "los-angeles", "san-francisco", "philadelphia-us", "houston-us", "phoenix-us"];
 const existingModes = new Set(connections.map((edge) => `${edge.origin}|${edge.destination}|${edge.mode}`));
 for (let i = 0; i < continentalUsIds.length; i += 1) {
@@ -927,10 +934,6 @@ for (let i = 0; i < continentalUsIds.length; i += 1) {
     const to = cityById.get(continentalUsIds[j]);
     if (!from || !to) continue;
     const directKm = haversineKm(from, to);
-    if (!existingModes.has(`${from.id}|${to.id}|bus`)) {
-      const km = Math.max(1, Math.round(directKm * 1.3));
-      landDrive(from.id, to.id, km, Math.max(2, Math.round(km * 0.15)), Math.max(1, Math.round(km / 80 * 60)), "Estimated continental road journey; distance and map line are approximate, not routed directions");
-    }
     if (!existingModes.has(`${from.id}|${to.id}|walk`)) {
       const km = Math.max(1, Math.round(directKm * 1.4));
       landWalk(from.id, to.id, km, Math.max(1, Math.round(km / 5 * 60)), "Estimated walking journey; pedestrian route and access not verified");
@@ -938,9 +941,54 @@ for (let i = 0; i < continentalUsIds.length; i += 1) {
   }
 }
 
-// Combine only existing edges of the same land mode. A connection is one game
-// leg even when it passes through other mapped cities; its geometry and totals
-// are assembled from the underlying edges, which may themselves be estimates.
+// A road connection suggests a possible walking corridor only within the
+// same landmass. Pedestrian access and alternatives to motorways remain estimates.
+const separateLandmasses: Record<string, string[][]> = {
+  JP: [["tokyo", "yokohama-jp", "nagoya-jp", "kyoto-jp", "osaka"], ["sapporo-jp"]],
+  ID: [["jakarta-id", "bandung-id", "surabaya-id"], ["medan-id"]],
+  PH: [["quezon-city-ph", "caloocan-city-ph"], ["davao-ph", "budta-ph"]],
+  NZ: [["auckland", "wellington"], ["picton", "christchurch"]],
+  US: [["honolulu"]],
+};
+for (const edge of connections.filter((connection) => connection.mode === "bus")) {
+  const from = cityById.get(edge.origin)!;
+  const to = cityById.get(edge.destination)!;
+  if (from.countryCode !== to.countryCode) continue;
+  if (from.countryCode === "TR" && (from.id === "istanbul" || to.id === "istanbul")) continue;
+  const groups = separateLandmasses[from.countryCode];
+  if (groups) {
+    const fromGroup = groups.findIndex((group) => group.includes(from.id));
+    const toGroup = groups.findIndex((group) => group.includes(to.id));
+    if (fromGroup !== toGroup || (fromGroup < 0 && from.countryCode !== "US")) continue;
+  }
+  if (connections.some((existing) => existing.origin === from.id && existing.destination === to.id && existing.mode === "walk")) continue;
+  landWalk(from.id, to.id, Math.round(edge.distanceKm * 1.08), Math.round(edge.distanceKm * 1.08 / 4 * 60), "Estimated walking journey along a road corridor; pedestrian access and exact route are not independently verified; excludes rest and accommodation");
+}
+
+// Selected land borders with potential pedestrian crossings. These are
+// gameplay estimates rather than verified turn-by-turn pedestrian routes.
+for (const [from, to, km, note] of [
+  ["toronto-ca", "chicago", 1000, "via the Peace Bridge at Buffalo"],
+  ["houston-us", "mexico-city-mx", 1700, "via a pedestrian crossing at Laredo"],
+  ["barcelona", "lyon", 650, "through the France–Spain land border"],
+  ["lyon", "milan", 500, "through a France–Italy Alpine land crossing"],
+  ["berlin", "warsaw-pl", 630, "through the Germany–Poland land border"],
+  ["berlin", "prague-cz", 390, "through the Germany–Czechia land border"],
+  ["munich-de", "vienna-at", 460, "through the Germany–Austria land border"],
+  ["vienna-at", "budapest-hu", 260, "through the Austria–Hungary land border"],
+  ["vienna-at", "zagreb-hr", 390, "through Slovenia"],
+  ["accra-gh", "lome-tg", 210, "via the Aflao border crossing"],
+  ["ankara-tr", "tbilisi-ge", 1500, "via the Sarpi border crossing"],
+  ["tbilisi-ge", "yerevan-am", 290, "via the Sadakhlo border crossing"],
+  ["phnom-penh-kh", "ho-chi-minh-city-vn", 250, "via the Bavet–Moc Bai border crossing"],
+] as [string, string, number, string][]) {
+  if (!connections.some((edge) => edge.origin === from && edge.destination === to && edge.mode === "walk")) {
+    landWalk(from, to, km, Math.round(km / 4 * 60), `Estimated walking journey ${note}; pedestrian route, border access and travel time not independently verified; excludes rests`);
+  }
+}
+
+// Combine existing edges of the same land mode. Combined bus itineraries keep
+// their base legs so mapped intermediate cities count; walking remains one leg.
 for (const mode of ["bus", "walk"] as const) {
   const baseEdges = connections.filter((edge) => edge.mode === mode);
   const outgoing = new Map<string, Connection[]>();
@@ -973,6 +1021,7 @@ for (const mode of ["bus", "walk"] as const) {
         costUsd: path.edges.reduce((sum, edge) => sum + edge.costUsd, 0),
         durationMinutes: path.edges.reduce((sum, edge) => sum + edge.durationMinutes, 0),
         route: path.edges.flatMap((edge) => edge.route),
+        ...(mode === "bus" ? { segments: path.edges } : {}),
         evidence: mode === "bus" ? `Estimated bus itinerary via ${via}; combined per-passenger fares and times, transfers and services not independently verified` : `Inferred walking journey via ${via}; combined estimates, route not independently verified`,
       });
     }
@@ -1025,4 +1074,13 @@ export function getConnections(origin: string, destination: string): Connection[
 
 export function getOutgoingConnections(origin: string): Connection[] {
   return outgoingByCity.get(origin) ?? [];
+}
+
+export function expandConnection(connection: Connection): Connection[] {
+  return connection.mode === "bus" && connection.segments ? connection.segments : [connection];
+}
+
+// Route searches count underlying bus legs rather than their combined quote.
+export function getStepConnections(origin: string): Connection[] {
+  return getOutgoingConnections(origin).filter((connection) => !connection.segments);
 }

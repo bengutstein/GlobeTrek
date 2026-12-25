@@ -1,5 +1,5 @@
 import { MAX_LEGS } from "./game-engine";
-import { cities, getOutgoingConnections } from "./transport-data";
+import { cities, getStepConnections } from "./transport-data";
 import type { ChallengeCategory } from "./types";
 
 type PracticeRoute = { category: ChallengeCategory; origin: string; destination: string };
@@ -7,7 +7,7 @@ type PracticeRoute = { category: ChallengeCategory; origin: string; destination:
 // Breadth-first search finds every destination that fits within the leg limit.
 // Choosing an origin first avoids making highly connected hubs dominate the draw.
 export function generatePracticeRoute(previous?: Pick<PracticeRoute, "origin" | "destination">, random = Math.random): PracticeRoute {
-  const origins = cities.filter((city) => getOutgoingConnections(city.id).length > 0);
+  const origins = cities.filter((city) => getStepConnections(city.id).length > 0);
   if (origins.length === 0) throw new Error("Practice mode requires at least one connection");
 
   const start = Math.floor(random() * origins.length);
@@ -19,7 +19,7 @@ export function generatePracticeRoute(previous?: Pick<PracticeRoute, "origin" | 
       const current = queue[index];
       const steps = distance.get(current)!;
       if (steps >= MAX_LEGS) continue;
-      for (const edge of getOutgoingConnections(current)) {
+      for (const edge of getStepConnections(current)) {
         if (distance.has(edge.destination)) continue;
         distance.set(edge.destination, steps + 1);
         queue.push(edge.destination);

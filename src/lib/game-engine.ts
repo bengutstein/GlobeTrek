@@ -1,17 +1,25 @@
-import { getCity, getConnections, getOutgoingConnections } from "./transport-data";
+import { expandConnection, getCity, getConnections, getStepConnections } from "./transport-data";
 import type { ChallengeBenchmarks, Connection, Journey, ScoreWeights, TransportMode } from "./types";
 
 export const MAX_LEGS = 20;
-export type MoveError = "unknown-city" | "same-city" | "visited-city" | "leg-limit" | "unavailable-connection";
+export type MoveError = "unknown-city" | "same-city" | "visited-city" | "leg-limit" | "unavailable-connection" | "destination-too-early" | "destination-passed";
 
-export function validateMove(origin: string, destination: string, mode: TransportMode, visited: string[], legCount: number): { valid: true; connection: Connection } | { valid: false; reason: MoveError } {
+export function validateMove(origin: string, destination: string, mode: TransportMode, visited: string[], legCount: number, challenge?: { destination: string; minimumLegs: number }): { valid: true; connection: Connection; legs: Connection[] } | { valid: false; reason: MoveError } {
   if (!getCity(origin) || !getCity(destination)) return { valid: false, reason: "unknown-city" };
   if (origin === destination) return { valid: false, reason: "same-city" };
   if (visited.includes(destination)) return { valid: false, reason: "visited-city" };
   if (legCount >= MAX_LEGS) return { valid: false, reason: "leg-limit" };
   const connection = getConnections(origin, destination).find((candidate) => candidate.mode === mode);
   if (!connection) return { valid: false, reason: "unavailable-connection" };
-  return { valid: true, connection };
+  const legs = expandConnection(connection);
+  if (legCount + legs.length > MAX_LEGS) return { valid: false, reason: "leg-limit" };
+  if (legs.some((leg) => visited.includes(leg.destination))) return { valid: false, reason: "visited-city" };
+  if (challenge) {
+    const destinationIndex = legs.findIndex((leg) => leg.destination === challenge.destination);
+    if (destinationIndex >= 0 && destinationIndex !== legs.length - 1) return { valid: false, reason: "destination-passed" };
+    if (destinationIndex >= 0 && legCount + destinationIndex + 1 < challenge.minimumLegs) return { valid: false, reason: "destination-too-early" };
+  }
+  return { valid: true, connection, legs };
 }
 
 function journeyFromLegs(legs: Connection[]): Journey {
@@ -32,7 +40,7 @@ export function enumerateJourneys(origin: string, destination: string, maxLegs =
       return;
     }
     if (legs.length >= maxLegs) return;
-    for (const connection of getOutgoingConnections(cityId)) {
+    for (const connection of getStepConnections(cityId)) {
       if (visited.has(connection.destination)) continue;
       visited.add(connection.destination);
       legs.push(connection);
@@ -75,7 +83,7 @@ export function enumerateParetoJourneys(origin: string, destination: string, max
 
   // Seed the destination frontier with direct legs so it can safely prune
   // partial journeys that already cost at least as much and take as long.
-  for (const connection of getConnections(origin, destination)) {
+  for (const connection of getConnections(origin, destination).filter((edge) => !edge.segments)) {
     const candidate: RouteLabel = { cityId: destination, visited: new Set([origin, destination]), legs: [connection], costUsd: connection.costUsd, durationMinutes: connection.durationMinutes, distanceKm: connection.distanceKm };
     if (destinationLabels.some((label) => dominatesJourney(label, candidate))) continue;
     destinationLabels = destinationLabels.filter((label) => !dominatesJourney(candidate, label)).concat(candidate);
@@ -93,7 +101,7 @@ export function enumerateParetoJourneys(origin: string, destination: string, max
     if (destinationLabels.some((label) => dominatesJourney(label, current))) continue;
     if (current.legs.length >= maxLegs) continue;
 
-    for (const connection of getOutgoingConnections(current.cityId)) {
+    for (const connection of getStepConnections(current.cityId)) {
       if (current.visited.has(connection.destination)) continue;
       const next: RouteLabel = {
         cityId: connection.destination,
@@ -122,7 +130,7 @@ export function canCompleteJourney(origin: string, destination: string, maxLegs:
   for (let index = 0; index < queue.length; index += 1) {
     const current = queue[index];
     if (current.legs >= maxLegs) continue;
-    for (const connection of getOutgoingConnections(current.cityId)) {
+    for (const connection of getStepConnections(current.cityId)) {
       if (visited.has(connection.destination)) continue;
       if (connection.destination === destination) return true;
       visited.add(connection.destination);
@@ -151,7 +159,7 @@ export function canCompleteWithMinimum(origin: string, destination: string, rema
     if (--budget < 0) return true;
     if (required <= 1) return canCompleteJourney(current, destination, left, [...visited].filter((id) => id !== current));
     const destinations = new Set<string>();
-    for (const edge of getOutgoingConnections(current)) {
+    for (const edge of getStepConnections(current)) {
       if (edge.destination === destination || visited.has(edge.destination) || destinations.has(edge.destination)) continue;
       destinations.add(edge.destination);
       visited.add(edge.destination);

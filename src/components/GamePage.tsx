@@ -27,10 +27,10 @@ import {
 import { DAILY_MIN_LEGS, generateDailyChallenge } from "@/lib/daily-challenge";
 import { cityCountry, cityLabel, findExactCity, searchCities } from "@/lib/city-search";
 import { getHelpDestinations, HELP_MODES, MODE_COLORS } from "@/lib/connection-help";
-import { calculateScore, destinationLocked, getChallengeBenchmarks, getJourneyStatus, getReferenceBenchmarks, MAX_LEGS, summarizeJourney, validateMove } from "@/lib/game-engine";
+import { calculateScore, getChallengeBenchmarks, getJourneyStatus, getReferenceBenchmarks, MAX_LEGS, summarizeJourney, validateMove } from "@/lib/game-engine";
 import { normalizeSavedLegs } from "@/lib/persistence";
 import { generatePracticeRoute } from "@/lib/practice-challenge";
-import { cities, getCity, getConnections } from "@/lib/transport-data";
+import { cities, expandConnection, getCity, getConnections } from "@/lib/transport-data";
 import type { Connection, DailyChallenge, TransportMode } from "@/lib/types";
 
 const WorldMap = dynamic(() => import("@/components/WorldMap"), {
@@ -139,8 +139,11 @@ export default function GamePage() {
   const selectedCity = getCity(selectedCityId);
   const searchResults = useMemo(() => searchCities(searchValue), [searchValue]);
   const selectedVisited = visited.includes(selectedCityId);
-  const destinationTooEarly = destinationLocked(selectedCityId, challenge.destination, legs.length, minimumLegs);
-  const availableConnections = selectedCity && !selectedVisited && !destinationTooEarly ? getConnections(currentCityId, selectedCityId) : [];
+  const moveRule = { destination: challenge.destination, minimumLegs };
+  const possibleConnections = selectedCity && !selectedVisited ? getConnections(currentCityId, selectedCityId) : [];
+  const moveResults = possibleConnections.map((connection) => ({ connection, result: validateMove(currentCityId, selectedCityId, connection.mode, visited, legs.length, moveRule) }));
+  const availableConnections = moveResults.filter(({ result }) => result.valid).map(({ connection }) => connection);
+  const unavailableReason = moveResults.find(({ result }) => !result.valid)?.result;
   const currentQuote = selectedMode ? availableConnections.find((connection) => connection.mode === selectedMode) : undefined;
   const previewLeg = travelingLeg ?? currentQuote;
   const helpDestinations = useMemo(() => helpEnabled
@@ -238,15 +241,15 @@ export default function GamePage() {
   }
 
   function confirmLeg() {
-    if (!currentQuote || !selectedMode || travelingLeg || finished || journeyStatus !== "in-progress" || destinationTooEarly) return;
-    const validation = validateMove(currentCityId, selectedCityId, selectedMode, visited, legs.length);
+    if (!currentQuote || !selectedMode || travelingLeg || finished || journeyStatus !== "in-progress") return;
+    const validation = validateMove(currentCityId, selectedCityId, selectedMode, visited, legs.length, moveRule);
     if (!validation.valid) return;
     setTravelingLeg(validation.connection);
   }
 
   function finishTravel() {
     if (!travelingLeg) return;
-    const completedLegs = [...legs, travelingLeg];
+    const completedLegs = [...legs, ...expandConnection(travelingLeg)];
     setLegs(completedLegs);
     setTravelingLeg(null);
     setSelectedCityId(challenge.destination);
@@ -383,12 +386,13 @@ export default function GamePage() {
             {currentQuote ? <div className="quote-panel">
               <div className="quote-header"><span>TRIP ESTIMATE</span><span className={`quote-mode quote-mode--${MODE_INFO[currentQuote.mode].className}`}>{MODE_INFO[currentQuote.mode].label.toUpperCase()}</span></div>
               <div className="quote-city-line"><span>{currentCity.name}</span><ArrowRight size={14} /><span>{selectedCity?.name}</span></div>
+              {currentQuote.segments && <p className="current-location">Via {currentQuote.segments.slice(0, -1).map((leg) => getCity(leg.destination)?.name).join(" → ")} · {currentQuote.segments.length} legs</p>}
               <div className="quote-values"><span><strong>{formatMoney(currentQuote.costUsd)}</strong><small>COST</small></span><span><strong>{formatDuration(currentQuote.durationMinutes)}</strong><small>DURATION</small></span><span><strong>{currentQuote.distanceKm.toLocaleString()} km</strong><small>DISTANCE</small></span></div>
               <button className="confirm-button" onClick={confirmLeg} disabled={!selectedMode || !currentQuote || !!travelingLeg || journeyStatus !== "in-progress"}>
                 {travelingLeg ? <><span className="button-spinner" />On the way</> : <>Confirm journey leg<ArrowRight size={17} /></>}
               </button>
               <p className="estimate-note">{currentQuote.evidence}. Fixed game estimates; fares vary and exclude meals and accommodation. {currentQuote.sourceUrl ? <>Service reference: <a href={currentQuote.sourceUrl} target="_blank" rel="noreferrer">view source</a> (checked {currentQuote.checkedOn}); price is an estimate.</> : "This connection has not yet been source-verified."}</p>
-            </div> : <div className="no-connection"><MapPin size={16} /><span>{!selectedCity ? "Choose a city from the search or map." : selectedVisited ? "Choose a city you have not visited yet." : destinationTooEarly ? `Visit ${DAILY_MIN_LEGS - legs.length - 1} more ${DAILY_MIN_LEGS - legs.length - 1 === 1 ? "city" : "cities"} before your final leg.` : availableConnections.length ? "Choose a transport mode to see the trip estimate." : "No connection mapped yet. Try another city or open connection help."}</span></div>}
+            </div> : <div className="no-connection"><MapPin size={16} /><span>{!selectedCity ? "Choose a city from the search or map." : selectedVisited ? "Choose a city you have not visited yet." : availableConnections.length ? "Choose a transport mode to see the trip estimate." : unavailableReason && !unavailableReason.valid ? ({ "destination-too-early": `Reach the destination on leg ${minimumLegs} or later.`, "destination-passed": "This itinerary passes through your destination. Choose it as your stop instead.", "visited-city": "This itinerary passes through a city you have already visited.", "leg-limit": `This itinerary would exceed ${MAX_LEGS} legs.`, "unknown-city": "Choose a city on the map.", "same-city": "Choose a different city.", "unavailable-connection": "No connection mapped yet." })[unavailableReason.reason] : "No connection mapped yet. Try another city or open connection help."}</span></div>}
           </div>
 
           <section className="route-ledger">
@@ -432,7 +436,7 @@ export default function GamePage() {
             return <button key={transport} type="button" className={`help-filter ${active ? "is-active" : ""}`} aria-pressed={active} onClick={() => toggleHelpMode(transport)}><i style={{ backgroundColor: MODE_COLORS[transport] }} /><Icon size={13} style={{ color: MODE_COLORS[transport] }} />{option.label}</button>;
           })}</div>
           {helpDestinations.length ? <ul className="help-destinations">{helpDestinations.map(({ city, modes: availableModes, visited: alreadyVisited }) => <li key={city.id}>
-            <button className={`help-destination ${selectedCityId === city.id ? "is-selected" : ""}`} type="button" disabled={alreadyVisited || finished || !!travelingLeg || journeyStatus !== "in-progress" || destinationLocked(city.id, challenge.destination, legs.length, minimumLegs)} onClick={() => chooseHelpCity(city.id)}>
+            <button className={`help-destination ${selectedCityId === city.id ? "is-selected" : ""}`} type="button" disabled={alreadyVisited || finished || !!travelingLeg || journeyStatus !== "in-progress"} onClick={() => chooseHelpCity(city.id)}>
               <span className="help-city"><strong>{city.name}</strong><small>{cityCountry(city)}{alreadyVisited ? " · Visited" : ""}</small></span>
               <span className="help-city-modes">{availableModes.map((transport) => <span key={transport} className="help-mode-badge"><i style={{ backgroundColor: MODE_COLORS[transport] }} />{MODE_INFO[transport].label}</span>)}</span>
               <ArrowRight size={15} className="help-city-arrow" />

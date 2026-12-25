@@ -1,5 +1,5 @@
 import { MAX_LEGS } from "./game-engine";
-import { getConnections } from "./transport-data";
+import { expandConnection, getConnections } from "./transport-data";
 import type { Connection } from "./types";
 
 export function normalizeSavedLegs(value: unknown, origin: string, maxLegs = MAX_LEGS): Connection[] {
@@ -15,9 +15,11 @@ export function normalizeSavedLegs(value: unknown, origin: string, maxLegs = MAX
     if (typeof savedLeg.destination !== "string" || typeof savedLeg.mode !== "string") break;
     const mode = savedLeg.mode === "drive" ? "bus" : savedLeg.mode;
     const connection = getConnections(currentCity, savedLeg.destination).find((edge) => edge.mode === mode);
-    if (!connection || visited.has(connection.destination)) break;
-    legs.push(connection);
-    visited.add(connection.destination);
+    if (!connection) break;
+    const steps = expandConnection(connection);
+    if (legs.length + steps.length > maxLegs || steps.some((step) => visited.has(step.destination))) break;
+    legs.push(...steps);
+    for (const step of steps) visited.add(step.destination);
     currentCity = connection.destination;
   }
 

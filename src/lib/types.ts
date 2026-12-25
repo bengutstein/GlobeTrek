@@ -22,6 +22,8 @@ export type Connection = {
   evidence: string;
   sourceUrl?: string;
   checkedOn?: string;
+  // Base legs of a combined bus itinerary; walking remains one game leg.
+  segments?: Connection[];
 };
 
 export type Journey = {

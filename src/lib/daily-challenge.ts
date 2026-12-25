@@ -1,4 +1,4 @@
-import { cities, getCity, getOutgoingConnections } from "./transport-data";
+import { cities, getCity, getStepConnections } from "./transport-data";
 import type { Connection, DailyChallenge } from "./types";
 
 export const DAILY_MIN_LEGS = 5;
@@ -36,7 +36,7 @@ export function generateDailyChallenge(date = new Date()): GeneratedDailyChallen
     for (let leg = 0; leg < DAILY_MIN_LEGS; leg += 1) {
       // Choose the city first so routes with several modes do not dominate.
       const byDestination = new Map<string, Connection[]>();
-      for (const edge of getOutgoingConnections(current)) {
+      for (const edge of getStepConnections(current)) {
         if (!visited.has(edge.destination)) byDestination.set(edge.destination, [...(byDestination.get(edge.destination) ?? []), edge]);
       }
       const choices = [...byDestination.values()];
