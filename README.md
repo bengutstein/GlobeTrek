@@ -34,7 +34,7 @@ The app is statically prerendered by Next.js; game state, the daily date, and pl
 ## Game rules and scoring
 
 - Pick any city marker or search for a city, then choose one of the explicitly listed modes for that city pair.
-- Turn on connection help below the map to see all destinations from your current city, with mode colors on the map and in the list. Filter by mode or select a destination to plan your next leg; already visited cities remain visible but cannot be selected.
+- Available destinations from your current city appear below the map, with mode colors on the map and in the list. Filter by mode or select a destination to plan your next leg; routes that violate the journey rules are omitted.
 - Walking, bus, rail, ferry, and flight connections are separate graph edges. Combined bus itineraries count each mapped intermediate city as a visited stop and consume one leg per segment. A connected long-distance walk counts as one leg. Ferry and flight edges are not used to infer land journeys.
 - Cities cannot be revisited and a journey is capped at 20 legs. Daily journeys require at least five legs; practice has no minimum. A journey ends on arrival; if the cap is reached or no onward route remains, undo a leg to try a different route.
 - Each UTC date seeds a reproducible selection across the playable world. The game generates a valid five-leg reference itinerary first, so every daily challenge can be completed within the rules. The destination may be reachable in fewer legs, but cannot be selected before the fifth leg.

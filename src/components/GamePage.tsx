@@ -7,7 +7,6 @@ import {
   ArrowRight,
   Check,
   BusFront,
-  CircleHelp,
   Compass,
   Copy,
   Footprints,
@@ -121,7 +120,6 @@ export default function GamePage() {
   const [stats, setStats] = useState<PlayerStats>(() => readStored("globetrek:stats", EMPTY_STATS));
   const [clock, setClock] = useState(() => Date.now());
   const [copied, setCopied] = useState(false);
-  const [helpEnabled, setHelpEnabled] = useState(false);
   const [helpModes, setHelpModes] = useState<TransportMode[]>(HELP_MODES);
 
   const origin = getCity(challenge.origin)!;
@@ -146,9 +144,13 @@ export default function GamePage() {
   const unavailableReason = moveResults.find(({ result }) => !result.valid)?.result;
   const currentQuote = selectedMode ? availableConnections.find((connection) => connection.mode === selectedMode) : undefined;
   const previewLeg = travelingLeg ?? currentQuote;
-  const helpDestinations = useMemo(() => helpEnabled
-    ? getHelpDestinations(currentCityId, helpModes, [challenge.origin, ...legs.map((leg) => leg.destination)])
-    : [], [challenge.origin, currentCityId, helpEnabled, helpModes, legs]);
+  const helpDestinations = useMemo(() => {
+    const visitedCities = [challenge.origin, ...legs.map((leg) => leg.destination)];
+    return getHelpDestinations(currentCityId, helpModes, visitedCities).flatMap((group) => {
+      const validConnections = group.connections.filter((connection) => validateMove(currentCityId, group.city.id, connection.mode, visitedCities, legs.length, { destination: challenge.destination, minimumLegs }).valid);
+      return validConnections.length ? [{ ...group, connections: validConnections, modes: group.modes.filter((transport) => validConnections.some((connection) => connection.mode === transport)) }] : [];
+    });
+  }, [challenge.origin, challenge.destination, currentCityId, helpModes, legs, minimumLegs]);
   const helpConnections = useMemo(() => helpDestinations.flatMap((group) => group.connections), [helpDestinations]);
   const nextPuzzleAt = Math.floor(clock / 86_400_000) * 86_400_000 + 86_400_000;
   const dailyCompleted = stats.completedDates.includes(challenge.date);
@@ -422,12 +424,8 @@ export default function GamePage() {
         </div>
         <div className="map-caption"><div><span className="caption-number">MAP</span><span>Tap a city to plan your next stop.</span></div><span className="map-scale-note">ROUTES ARE APPROXIMATE</span></div>
 
-        <div className="help-toolbar">
-          <button className={`help-toggle ${helpEnabled ? "is-active" : ""}`} type="button" aria-pressed={helpEnabled} aria-controls={helpEnabled ? "connection-help" : undefined} onClick={() => setHelpEnabled((enabled) => !enabled)}><CircleHelp size={16} />{helpEnabled ? "Hide connection help" : "Show connection help"}</button>
-          <span>See where you can go from {currentCity.name}</span>
-        </div>
-        {helpEnabled && <section className="connection-help" id="connection-help" aria-labelledby="connection-help-heading">
-          <div className="help-header"><div><span className="help-kicker">CONNECTION HELP</span><h2 id="connection-help-heading">From {currentCity.name}</h2></div><span className="help-count">{helpDestinations.length} {helpDestinations.length === 1 ? "DESTINATION" : "DESTINATIONS"}</span></div>
+        <section className="connection-help" id="connection-help" aria-labelledby="connection-help-heading">
+          <div className="help-header"><div><span className="help-kicker">AVAILABLE CONNECTIONS</span><h2 id="connection-help-heading">From {currentCity.name}</h2></div><span className="help-count">{helpDestinations.length} {helpDestinations.length === 1 ? "DESTINATION" : "DESTINATIONS"}</span></div>
           <p className="help-intro">Choose a mode to filter the map and list. Select a city to plan a leg.</p>
           <div className="help-filters" role="group" aria-label="Filter connections by transport mode">{HELP_MODES.map((transport) => {
             const option = MODE_INFO[transport];
@@ -442,8 +440,8 @@ export default function GamePage() {
               <ArrowRight size={15} className="help-city-arrow" />
             </button>
           </li>)}</ul> : <p className="help-empty">No connections match these modes. Turn a mode on to see its destinations.</p>}
-          <p className="help-note">Visited cities remain visible but cannot be revisited. Lines are schematic and may overlap; use the mode filters to isolate them.</p>
-        </section>}
+          <p className="help-note">Only available stops are shown. Lines are schematic and may overlap; use the mode filters to isolate them.</p>
+        </section>
 
         {finished && <section className="postgame-panel">
           <div className="postgame-title"><div><span className="section-index">03</span><h2>After the journey</h2></div><span>{reachedDestination ? "ROUTE REVIEW" : "THE LONG WAY ROUND"}</span></div>
@@ -453,5 +451,9 @@ export default function GamePage() {
     </section>
 
     <footer className="page-footer"><span>GlobalTourist</span><span>Prices and travel times are estimates.</span><span className="footer-results">{stats.results.slice(0, 3).map((result) => <span key={result.date}>#{result.number} · {result.score}</span>)}</span></footer>
+    <aside className="connection-dock" aria-label={`Available connections from ${currentCity.name}`}>
+      <div className="connection-dock-heading"><strong>From {currentCity.name}</strong><span>{helpDestinations.length} available · <a href="#connection-help">Filters</a></span></div>
+      {helpDestinations.length ? <div className="connection-dock-list" aria-label="Available destinations">{helpDestinations.map(({ city, modes: availableModes }) => <button key={city.id} type="button" className={selectedCityId === city.id ? "is-selected" : ""} disabled={finished || !!travelingLeg || journeyStatus !== "in-progress"} onClick={() => chooseHelpCity(city.id)} aria-label={`${cityLabel(city)}: ${availableModes.map((transport) => MODE_INFO[transport].label).join(", ")}`}><span>{city.name}</span><span className="connection-dock-modes" aria-hidden="true">{availableModes.map((transport) => <i key={transport} style={{ backgroundColor: MODE_COLORS[transport] }} />)}</span></button>)}</div> : <p className="connection-dock-empty">No available stops match these filters.</p>}
+    </aside>
   </main>;
 }
