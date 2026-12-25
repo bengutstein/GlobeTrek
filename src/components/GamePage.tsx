@@ -372,7 +372,7 @@ export default function GamePage() {
         <h2 id="rules-title" tabIndex={-1}>See the world, one stop at a time.</h2>
         <p id="rules-intro" className="rules-intro">Get from your starting city to your destination while balancing the cost and time of your journey.</p>
         <ol className="rules-list">
-          <li><strong>Choose your next city.</strong> Colored cities are reachable from your current city; grey cities are unavailable. Tap a colored city or use the connections list. Transport filters change which cities are available. Tap the question mark on the map to show or hide dashed lines to available cities.</li>
+          <li><strong>Choose your next city.</strong> Colored cities are reachable from your current city; grey cities are unavailable. A purple ring marks your starting city even when you are there or cannot return directly. Tap a colored city or use the connections list. Transport filters change which cities are available. Tap the question mark on the map to show or hide dashed lines to available cities.</li>
           <li><strong>Pick how to travel.</strong> Compare the estimated cost and time, then confirm your move.</li>
           <li><strong>Plan your route.</strong> You have up to {MAX_LEGS} legs and can return to cities you have visited. Each trip counts toward your total; bus journeys count the mapped stops they pass through, while walking counts as one leg.</li>
           <li><strong>Reach your destination.</strong> Your score rewards a balance of cost and time. Explore the daily route or try a random practice journey.</li>

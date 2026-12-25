@@ -228,6 +228,8 @@ a { color: inherit; text-decoration: none; }
 .atlas-marker--reachable-hub i { width: 14px; height: 14px; box-shadow: 0 0 0 2px rgba(73, 111, 153, 0.24), 0 1px 4px rgba(24, 45, 36, 0.3); }
 .atlas-marker--start i { width: 14px; height: 14px; background: #8b55b1; box-shadow: 0 0 0 3px rgba(139, 85, 177, 0.25), 0 1px 4px rgba(24, 45, 36, 0.25); }
 .atlas-marker--current i { width: 16px; height: 16px; background: #2c765e; box-shadow: 0 0 0 3px rgba(44, 118, 94, 0.24), 0 1px 4px rgba(24, 45, 36, 0.25); }
+.atlas-marker--start-current i { width: 16px; height: 16px; background: #2c765e; box-shadow: 0 0 0 3px #8b55b1, 0 1px 4px rgba(24, 45, 36, 0.25); }
+.atlas-marker--start-unreachable i { width: 12px; height: 12px; background: #a8aeaa; border-color: #edf0ed; box-shadow: 0 0 0 3px #8b55b1, 0 1px 4px rgba(24, 45, 36, 0.2); }
 .atlas-marker--destination i { width: 16px; height: 16px; background: #b75b42; box-shadow: 0 0 0 3px rgba(183, 91, 66, 0.22), 0 1px 4px rgba(24, 45, 36, 0.25); }
 .atlas-marker--selected i { width: 15px; height: 15px; background: #b7863e; box-shadow: 0 0 0 3px rgba(183, 134, 62, 0.22), 0 1px 4px rgba(24, 45, 36, 0.25); }
 .traveler-glyph { display: grid; place-items: center; width: 30px; height: 30px; border: 2px solid white; border-radius: 50%; color: white; background: #264e42; box-shadow: 0 2px 9px rgba(19, 49, 37, 0.35); font-size: 16px; animation: traveler-pulse 820ms ease-in-out infinite alternate; }

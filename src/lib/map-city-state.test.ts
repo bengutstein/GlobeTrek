@@ -18,6 +18,14 @@ describe("map city availability", () => {
     expect(canSelectMapCity("london", context)).toBe(false);
   });
 
+  it("keeps the starting city identifiable when you are there or cannot return", () => {
+    expect(mapCityKind("london", { ...context, originId: "london" })).toBe("start-current");
+    const unreachableStart = { ...context, reachableCities: new Set(["brussels"]) };
+    expect(mapCityKind("paris", unreachableStart)).toBe("start-unreachable");
+    expect(canSelectMapCity("paris", unreachableStart)).toBe(false);
+    expect(mapCityKind("paris", context)).toBe("start");
+  });
+
   it("uses the filtered, valid connections for selection", () => {
     const destinations = getAvailableHelpDestinations("nairobi-ke", ["train"], ["nairobi-ke"], 0, "london", 0);
     const filtered = { ...context, currentId: "nairobi-ke", reachableCities: new Set(destinations.map((group) => group.city.id)) };

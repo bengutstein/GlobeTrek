@@ -1,4 +1,4 @@
-export type MapCityKind = "city" | "reachable" | "hub" | "reachable-hub" | "start" | "current" | "destination" | "selected" | "unreachable";
+export type MapCityKind = "city" | "reachable" | "hub" | "reachable-hub" | "start" | "start-current" | "start-unreachable" | "current" | "destination" | "selected" | "unreachable";
 
 type MapCityContext = {
   currentId: string;
@@ -16,8 +16,8 @@ export function canSelectMapCity(cityId: string, context: Pick<MapCityContext, "
 }
 
 export function mapCityKind(cityId: string, context: MapCityContext): MapCityKind {
-  if (cityId === context.currentId) return "current";
-  if (!context.journeyComplete && !context.reachableCities.has(cityId)) return "unreachable";
+  if (cityId === context.currentId) return cityId === context.originId ? "start-current" : "current";
+  if (!context.journeyComplete && !context.reachableCities.has(cityId)) return cityId === context.originId ? "start-unreachable" : "unreachable";
   if (cityId === context.destinationId) return "destination";
   if (cityId === context.originId) return "start";
   if (cityId === context.selectedId) return "selected";
