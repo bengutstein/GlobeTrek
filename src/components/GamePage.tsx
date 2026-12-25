@@ -58,6 +58,10 @@ function formatMoney(value: number) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(value);
 }
 
+function formatDistance(distanceKm: number) {
+  return `${Math.round(distanceKm * 0.621371).toLocaleString("en-US")} mi`;
+}
+
 function formatDuration(minutes: number) {
   const days = Math.floor(minutes / 1440);
   const hours = Math.floor((minutes % 1440) / 60);
@@ -416,7 +420,7 @@ export default function GamePage() {
           <p className="eyebrow">DESTINATION REACHED</p>
           <div className="final-score"><strong>{score}</strong><span>/ 1,000</span></div>
           <h2>{getTier(score, reachedDestination)}</h2>
-          <div className="result-metrics"><span>{formatMoney(journey.costUsd)}<small>EXPENSES</small></span><span>{formatDuration(journey.durationMinutes)}<small>IN TRANSIT</small></span><span>{journey.distanceKm.toLocaleString()} km<small>DISTANCE</small></span></div>
+          <div className="result-metrics"><span>{formatMoney(journey.costUsd)}<small>EXPENSES</small></span><span>{formatDuration(journey.durationMinutes)}<small>IN TRANSIT</small></span><span>{formatDistance(journey.distanceKm)}<small>DISTANCE</small></span></div>
           <div className="used-modes"><span>YOUR MODES</span>{routeModes.length ? routeModes.map((item, index) => <i key={`${item.label}-${index}`} className={`mode-dot mode-dot--${item.className}`} title={item.label}><item.icon size={13} /></i>) : <small>None</small>}</div>
           {mode === "daily" && benchmarks && <div className="comparison-list"><div><span>Reference route</span><strong>{formatMoney(benchmarks.bestBalancedJourney.costUsd)} <i>· {formatDuration(benchmarks.bestBalancedJourney.durationMinutes)}</i></strong></div></div>}
           {mode === "practice" && benchmarks && <div className="comparison-list">
@@ -470,7 +474,7 @@ export default function GamePage() {
               <div className="quote-header"><span>TRIP ESTIMATE</span><span className={`quote-mode quote-mode--${MODE_INFO[currentQuote.mode].className}`}>{MODE_INFO[currentQuote.mode].label.toUpperCase()}</span></div>
               <div className="quote-city-line"><span>{currentCity.name}</span><ArrowRight size={14} /><span>{selectedCity?.name}</span></div>
               {currentQuote.segments && <p className="current-location">Via {currentQuote.segments.slice(0, -1).map((leg) => getCity(leg.destination)?.name).join(" → ")} · {currentQuote.segments.length} legs</p>}
-              <div className="quote-values"><span><strong>{formatMoney(currentQuote.costUsd)}</strong><small>COST</small></span><span><strong>{formatDuration(currentQuote.durationMinutes)}</strong><small>DURATION</small></span><span><strong>{currentQuote.distanceKm.toLocaleString()} km</strong><small>DISTANCE</small></span></div>
+              <div className="quote-values"><span><strong>{formatMoney(currentQuote.costUsd)}</strong><small>COST</small></span><span><strong>{formatDuration(currentQuote.durationMinutes)}</strong><small>DURATION</small></span><span><strong>{formatDistance(currentQuote.distanceKm)}</strong><small>DISTANCE</small></span></div>
               <button className="confirm-button" onClick={confirmLeg} disabled={!selectedMode || !currentQuote || !!travelingLeg || journeyStatus === "leg-limit"}>
                 {travelingLeg ? <><span className="button-spinner" />On the way</> : <>Confirm journey leg<ArrowRight size={17} /></>}
               </button>
@@ -529,7 +533,7 @@ export default function GamePage() {
 
         {finished && <section className="postgame-panel">
           <div className="postgame-title"><div><span className="section-index">03</span><h2>After the journey</h2></div><span>{reachedDestination ? "ROUTE REVIEW" : "THE LONG WAY ROUND"}</span></div>
-          <div className="postgame-grid"><div><span>YOUR ROUTE</span><strong>{routeName(legs)}</strong></div><div><span>{bestRouteLabel.toUpperCase()}</span><strong>{mode === "daily" && !searchComplete ? "Finding a route…" : bestRoute ? routeName(bestRoute.legs) : "No route found"}</strong></div><div><span>TRAVEL DISTANCE</span><strong>{journey.distanceKm.toLocaleString()} km</strong></div></div>
+          <div className="postgame-grid"><div><span>YOUR ROUTE</span><strong>{routeName(legs)}</strong></div><div><span>{bestRouteLabel.toUpperCase()}</span><strong>{mode === "daily" && !searchComplete ? "Finding a route…" : bestRoute ? routeName(bestRoute.legs) : "No route found"}</strong></div><div><span>TRAVEL DISTANCE</span><strong>{formatDistance(journey.distanceKm)}</strong></div></div>
         </section>}
       </section>
     </section>
