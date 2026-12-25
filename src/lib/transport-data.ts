@@ -1482,6 +1482,94 @@ for (const [mode, services] of [["train", southAmericaAfricaTrainServices], ["bu
   }
 }
 
+// Published passenger services for Southeast Asia and North America. Fares
+// are one-way USD estimates; flight times include airport processing and any
+// explicitly noted city-to-airport transfer. Schedules and fares vary.
+type NorthAmericaSoutheastAsiaService = [string, string, number, number, number, string, string];
+const northAmericaSoutheastAsiaTrains: NorthAmericaSoutheastAsiaService[] = [
+  ["toronto-ca", "ottawa-ca", 450, 75, 270, "VIA Rail Toronto–Ottawa passenger train", "https://www.viarail.ca/en/plan/train-schedules/toronto-ottawa-montreal"],
+  ["ottawa-ca", "montre-al-ca", 195, 45, 125, "VIA Rail Ottawa–Montréal passenger train", "https://www.viarail.ca/en/plan/train-schedules/toronto-ottawa-montreal"],
+  ["new-york", "toronto-ca", 875, 140, 750, "Amtrak and VIA Rail Maple Leaf; international border processing included approximately", "https://www.amtrak.com/maple-leaf-train"],
+  ["new-york", "montre-al-ca", 610, 110, 695, "Amtrak Adirondack; international border processing included approximately", "https://www.amtrak.com/adirondack-train"],
+  ["boston", "philadelphia-us", 520, 100, 345, "Amtrak Northeast Regional via New York", "https://www.amtrak.com/northeast-regional-train"],
+  ["philadelphia-us", "miami", 2200, 145, 1500, "Amtrak Silver Meteor", "https://www.amtrak.com/silver-meteor-train"],
+  ["los-angeles", "san-francisco", 760, 110, 760, "Amtrak Coast Starlight to Emeryville with connecting bus to San Francisco", "https://taketrains.com/guides/us/los-angeles-to-san-francisco-by-train"],
+  ["yangon-mm", "mandalay-mm", 620, 18, 600, "Myanmar Railways Yangon–Mandalay express via Nay Pyi Taw", "https://www.myanmaritv.com/news/rail-transportation-demu-train-services-expanded-yangon-mandalay-route"],
+  ["yangon-mm", "nay-pyi-taw-mm", 370, 12, 300, "Myanmar Railways Yangon–Nay Pyi Taw passenger train", "https://railways.gov.mm/train-schedule?lang=en"],
+  ["nay-pyi-taw-mm", "mandalay-mm", 250, 10, 300, "Myanmar Railways Nay Pyi Taw–Mandalay passenger train", "https://railways.gov.mm/train-schedule?lang=en"],
+  ["kuala-lumpur-my", "kota-bharu-my", 620, 25, 900, "KTM train via Gemas to Wakaf Bharu, with local transfer to Kota Bharu; train changes required", "https://www.seat61.com/Malaysia.htm"],
+];
+const northAmericaSoutheastAsiaCoaches: NorthAmericaSoutheastAsiaService[] = [
+  ["los-angeles", "phoenix-us", 605, 70, 460, "Los Angeles–Phoenix coach", "https://www.flixbus.com/bus-routes/bus-los-angeles-ca-phoenix-tempe-az"],
+  ["toronto-ca", "ottawa-ca", 450, 40, 300, "Toronto–Ottawa coach", "https://www.flixbus.com/bus-routes/bus-ottawa-on-toronto-on"],
+  ["chicago", "toronto-ca", 840, 90, 800, "Chicago–Toronto coach itinerary; border delays and transfers vary", "https://www.flixbus.com/bus-routes/bus-chicago-il-toronto-on"],
+  ["new-york", "montre-al-ca", 600, 110, 490, "New York–Montréal coach; border delays vary", "https://global.flixbus.com/bus-routes/bus-montreal-qc-new-york-ny"],
+  ["montre-al-ca", "ottawa-ca", 200, 35, 180, "Montréal–Ottawa coach", "https://www.flixbus.ca/bus-routes/ottawa-on-montreal-pq"],
+  ["new-york", "toronto-ca", 790, 105, 650, "New York–Toronto coach; border delays vary", "https://global.flixbus.com/bus-routes/bus-new-york-ny-toronto-on"],
+  ["philadelphia-us", "miami", 2040, 260, 1550, "Philadelphia–Miami coach itinerary", "https://www.flixbus.com/bus-routes/bus-philadelphia-pa-miami-fl"],
+  ["chicago", "houston-us", 1750, 145, 1500, "Chicago–Houston coach itinerary; transfer may be required", "https://global.flixbus.com/bus-routes/bus-chicago-il-houston-tx"],
+  ["houston-us", "mexico-city-mx", 1900, 120, 1940, "Houston–Mexico City coach itinerary; transfers and border delays vary", "https://www.busbud.com/en/bus-houston-mexico-city/r/9vk1mf-9g3w81"],
+  ["yangon-mm", "mandalay-mm", 630, 25, 600, "Yangon–Mandalay express coach", "https://shwemandalarexpress.com.mm/buses/Yangon/Mandalay?departureDate=2026-12-09&passenger=local&seat=1"],
+  ["yangon-mm", "nay-pyi-taw-mm", 370, 18, 330, "Yangon–Nay Pyi Taw express coach", "https://www.shwemandalarexpress.com.mm/"],
+];
+const northAmericaSoutheastAsiaFlights: NorthAmericaSoutheastAsiaService[] = [
+  ["phoenix-us", "los-angeles", 595, 100, 205, "PHX–LAX nonstop", "https://www.flightsfrom.com/PHX/destinations"],
+  ["phoenix-us", "chicago", 2310, 180, 345, "PHX–ORD nonstop", "https://www.flightsfrom.com/PHX/destinations"],
+  ["phoenix-us", "new-york", 3450, 240, 425, "PHX–JFK nonstop", "https://www.flightsfrom.com/PHX/destinations"],
+  ["phoenix-us", "miami", 3180, 240, 400, "PHX–MIA nonstop", "https://www.flightsfrom.com/PHX/destinations"],
+  ["phoenix-us", "houston-us", 1650, 165, 305, "PHX–HOU nonstop", "https://www.flightsfrom.com/HOU-PHX"],
+  ["philadelphia-us", "boston", 450, 110, 205, "PHL–BOS nonstop", "https://www.flightsfrom.com/PHL/departures?departureDate=2026-12-25"],
+  ["philadelphia-us", "chicago", 1080, 150, 255, "PHL–ORD nonstop", "https://www.flightsfrom.com/PHL/destinations"],
+  ["philadelphia-us", "miami", 1630, 170, 290, "PHL–MIA nonstop", "https://www.flightsfrom.com/PHL/destinations"],
+  ["philadelphia-us", "houston-us", 2150, 195, 335, "PHL–IAH nonstop", "https://www.flightsfrom.com/PHL/departures?departureDate=2026-12-25"],
+  ["philadelphia-us", "phoenix-us", 3350, 240, 415, "PHL–PHX nonstop", "https://www.flightsfrom.com/PHL/departures?departureDate=2026-12-25"],
+  ["philadelphia-us", "los-angeles", 3860, 250, 445, "PHL–LAX nonstop", "https://www.flightsfrom.com/PHL/destinations"],
+  ["philadelphia-us", "san-francisco", 4050, 260, 465, "PHL–SFO nonstop", "https://www.flightsfrom.com/PHL/destinations"],
+  ["toronto-ca", "montre-al-ca", 510, 130, 200, "YYZ–YUL nonstop", "https://www.flightsfrom.com/YYZ/destinations"],
+  ["toronto-ca", "new-york", 590, 180, 220, "YYZ–JFK nonstop", "https://www.flightsfrom.com/YYZ/destinations"],
+  ["ottawa-ca", "toronto-ca", 365, 120, 185, "YOW–YYZ nonstop", "https://www.flightsfrom.com/YOW"],
+  ["ottawa-ca", "montre-al-ca", 150, 120, 175, "YOW–YUL nonstop", "https://www.flightsfrom.com/YOW"],
+  ["ottawa-ca", "new-york", 540, 180, 220, "YOW–EWR nonstop", "https://www.flightsfrom.com/YOW"],
+  ["ottawa-ca", "chicago", 1040, 210, 260, "YOW–ORD nonstop", "https://www.flightsfrom.com/YOW"],
+  ["ottawa-ca", "boston", 500, 185, 210, "YOW–BOS nonstop", "https://www.flightsfrom.com/YOW"],
+  ["ottawa-ca", "calgary-ca", 2880, 250, 385, "YOW–YYC nonstop", "https://www.flightsfrom.com/YOW"],
+  ["calgary-ca", "montre-al-ca", 3010, 260, 385, "YYC–YUL nonstop", "https://www.flightsfrom.com/YYC/departures?departureDate=2026-12-24"],
+  ["calgary-ca", "los-angeles", 1940, 230, 335, "YYC–LAX nonstop", "https://www.flightsfrom.com/YYC"],
+  ["calgary-ca", "new-york", 3280, 300, 400, "YYC–JFK nonstop", "https://www.flightsfrom.com/YYC"],
+  ["calgary-ca", "chicago", 2230, 270, 340, "YYC–ORD nonstop", "https://www.flightsfrom.com/YYC"],
+  ["bangkok-th", "phnom-penh-kh", 525, 120, 225, "BKK–KTI nonstop; Phnom Penh airport ground transfer estimated", "https://www.flightsfrom.com/KTI-BKK"],
+  ["kuala-lumpur-my", "phnom-penh-kh", 1050, 130, 275, "KUL–KTI nonstop; Phnom Penh airport ground transfer estimated", "https://www.flightsfrom.com/KUL-KTI"],
+  ["kuala-lumpur-my", "da-nang-vn", 1700, 145, 285, "KUL–DAD nonstop", "https://www.flightsfrom.com/KUL-DAD"],
+  ["kuala-lumpur-my", "kota-bharu-my", 390, 70, 185, "KUL–KBR nonstop", "https://www.flightsfrom.com/KUL-KBR"],
+  ["hanoi-vn", "da-nang-vn", 630, 75, 200, "HAN–DAD nonstop", "https://www.flightsfrom.com/HAN-DAD"],
+  ["yangon-mm", "mandalay-mm", 560, 110, 205, "RGN–MDL nonstop", "https://www.flightsfrom.com/RGN-MDL"],
+  ["yangon-mm", "nay-pyi-taw-mm", 320, 100, 190, "RGN–NYT nonstop", "https://www.flightsfrom.com/RGN-NYT"],
+  ["yangon-mm", "kuala-lumpur-my", 1700, 180, 285, "RGN–KUL nonstop", "https://www.flightsfrom.com/RGN/destinations"],
+  ["yangon-mm", "hanoi-vn", 1070, 160, 250, "RGN–HAN nonstop", "https://www.flightsfrom.com/RGN/destinations"],
+  ["yangon-mm", "phnom-penh-kh", 1150, 180, 275, "RGN–KTI nonstop; Phnom Penh airport ground transfer estimated", "https://www.flightsfrom.com/KTI"],
+];
+for (const [mode, services] of [["train", northAmericaSoutheastAsiaTrains], ["bus", northAmericaSoutheastAsiaCoaches], ["fly", northAmericaSoutheastAsiaFlights]] as const) {
+  for (const [origin, destination, distance, fare, duration, description, source] of services) {
+    const evidence = `${description}; one-way fare and travel time are estimates, schedules vary`;
+    const existing = connections.filter((edge) => edge.mode === mode &&
+      ((edge.origin === origin && edge.destination === destination) || (edge.origin === destination && edge.destination === origin)));
+    if (existing.some((edge) => edge.sourceUrl)) continue;
+    for (const edge of existing) {
+      edge.distanceKm = distance;
+      edge.costUsd = fare;
+      edge.durationMinutes = duration;
+      edge.evidence = evidence;
+      edge.sourceUrl = source;
+      edge.checkedOn = "2026-12-25";
+    }
+    if (existing.length === 0) {
+      verifiedSources[`${mode}|${origin}|${destination}`] = source;
+      corridor(origin, destination, mode, distance, fare, duration, evidence);
+      for (const edge of connections.slice(-2)) edge.checkedOn = "2026-12-25";
+    }
+  }
+}
+
 // The Ethiopian–Djibouti railway currently requires a change at Dire Dawa.
 // Eastbound typically requires an overnight wait; the reverse connection is
 // shorter. Timetables are date-sensitive and the two tickets are separate.

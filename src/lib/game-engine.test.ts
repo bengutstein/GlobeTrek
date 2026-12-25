@@ -399,6 +399,33 @@ describe("transport validation", () => {
     expect(expandConnection(argentinaBus!).map((edge) => edge.destination)).toEqual(["rosario-ar", "co-rdoba-ar"]);
   });
 
+  it("offers sourced Southeast Asian and North American passenger services in both directions", () => {
+    for (const [origin, destination, mode] of [
+      ["bangkok-th", "phnom-penh-kh", "fly"],
+      ["hanoi-vn", "da-nang-vn", "fly"],
+      ["yangon-mm", "mandalay-mm", "train"],
+      ["kuala-lumpur-my", "kota-bharu-my", "train"],
+      ["ottawa-ca", "montre-al-ca", "train"],
+      ["new-york", "toronto-ca", "train"],
+      ["phoenix-us", "los-angeles", "fly"],
+      ["calgary-ca", "chicago", "fly"],
+      ["los-angeles", "phoenix-us", "bus"],
+      ["montre-al-ca", "ottawa-ca", "bus"],
+    ] as const) {
+      for (const [from, to] of [[origin, destination], [destination, origin]]) {
+        const services = getConnections(from, to).filter((edge) => edge.mode === mode && !edge.segments);
+        expect(services, `${from} to ${to}`).toHaveLength(1);
+        expect(services[0].sourceUrl).toMatch(/^https:\/\//);
+        expect(services[0].costUsd).toBeGreaterThan(0);
+        expect(services[0].durationMinutes).toBeGreaterThan(0);
+      }
+    }
+    const californiaTrain = getConnections("los-angeles", "san-francisco").find((edge) => edge.mode === "train");
+    expect(californiaTrain?.evidence).toContain("connecting bus");
+    // The Thailand–Cambodia land border is closed; their air link remains available.
+    expect(getConnections("bangkok-th", "phnom-penh-kh").some((edge) => edge.mode === "bus" && !edge.segments)).toBe(false);
+  });
+
   it("adds direct Asian hub and domestic flights in both directions", () => {
     for (const [origin, destination, airportPair] of [["bangkok-th", "hanoi-vn", "BKK-HAN"], ["kuala-lumpur-my", "kathmandu-np", "KUL-KTM"], ["hong-kong", "taipei-tw", "HKG-TPE"], ["tokyo", "busan-kr", "NRT-PUS"], ["seoul", "ho-chi-minh-city-vn", "ICN-SGN"], ["delhi-in", "mumbai-in", "DEL-BOM"], ["jakarta-id", "surabaya-id", "CGK-SUB"], ["ho-chi-minh-city-vn", "hanoi-vn", "SGN-HAN"], ["bangkok-th", "quezon-city-ph", "BKK-MNL"]]) {
       for (const [from, to] of [[origin, destination], [destination, origin]]) {
