@@ -112,9 +112,16 @@ function ScoringExplanation({ mode }: { mode: GameMode }) {
   return <details className="scoring-explanation">
     <summary>How scoring works</summary>
     <div>
-      <p>Reach your destination to earn up to 1,000 points. Your total fare and travel time have equal base weight; the score also favors a balance between the two.</p>
-      <p>{mode === "daily" ? "Your journey is compared with a generated reference route. That route is not necessarily the best, so a score of 1,000 does not guarantee the optimal journey." : "Your journey is compared with the cheapest and fastest routes on the map. The best balance between cost and time earns 1,000 points."}</p>
-      <p>Stops and distance do not directly affect your score, though they can change your total cost and time. To handle free journeys, the cost comparison adds $25 to both your fare and the benchmark before calculating the score.</p>
+      <p>Cost and travel time each have a 50% base weight. A further 25% imbalance term penalizes a large difference between their relative performance. There is no fixed exchange rate between dollars and hours: both are compared as ratios to a benchmark.</p>
+      <p>{mode === "daily" ? "For the daily puzzle, both benchmarks come from a generated reference route, which is not necessarily the best route. Its baseline loss is zero." : "In practice, the cost benchmark is the cheapest route and the time benchmark is the fastest route. The best-balanced journey sets the baseline loss."}</p>
+      <div className="scoring-formula">
+        <p>Cost ratio = (your fare + $25) ÷ (benchmark fare + $25)</p>
+        <p>Time ratio = your travel time ÷ benchmark time</p>
+        <p>Loss = 0.5 × ln(cost ratio) + 0.5 × ln(time ratio) + 0.25 × |ln(cost ratio) − ln(time ratio)|</p>
+        <p>Score = 1,000 × e<sup>(baseline loss − loss)</sup>, rounded and capped between 0 and 1,000.</p>
+      </div>
+      <p>For example, if a daily reference costs $75 and takes 10 hours, a $175 journey taking 10 hours scores about 595 points. If it takes 20 hours instead, it scores 500.</p>
+      <p>Stops and distance do not directly affect your score, though they can change cost and time. The $25 adjustment keeps free fares usable in the cost ratio.{mode === "daily" && " A daily score of 1,000 does not necessarily mean you found the best route."}</p>
     </div>
   </details>;
 }
