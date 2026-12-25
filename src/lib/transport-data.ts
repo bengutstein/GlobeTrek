@@ -679,6 +679,69 @@ for (const [destination, distance, cost, duration] of singaporeServices) {
   flight("singapore-sg", destination, distance, cost, duration, "Singapore Airlines nonstop service; economy fare and total duration are game estimates");
 }
 
+// Scheduled nonstop airport pairs. Prices are illustrative one-way economy
+// estimates; durations include approximately two hours of airport processing.
+// Quezon City represents Metro Manila, with extra time for travel to MNL.
+const asianFlightServices: [string, string, number, number, number, string][] = [
+  ["bangkok-th", "hong-kong", 1700, 170, 300, "BKK-HKG"],
+  ["bangkok-th", "kuala-lumpur-my", 1220, 115, 245, "BKK-KUL"],
+  ["bangkok-th", "hanoi-vn", 990, 120, 235, "BKK-HAN"],
+  ["bangkok-th", "ho-chi-minh-city-vn", 720, 110, 230, "BKK-SGN"],
+  ["bangkok-th", "da-nang-vn", 850, 120, 230, "BKK-DAD"],
+  ["bangkok-th", "yangon-mm", 600, 125, 215, "BKK-RGN"],
+  ["bangkok-th", "jakarta-id", 2310, 180, 340, "BKK-CGK"],
+  ["bangkok-th", "taipei-tw", 2500, 210, 350, "BKK-TPE"],
+  ["bangkok-th", "seoul", 3670, 300, 435, "BKK-ICN"],
+  ["bangkok-th", "tokyo", 4620, 340, 500, "BKK-NRT"],
+  ["bangkok-th", "shanghai-cn", 2890, 240, 390, "BKK-PVG"],
+  ["bangkok-th", "guangzhou-cn", 1700, 180, 300, "BKK-CAN"],
+  ["bangkok-th", "delhi-in", 2930, 240, 390, "BKK-DEL"],
+  ["bangkok-th", "mumbai-in", 3000, 250, 395, "BKK-BOM"],
+  ["bangkok-th", "quezon-city-ph", 2200, 220, 390, "BKK-MNL"],
+  ["kuala-lumpur-my", "jakarta-id", 1140, 110, 245, "KUL-CGK"],
+  ["kuala-lumpur-my", "medan-id", 320, 90, 190, "KUL-KNO"],
+  ["kuala-lumpur-my", "ho-chi-minh-city-vn", 1040, 115, 240, "KUL-SGN"],
+  ["kuala-lumpur-my", "hanoi-vn", 2060, 170, 325, "KUL-HAN"],
+  ["kuala-lumpur-my", "hong-kong", 2540, 210, 360, "KUL-HKG"],
+  ["kuala-lumpur-my", "delhi-in", 3890, 280, 450, "KUL-DEL"],
+  ["kuala-lumpur-my", "kathmandu-np", 3250, 260, 410, "KUL-KTM"],
+  ["kuala-lumpur-my", "dhaka-bd", 2630, 230, 370, "KUL-DAC"],
+  ["kuala-lumpur-my", "guangzhou-cn", 2580, 220, 365, "KUL-CAN"],
+  ["kuala-lumpur-my", "tokyo", 5400, 380, 550, "KUL-NRT"],
+  ["kuala-lumpur-my", "taipei-tw", 3230, 260, 425, "KUL-TPE"],
+  ["kuala-lumpur-my", "quezon-city-ph", 2500, 220, 395, "KUL-MNL"],
+  ["hong-kong", "taipei-tw", 800, 130, 220, "HKG-TPE"],
+  ["hong-kong", "shanghai-cn", 1230, 160, 275, "HKG-PVG"],
+  ["hong-kong", "beijing-cn", 1970, 200, 335, "HKG-PEK"],
+  ["hong-kong", "hanoi-vn", 870, 150, 230, "HKG-HAN"],
+  ["hong-kong", "kaohsiung-tw", 660, 120, 215, "HKG-KHH"],
+  ["hong-kong", "quezon-city-ph", 1130, 160, 310, "HKG-MNL"],
+  ["tokyo", "taipei-tw", 2100, 190, 355, "NRT-TPE"],
+  ["tokyo", "shanghai-cn", 1800, 210, 325, "NRT-PVG"],
+  ["tokyo", "hanoi-vn", 3700, 290, 450, "NRT-HAN"],
+  ["tokyo", "ho-chi-minh-city-vn", 4340, 310, 490, "NRT-SGN"],
+  ["tokyo", "busan-kr", 980, 150, 265, "NRT-PUS"],
+  ["tokyo", "quezon-city-ph", 3000, 250, 460, "NRT-MNL"],
+  ["seoul", "taipei-tw", 1460, 165, 275, "ICN-TPE"],
+  ["seoul", "shanghai-cn", 870, 150, 245, "ICN-PVG"],
+  ["seoul", "hanoi-vn", 2700, 220, 385, "ICN-HAN"],
+  ["seoul", "ho-chi-minh-city-vn", 3590, 260, 435, "ICN-SGN"],
+  ["seoul", "quezon-city-ph", 2600, 220, 405, "ICN-MNL"],
+  ["delhi-in", "mumbai-in", 1150, 90, 260, "DEL-BOM"],
+  ["delhi-in", "bengaluru-in", 1740, 115, 295, "DEL-BLR"],
+  ["delhi-in", "kolkata-in", 1310, 95, 255, "DEL-CCU"],
+  ["jakarta-id", "surabaya-id", 690, 85, 205, "CGK-SUB"],
+  ["jakarta-id", "medan-id", 1410, 105, 255, "CGK-KNO"],
+  ["ho-chi-minh-city-vn", "hanoi-vn", 1150, 95, 255, "SGN-HAN"],
+  ["ho-chi-minh-city-vn", "da-nang-vn", 610, 75, 205, "SGN-DAD"],
+];
+for (const [origin, destination, distance, fare, duration, airportPair] of asianFlightServices) {
+  if (connections.some((edge) => edge.origin === origin && edge.destination === destination && edge.mode === "fly")) throw new Error(`Duplicate Asian flight: ${origin} -> ${destination}`);
+  verifiedSources[`fly|${origin}|${destination}`] = `https://www.flightsfrom.com/${airportPair}`;
+  const airportAccess = origin === "quezon-city-ph" || destination === "quezon-city-ph" ? "; Quezon City uses Manila airport, with ground transfer included as an estimate" : "";
+  flight(origin, destination, distance, fare, duration, `${airportPair} nonstop; one-way fare and total duration including airport processing are estimates; schedules vary${airportAccess}`);
+}
+
 verifiedSources["fly|buenos-aires-ar|santiago-cl"] = "https://www.latamairlines.com/ar/es/destinos/chile/vuelos-desde-buenos-aires-a-santiago";
 flight("buenos-aires-ar", "santiago-cl", 1140, 200, 270, "LATAM nonstop EZE–SCL; fare and airport processing are estimates");
 verifiedSources["fly|sa-o-paulo-br|buenos-aires-ar"] = "https://www.latamairlines.com/br/pt/destinos/argentina/voos-de-sao-paulo-para-buenos-aires";

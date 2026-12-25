@@ -275,6 +275,20 @@ describe("transport validation", () => {
     expect(getConnections("johannesburg-za", "durban-za").some((edge) => edge.mode === "train")).toBe(false);
   });
 
+  it("adds direct Asian hub and domestic flights in both directions", () => {
+    for (const [origin, destination, airportPair] of [["bangkok-th", "hanoi-vn", "BKK-HAN"], ["kuala-lumpur-my", "kathmandu-np", "KUL-KTM"], ["hong-kong", "taipei-tw", "HKG-TPE"], ["tokyo", "busan-kr", "NRT-PUS"], ["seoul", "ho-chi-minh-city-vn", "ICN-SGN"], ["delhi-in", "mumbai-in", "DEL-BOM"], ["jakarta-id", "surabaya-id", "CGK-SUB"], ["ho-chi-minh-city-vn", "hanoi-vn", "SGN-HAN"], ["bangkok-th", "quezon-city-ph", "BKK-MNL"]]) {
+      for (const [from, to] of [[origin, destination], [destination, origin]]) {
+        const flights = getConnections(from, to).filter((edge) => edge.mode === "fly");
+        expect(flights).toHaveLength(1);
+        expect(flights[0].sourceUrl).toBe(`https://www.flightsfrom.com/${airportPair}`);
+        expect(flights[0].costUsd).toBeGreaterThan(0);
+        expect(flights[0].durationMinutes).toBeGreaterThan(120);
+        expect(validateMove(from, to, "fly", [from], 0).valid).toBe(true);
+      }
+    }
+    expect(getConnections("bangkok-th", "quezon-city-ph").find((edge) => edge.mode === "fly")?.evidence).toContain("Quezon City uses Manila airport");
+  });
+
   it("adds Asian passenger rail, road and walking connections without crossing water or closed borders", () => {
     for (const [origin, destination] of [["seoul", "busan-kr"], ["beijing-cn", "tianjin-cn"], ["taipei-tw", "kaohsiung-tw"], ["delhi-in", "mumbai-in"], ["jakarta-id", "bandung-id"], ["tbilisi-ge", "yerevan-am"], ["dhaka-bd", "khulna-bd"], ["bangkok-th", "kuala-lumpur-my"]]) {
       const outbound = getConnections(origin, destination).find((edge) => edge.mode === "train");
