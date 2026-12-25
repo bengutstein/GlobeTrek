@@ -809,11 +809,39 @@ const americasFlightServices: [string, string, number, number, number, string, s
   ["panama-city-pa", "mexico-city-mx", 2423, 250, 365, "PTY–MEX", "https://www.flightsfrom.com/PTY-MEX"],
   ["panama-city-pa", "new-york", 3572, 320, 440, "PTY–JFK", "https://www.flightsfrom.com/PTY-JFK"],
   ["panama-city-pa", "houston-us", 2872, 300, 395, "PTY–IAH", "https://www.flightsfrom.com/PTY-IAH"],
+  ["guatemala-city-gt", "mexico-city-mx", 1050, 160, 250, "GUA–MEX", "https://www.flightsfrom.com/GUA-MEX"],
+  ["guatemala-city-gt", "guadalajara-mx", 1500, 180, 300, "GUA–GDL", "https://www.flightsfrom.com/GUA-GDL"],
+  ["guatemala-city-gt", "los-angeles", 3550, 260, 440, "GUA–LAX", "https://www.flightsfrom.com/GUA-LAX"],
+  ["guatemala-city-gt", "san-francisco", 3900, 280, 480, "GUA–SFO", "https://www.flightsfrom.com/GUA-SFO"],
+  ["guatemala-city-gt", "houston-us", 1790, 220, 305, "GUA–IAH", "https://www.flightsfrom.com/GUA-IAH"],
+  ["guatemala-city-gt", "chicago", 3070, 250, 410, "GUA–ORD", "https://www.flightsfrom.com/GUA-ORD"],
+  ["guatemala-city-gt", "new-york", 3300, 260, 420, "GUA–JFK", "https://www.flightsfrom.com/GUA-JFK"],
+  ["guatemala-city-gt", "montre-al-ca", 3700, 310, 460, "GUA–YUL", "https://www.flightsfrom.com/GUA-YUL"],
+  ["guatemala-city-gt", "managua-ni", 575, 170, 205, "GUA–MGA", "https://www.flightsfrom.com/GUA-MGA"],
+  ["guatemala-city-gt", "santo-domingo-do", 2100, 220, 330, "GUA–SDQ", "https://www.flightsfrom.com/GUA-SDQ"],
+  ["managua-ni", "houston-us", 2170, 250, 330, "MGA–IAH", "https://www.flightsfrom.com/MGA-IAH"],
+  ["managua-ni", "mexico-city-mx", 1650, 220, 290, "MGA–MEX", "https://www.flightsfrom.com/MGA-MEX"],
+  ["managua-ni", "montre-al-ca", 3940, 350, 440, "MGA–YUL", "https://www.flightsfrom.com/MGA-YUL"],
+  ["tegucigalpa-hn", "miami", 1700, 260, 360, "XPL–MIA", "https://www.flightsfrom.com/XPL-MIA"],
+  ["tegucigalpa-hn", "houston-us", 1910, 290, 400, "XPL–IAH", "https://www.flightsfrom.com/XPL-IAH"],
+  ["tegucigalpa-hn", "panama-city-pa", 1010, 250, 330, "XPL–PTY", "https://www.flightsfrom.com/XPL-PTY"],
+  ["tegucigalpa-hn", "mexico-city-mx", 1370, 250, 355, "XPL–MEX", "https://www.flightsfrom.com/XPL-MEX"],
+  ["tegucigalpa-hn", "madrid", 8400, 700, 810, "XPL–MAD", "https://www.flightsfrom.com/XPL-MAD"],
+  ["tegucigalpa-hn", "barcelona", 9000, 720, 850, "XPL–BCN", "https://www.flightsfrom.com/XPL-BCN"],
+  ["panama-city-pa", "havana-cu", 1590, 260, 300, "PTY–HAV", "https://www.flightsfrom.com/PTY-HAV"],
+  ["panama-city-pa", "santo-domingo-do", 1480, 240, 275, "PTY–SDQ", "https://www.flightsfrom.com/PTY-SDQ"],
+  ["panama-city-pa", "santiago-de-los-caballeros-do", 1495, 250, 280, "PTY–STI", "https://www.flightsfrom.com/PTY-STI"],
+  ["panama-city-pa", "san-juan-port", 1740, 260, 320, "PTY–SJU", "https://www.flightsfrom.com/PTY-SJU"],
+  ["panama-city-pa", "los-angeles", 4850, 350, 550, "PTY–LAX", "https://www.flightsfrom.com/PTY-LAX"],
+  ["panama-city-pa", "san-francisco", 5350, 380, 570, "PTY–SFO", "https://www.flightsfrom.com/PTY-SFO"],
+  ["panama-city-pa", "chicago", 3740, 320, 460, "PTY–ORD", "https://www.flightsfrom.com/PTY-ORD"],
+  ["panama-city-pa", "guayaquil-ec", 1200, 210, 250, "PTY–GYE", "https://www.flightsfrom.com/PTY-GYE"],
 ];
 for (const [origin, destination, distance, fare, duration, airportPair, source] of americasFlightServices) {
   if (connections.some((edge) => edge.origin === origin && edge.destination === destination && edge.mode === "fly")) throw new Error(`Duplicate Americas flight: ${origin} -> ${destination}`);
   verifiedSources[`fly|${origin}|${destination}`] = source;
-  flight(origin, destination, distance, fare, duration, `${airportPair} nonstop; one-way fare and total duration including airport processing are estimates; schedules vary`);
+  const airportAccess = origin === "tegucigalpa-hn" || destination === "tegucigalpa-hn" ? "; Tegucigalpa uses Palmerola airport near Comayagua, with ground transfer estimated" : origin === "san-juan-port" || destination === "san-juan-port" ? "; San Juan airport-to-pier ground transfer estimated" : "";
+  flight(origin, destination, distance, fare, duration, `${airportPair} nonstop; one-way fare and total duration including airport processing are estimates; schedules vary${airportAccess}`);
 }
 
 const addisServices: [string, number, number, number, string][] = [

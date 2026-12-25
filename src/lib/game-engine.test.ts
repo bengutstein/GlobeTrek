@@ -242,6 +242,25 @@ describe("transport validation", () => {
     expect(getConnections("panama-city-pa", "bogota-co").some((edge) => edge.mode === "walk" || edge.mode === "bus")).toBe(false);
   });
 
+  it("connects Central American cities to major hubs and the Caribbean", () => {
+    for (const [origin, destination, pair] of [
+      ["guatemala-city-gt", "houston-us", "GUA-IAH"], ["guatemala-city-gt", "managua-ni", "GUA-MGA"],
+      ["managua-ni", "mexico-city-mx", "MGA-MEX"], ["tegucigalpa-hn", "panama-city-pa", "XPL-PTY"],
+      ["tegucigalpa-hn", "madrid", "XPL-MAD"], ["panama-city-pa", "santo-domingo-do", "PTY-SDQ"],
+      ["panama-city-pa", "san-juan-port", "PTY-SJU"], ["panama-city-pa", "los-angeles", "PTY-LAX"],
+    ]) {
+      for (const [from, to] of [[origin, destination], [destination, origin]]) {
+        const flights = getConnections(from, to).filter((edge) => edge.mode === "fly");
+        expect(flights).toHaveLength(1);
+        expect(flights[0].sourceUrl).toBe(`https://www.flightsfrom.com/${pair}`);
+        expect(validateMove(from, to, "fly", [from], 0).valid).toBe(true);
+      }
+    }
+    const honduras = getConnections("tegucigalpa-hn", "panama-city-pa").find((edge) => edge.mode === "fly");
+    expect(honduras?.evidence).toContain("ground transfer");
+    expect(honduras?.durationMinutes).toBeGreaterThan(300);
+  });
+
   it("offers Los Angeles flights to European hubs in both directions", () => {
     for (const destination of ["london", "paris", "amsterdam", "rome", "frankfurt-am-main-de", "munich-de", "dublin", "madrid"]) {
       const outgoing = getConnections("los-angeles", destination).find((edge) => edge.mode === "fly");

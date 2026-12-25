@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeftRight,
   ArrowRight,
@@ -11,6 +11,7 @@ import {
   Copy,
   Footprints,
   Globe2,
+  CircleHelp,
   LocateFixed,
   MapPin,
   Plane,
@@ -108,6 +109,13 @@ function readStored<T>(key: string, fallback: T): T {
   }
 }
 
+function openRulesDialog(dialog: HTMLDialogElement | null) {
+  if (!dialog || dialog.open) return;
+  dialog.showModal();
+  dialog.querySelector<HTMLElement>("#rules-title")?.focus({ preventScroll: true });
+  dialog.scrollTop = 0;
+}
+
 function ScoringExplanation({ mode }: { mode: GameMode }) {
   return <details className="scoring-explanation">
     <summary>How scoring works</summary>
@@ -121,6 +129,7 @@ function ScoringExplanation({ mode }: { mode: GameMode }) {
 }
 
 export default function GamePage() {
+  const rulesDialog = useRef<HTMLDialogElement>(null);
   const [challenge, setChallenge] = useState(() => generateDailyChallenge(new Date()));
   const [mode, setMode] = useState<GameMode>("daily");
   const [legs, setLegs] = useState<Connection[]>(() => readDailyLegs(challenge));
@@ -136,6 +145,12 @@ export default function GamePage() {
   const [helpModes, setHelpModes] = useState<TransportMode[]>(HELP_MODES);
   const [routeResult, setRouteResult] = useState<{ key: string; result: BestRouteResult | null } | null>(null);
   const [routeView, setRouteView] = useState<"best" | "yours">("best");
+
+  useEffect(() => {
+    const dialog = rulesDialog.current;
+    openRulesDialog(dialog);
+    return () => { if (dialog?.open) dialog.close(); };
+  }, []);
 
   const origin = getCity(challenge.origin)!;
   const destination = getCity(challenge.destination)!;
@@ -346,12 +361,30 @@ export default function GamePage() {
   const displayedStreak = stats.completedDates.includes(challenge.date) || stats.completedDates.includes(yesterday.toISOString().slice(0, 10)) ? stats.currentStreak : 0;
 
   return <main className="app-shell">
+    <dialog ref={rulesDialog} className="rules-dialog" aria-labelledby="rules-title" aria-describedby="rules-intro">
+      <div className="rules-content">
+        <p className="rules-kicker">WELCOME TO GLOBALTOURIST</p>
+        <h2 id="rules-title" tabIndex={-1}>See the world, one stop at a time.</h2>
+        <p id="rules-intro" className="rules-intro">Get from your starting city to your destination while balancing the cost and time of your journey.</p>
+        <ol className="rules-list">
+          <li><strong>Choose your next city.</strong> Tap the map or use the list of available connections.</li>
+          <li><strong>Pick how to travel.</strong> Compare the estimated cost and time, then confirm your move.</li>
+          <li><strong>Plan your route.</strong> You have up to {MAX_LEGS} legs and cannot revisit a city. Bus journeys count the mapped stops they pass through; walking counts as one leg.</li>
+          <li><strong>Reach your destination.</strong> Your score rewards a balance of cost and time. Explore the daily route or try a random practice journey.</li>
+        </ol>
+        <p className="rules-note">Routes, fares and travel times are game estimates.</p>
+        <button type="button" className="rules-dismiss" onClick={() => rulesDialog.current?.close()}>Start exploring <ArrowRight size={18} /></button>
+      </div>
+    </dialog>
     <header className="topbar">
       <a className="brand" href="#top" aria-label="GlobalTourist home"><span className="brand-mark"><Globe2 size={21} strokeWidth={1.7} /></span><span>Global<span>Tourist</span></span></a>
       <div className="topbar-center"><span className="topbar-kicker">The travel game</span><span className="topbar-divider" /><span className="issue-number">{mode === "daily" ? `No. ${challenge.number}` : "Practice"}</span></div>
-      <button className={`mode-switch ${mode === "practice" ? "mode-switch--practice" : ""}`} onClick={mode === "daily" ? startPractice : returnToDaily}>
-        <RotateCcw size={15} />{mode === "daily" ? "Practice" : "Daily puzzle"}
-      </button>
+      <div className="topbar-actions">
+        <button type="button" className="rules-open" aria-label="How to play" title="How to play" onClick={() => openRulesDialog(rulesDialog.current)}><CircleHelp size={19} /></button>
+        <button className={`mode-switch ${mode === "practice" ? "mode-switch--practice" : ""}`} onClick={mode === "daily" ? startPractice : returnToDaily}>
+          <RotateCcw size={15} />{mode === "daily" ? "Practice" : "Daily puzzle"}
+        </button>
+      </div>
     </header>
 
     <section className="trip-heading" id="top">
