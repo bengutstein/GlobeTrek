@@ -241,18 +241,19 @@ a { color: inherit; text-decoration: none; }
 .map-connections-toggle { position: absolute; z-index: 500; top: 38px; right: 12px; width: 44px; height: 44px; padding: 0; border: 1px solid rgba(57, 78, 65, 0.25); border-radius: 6px; background: rgba(255, 254, 250, 0.96); box-shadow: 0 2px 8px rgba(37, 54, 44, 0.1); color: #254c3e; font-size: 21px; font-weight: 700; cursor: pointer; }
 .map-connections-toggle[aria-pressed="true"] { border-color: #356e5c; background: #e7f1e9; }
 .map-connections-toggle:focus-visible { outline: 3px solid #356e5c; outline-offset: 2px; }
-.map-current-tag { position: absolute; z-index: 500; right: 14px; bottom: 40px; display: grid; grid-template-columns: 18px auto; align-items: center; column-gap: 6px; min-width: 142px; padding: 9px 11px; border: 1px solid rgba(65, 88, 73, 0.25); background: rgba(249, 251, 246, 0.9); box-shadow: 0 4px 15px rgba(31, 52, 42, 0.11); pointer-events: none; }
+.map-current-tag { position: absolute; z-index: 500; right: 14px; bottom: 40px; display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: center; column-gap: 6px; min-width: 142px; max-width: 150px; padding: 9px 11px; border: 1px solid rgba(65, 88, 73, 0.25); background: rgba(249, 251, 246, 0.9); box-shadow: 0 4px 15px rgba(31, 52, 42, 0.11); pointer-events: none; }
 .map-current-tag svg { grid-row: span 2; color: #b75b42; }
 .map-current-tag > span { color: #849087; font-size: 6px; font-weight: 700; }
-.map-current-tag > strong { color: #27473a; font-family: "Iowan Old Style", "Baskerville", Georgia, serif; font-size: 13px; font-weight: 500; }
+.map-current-tag > strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #27473a; font-family: "Iowan Old Style", "Baskerville", Georgia, serif; font-size: 13px; font-weight: 500; }
 .map-travel-status { position: absolute; z-index: 500; top: 43px; left: 13px; display: flex; align-items: center; gap: 7px; padding: 7px 9px; border: 1px solid rgba(40, 84, 65, 0.18); background: rgba(248, 251, 246, 0.93); color: #335e49; font-size: 7px; font-weight: 700; letter-spacing: 0.6px; }
 .travel-status-pulse { width: 6px; height: 6px; border-radius: 50%; background: #4b9a70; animation: status-pulse 700ms ease-in-out infinite alternate; }
-.map-legend { position: absolute; z-index: 500; bottom: 12px; left: 12px; display: flex; flex-wrap: wrap; max-width: calc(100% - 24px); gap: 11px; padding: 7px 9px; border: 1px solid rgba(64, 83, 69, 0.19); background: rgba(248, 250, 245, 0.86); color: #53675c; font-size: 7px; font-weight: 700; pointer-events: none; }
-.map-mode-key { position: absolute; z-index: 500; bottom: 48px; left: 12px; display: flex; flex-wrap: wrap; gap: 6px 10px; max-width: calc(100% - 24px); padding: 7px 9px; border: 1px solid rgba(64, 83, 69, 0.19); border-radius: 4px; background: rgba(255, 254, 250, 0.94); color: #344d40; font-size: 10px; font-weight: 600; pointer-events: none; }
+.map-key-stack { position: absolute; z-index: 500; bottom: 18px; left: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: calc(100% - 180px); pointer-events: none; }
+.map-legend { display: flex; flex-wrap: wrap; max-width: 100%; gap: 11px; padding: 7px 9px; border: 1px solid rgba(64, 83, 69, 0.19); background: rgba(248, 250, 245, 0.86); color: #53675c; font-size: 7px; font-weight: 700; pointer-events: none; }
+.map-mode-key { display: flex; flex-wrap: wrap; gap: 6px 10px; max-width: 100%; padding: 7px 9px; border: 1px solid rgba(64, 83, 69, 0.19); border-radius: 4px; background: rgba(255, 254, 250, 0.94); color: #344d40; font-size: 10px; font-weight: 600; pointer-events: none; }
 .map-mode-key:empty { display: none; }
-.map-mode-key span { display: inline-flex; align-items: center; gap: 4px; }
+.map-mode-key span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .map-mode-key svg { flex: 0 0 30px; }
-.map-legend span { display: flex; align-items: center; gap: 5px; }
+.map-legend span { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
 .map-legend i { width: 7px; height: 7px; border: 1px solid #6b8f7b; border-radius: 50%; background: #f8fbf6; }
 .map-legend .legend-reachable { border-color: #356e5c; background: #356e5c; }
 .map-legend .legend-unreachable { border-color: #a8aeaa; background: #a8aeaa; }
@@ -390,7 +391,7 @@ a { color: inherit; text-decoration: none; }
   .map-frame { height: min(57svh, 540px); min-height: 360px; }
   .map-topline { top: 10px; left: 10px; right: 10px; font-size: 6px; }
   .map-current-tag { right: 9px; bottom: 39px; min-width: 124px; padding: 7px 8px; }
-  .map-legend { bottom: 9px; left: 8px; gap: 8px; padding: 6px 7px; font-size: 6px; }
+  .map-legend { gap: 8px; padding: 6px 7px; font-size: 6px; }
   .map-caption { align-items: flex-start; flex-direction: column; justify-content: center; gap: 4px; min-height: 39px; }
   .map-scale-note { align-self: flex-end; }
   .help-toolbar { flex-wrap: wrap; gap: 7px 10px; }
@@ -472,7 +473,8 @@ a { color: inherit; text-decoration: none; }
   .map-current-tag { top: 11px; right: 11px; bottom: auto; min-width: 0; max-width: 48%; padding: 8px 10px; border-radius: 7px; }
   .map-current-tag > span { font-size: 9px; }
   .map-current-tag > strong { overflow: hidden; font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
-  .map-legend { bottom: 11px; left: 11px; gap: 10px; padding: 7px 9px; border-radius: 6px; font-size: 9px; letter-spacing: 0.2px; }
+  .map-key-stack { bottom: 20px; left: 11px; max-width: calc(100% - 22px); }
+  .map-legend { gap: 10px; padding: 7px 9px; border-radius: 6px; font-size: 9px; letter-spacing: 0.2px; }
   .map-travel-status { top: 111px; left: 11px; font-size: 9px; }
   .map-caption { display: block; min-height: 0; padding: 8px 2px 2px; color: #6d7c72; font-size: 12px; }
   .caption-number, .map-scale-note { display: none; }
@@ -654,7 +656,7 @@ body { background: var(--paper); font-family: -apple-system, BlinkMacSystemFont,
   .map-frame .leaflet-control-zoom { border-radius: 7px !important; }
   .map-loading { min-height: 270px; }
   .map-current-tag, .map-legend, .map-mode-key { border-color: rgba(57, 78, 65, 0.15); border-radius: 6px; background: rgba(255, 254, 250, 0.96); box-shadow: 0 2px 8px rgba(37, 54, 44, 0.1); }
-  .map-mode-key { bottom: 49px; gap: 5px 9px; font-size: 10px; }
+  .map-mode-key { gap: 5px 9px; font-size: 10px; }
   .map-caption { padding: 9px 1px 1px; color: #6b766c; font-size: 12px; }
   .help-toolbar { margin-top: 11px; }
   .help-toggle { justify-content: flex-start; min-height: 44px; padding: 0 12px; border-color: #c6d0c3; border-radius: 4px; background: transparent; font-size: 13px; }
