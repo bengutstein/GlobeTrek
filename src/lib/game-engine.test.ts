@@ -9,6 +9,38 @@ import { generatePracticeRoute } from "./practice-challenge";
 import { cities, expandConnection, getCity, getConnections, getOutgoingConnections, transportConnections } from "./transport-data";
 
 describe("transport validation", () => {
+  it("offers sourced European trains, coaches and regional flights in both directions", () => {
+    for (const [origin, destination, mode] of [
+      ["berlin", "prague-cz", "train"],
+      ["vienna-at", "budapest-hu", "train"],
+      ["naples-it", "palermo-it", "train"],
+      ["madrid", "valencia-es", "bus"],
+      ["zagreb-hr", "sarajevo-ba", "bus"],
+      ["vienna-at", "sarajevo-ba", "fly"],
+      ["prague-cz", "krako-w-pl", "fly"],
+    ] as const) {
+      for (const [from, to] of [[origin, destination], [destination, origin]]) {
+        const services = getConnections(from, to).filter((edge) => edge.mode === mode && !edge.segments);
+        expect(services, `${from} to ${to}`).toHaveLength(1);
+        expect(services[0].sourceUrl).toMatch(/^https:\/\//);
+        expect(services[0].durationMinutes).toBeGreaterThan(0);
+        expect(services[0].costUsd).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("counts intermediate cities on European coach journeys", () => {
+    for (const [from, to, stops] of [
+      ["madrid", "barcelona", ["zaragoza-es", "barcelona"]],
+      ["paris", "marseille-fr", ["lyon", "marseille-fr"]],
+      ["berlin", "vienna-at", ["prague-cz", "vienna-at"]],
+    ] as const) {
+      const bus = getConnections(from, to).find((edge) => edge.mode === "bus");
+      expect(bus).toBeDefined();
+      expect(expandConnection(bus!).map((edge) => edge.destination)).toEqual(stops);
+    }
+  });
+
   it("removes Queens from the map, search and transport network", () => {
     expect(getCity("queens-us")).toBeUndefined();
     expect(cities.some((city) => city.id === "queens-us")).toBe(false);
@@ -329,7 +361,7 @@ describe("transport validation", () => {
       expect(reverse?.sourceUrl).toBe(forward?.sourceUrl);
       expect(forward?.evidence).toContain("estimate");
     }
-    expect(getConnections("johannesburg-za", "cape-town-za").find((edge) => edge.mode === "bus")?.evidence).toContain("not independently verified");
+    expect(getConnections("johannesburg-za", "cape-town-za").find((edge) => edge.mode === "bus")?.sourceUrl).toContain("intercape.co.za");
     const walk = getConnections("cairo-eg", "alexandria-eg").find((edge) => edge.mode === "walk");
     expect(walk?.costUsd).toBe(0);
     expect(walk?.evidence).toContain("not independently verified");
@@ -337,6 +369,34 @@ describe("transport validation", () => {
     expect(getConnections("casablanca-ma", "algiers-dz").some((edge) => edge.mode === "bus" || edge.mode === "walk")).toBe(false);
     expect(getConnections("kinshasa-cd", "brazzaville-cg").some((edge) => edge.mode === "bus" || edge.mode === "walk")).toBe(false);
     expect(getConnections("johannesburg-za", "durban-za").some((edge) => edge.mode === "train")).toBe(false);
+  });
+
+  it("adds documented regional services across South America and Africa", () => {
+    for (const [origin, destination, mode] of [
+      ["bogota-co", "medelli-n-co", "fly"],
+      ["lima-pe", "arequipa-pe", "fly"],
+      ["santa-cruz-de-la-sierra-bo", "la-paz-bo", "fly"],
+      ["nairobi-ke", "kampala-ug", "fly"],
+      ["johannesburg-za", "durban-za", "fly"],
+      ["accra-gh", "kumasi-gh", "fly"],
+      ["nairobi-ke", "kampala-ug", "bus"],
+      ["harare-zw", "lusaka-zm", "bus"],
+      ["algiers-dz", "te-bessa-dz", "train"],
+    ] as const) {
+      for (const [from, to] of [[origin, destination], [destination, origin]]) {
+        const options = getConnections(from, to).filter((edge) => edge.mode === mode && !edge.segments);
+        expect(options, `${from} to ${to}`).toHaveLength(1);
+        expect(options[0].sourceUrl).toMatch(/^https:\/\//);
+        expect(options[0].costUsd).toBeGreaterThan(0);
+        expect(options[0].durationMinutes).toBeGreaterThan(0);
+      }
+    }
+    const east = getConnections("addis-ababa-et", "djibouti-dj").find((edge) => edge.mode === "train");
+    const west = getConnections("djibouti-dj", "addis-ababa-et").find((edge) => edge.mode === "train");
+    expect(east?.evidence).toContain("change");
+    expect(east!.durationMinutes).toBeGreaterThan(west!.durationMinutes);
+    const argentinaBus = getConnections("buenos-aires-ar", "co-rdoba-ar").find((edge) => edge.mode === "bus");
+    expect(expandConnection(argentinaBus!).map((edge) => edge.destination)).toEqual(["rosario-ar", "co-rdoba-ar"]);
   });
 
   it("adds direct Asian hub and domestic flights in both directions", () => {

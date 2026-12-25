@@ -1268,6 +1268,243 @@ for (const [from, to, km, crossing, coordinates, source] of asianPedestrianCross
   }
 }
 
+// Published European passenger services. Fares are representative one-way USD
+// estimates; train and coach times are station-to-station, while flight times
+// include approximately two hours for airport processing. Timetables vary.
+type EuropeanService = [string, string, number, number, number, string, string];
+const europeanTrainServices: EuropeanService[] = [
+  ["london", "birmingham-gb", 190, 35, 85, "London–Birmingham passenger train", "https://www.nationalrail.co.uk/journey-planner/"],
+  ["london", "liverpool-gb", 310, 55, 145, "London–Liverpool passenger train", "https://www.nationalrail.co.uk/journey-planner/"],
+  ["birmingham-gb", "liverpool-gb", 160, 25, 105, "Birmingham–Liverpool passenger train", "https://www.nationalrail.co.uk/journey-planner/"],
+  ["london", "holyhead", 425, 65, 230, "London–Holyhead passenger train", "https://www.seat61.com/Ireland.htm"],
+  ["paris", "marseille-fr", 750, 65, 200, "Paris–Marseille TGV", "https://www.seat61.com/train-travel-in-france"],
+  ["lyon", "marseille-fr", 315, 35, 105, "Lyon–Marseille TGV", "https://www.seat61.com/train-travel-in-france"],
+  ["paris", "turin-it", 740, 80, 350, "Paris–Turin TGV or Frecciarossa", "https://www.seat61.com/trains-and-routes/paris-to-milan-by-train.htm"],
+  ["paris", "milan", 850, 95, 430, "Paris–Milan TGV or Frecciarossa", "https://www.seat61.com/trains-and-routes/paris-to-milan-by-train.htm"],
+  ["barcelona", "marseille-fr", 500, 70, 310, "Barcelona–Marseille cross-border high-speed train", "https://www.seat61.com/trains-and-routes/ave-s100.htm"],
+  ["madrid", "zaragoza-es", 310, 35, 90, "Madrid–Zaragoza high-speed train", "https://www.seat61.com/train-travel-in-spain.htm"],
+  ["zaragoza-es", "barcelona", 310, 35, 90, "Zaragoza–Barcelona high-speed train", "https://www.seat61.com/train-travel-in-spain.htm"],
+  ["madrid", "valencia-es", 390, 35, 115, "Madrid–Valencia high-speed train", "https://www.seat61.com/train-travel-in-spain.htm"],
+  ["madrid", "sevilla-es", 470, 45, 165, "Madrid–Seville high-speed train", "https://www.seat61.com/train-travel-in-spain.htm"],
+  ["madrid", "ma-laga-es", 515, 50, 170, "Madrid–Málaga high-speed train", "https://www.seat61.com/train-travel-in-spain.htm"],
+  ["milan", "turin-it", 145, 25, 55, "Milan–Turin high-speed train", "https://www.seat61.com/train-travel-in-italy.htm"],
+  ["milan", "genoa-it", 150, 20, 105, "Milan–Genoa Intercity train", "https://www.seat61.com/trains-and-routes/trenitalia-intercity-trains.htm"],
+  ["turin-it", "genoa-it", 170, 20, 120, "Turin–Genoa passenger train", "https://www.seat61.com/stations/turin"],
+  ["naples-it", "palermo-it", 710, 55, 575, "Naples–Palermo Intercity train, including the train ferry across the Strait of Messina", "https://www.seat61.com/trains-and-routes/trains-to-sicily.htm"],
+  ["berlin", "hamburg-de", 290, 40, 110, "Berlin–Hamburg ICE", "https://www.seat61.com/international-trains/trains-from-Hamburg.htm"],
+  ["berlin", "prague-cz", 375, 40, 255, "Berlin–Prague EuroCity", "https://www.seat61.com/trains-and-routes/berlin-to-prague-by-train.htm"],
+  ["munich-de", "prague-cz", 440, 40, 340, "Munich–Prague direct train", "https://www.seat61.com/trains-and-routes/munich-to-prague-by-train.htm"],
+  ["vienna-at", "prague-cz", 400, 35, 250, "Vienna–Prague Railjet or ComfortJet", "https://www.seat61.com/international-trains/trains-from-Vienna.htm"],
+  ["vienna-at", "budapest-hu", 250, 30, 175, "Vienna–Budapest Railjet or EuroCity", "https://www.seat61.com/trains-and-routes/vienna-to-budapest-by-train.htm"],
+  ["vienna-at", "munich-de", 440, 50, 250, "Vienna–Munich Railjet", "https://www.seat61.com/european-train-seat-maps"],
+  ["warsaw-pl", "krako-w-pl", 300, 25, 150, "Warsaw–Kraków intercity train", "https://www.seat61.com/international-trains/trains-from-Warsaw.htm"],
+  ["warsaw-pl", "kyiv-ua", 840, 65, 925, "Warsaw–Kyiv overnight sleeper; border checks and schedules vary", "https://www.seat61.com/international-trains/trains-from-Kyiv.htm"],
+  ["hamburg-de", "copenhagen-dk", 490, 50, 285, "Hamburg–Copenhagen EuroCity Express", "https://www.seat61.com/international-trains/trains-from-Hamburg.htm"],
+  ["copenhagen-dk", "go-teborg-se", 320, 45, 215, "Copenhagen–Gothenburg Öresund train", "https://www.seat61.com/international-trains/trains-from-Hamburg.htm"],
+  ["go-teborg-se", "oslo-no", 350, 40, 220, "Gothenburg–Oslo passenger train", "https://www.seat61.com/trains-and-routes/copenhagen-to-oslo-by-train.htm"],
+  ["stockholm-se", "oslo-no", 550, 55, 320, "Stockholm–Oslo SJ train", "https://www.seat61.com/international-trains/trains-from-Stockholm"],
+  ["stockholm-se", "go-teborg-se", 455, 45, 195, "Stockholm–Gothenburg SJ train", "https://www.seat61.com/trains-and-routes/x2000.htm"],
+];
+
+// These are adjacent mapped stops; longer bus itineraries are assembled below
+// from their constituent legs so intermediate cities still count in the game.
+const europeanCoachServices: EuropeanService[] = [
+  ["edinburgh", "liverpool-gb", 507, 40, 630, "Edinburgh–Liverpool coach", "https://global.flixbus.com/bus-routes/bus-edinburgh-liverpool"],
+  ["birmingham-gb", "liverpool-gb", 160, 20, 130, "Birmingham–Liverpool coach", "https://global.flixbus.com/bus-routes/bus-birmingham-liverpool"],
+  ["paris", "lyon", 465, 35, 360, "Paris–Lyon coach", "https://global.flixbus.com/bus-routes/bus-paris-lyon"],
+  ["lyon", "marseille-fr", 315, 25, 245, "Lyon–Marseille coach", "https://global.flixbus.com/bus-routes/bus-lyon-marseille"],
+  ["brussels", "amsterdam", 210, 22, 180, "Brussels–Amsterdam coach", "https://global.flixbus.com/bus-routes/bus-amsterdam-brussels"],
+  ["madrid", "valencia-es", 355, 32, 260, "Madrid–Valencia coach", "https://www.alsa.com/en/bus-stations/madrid-sur-station"],
+  ["barcelona", "valencia-es", 350, 32, 255, "Barcelona–Valencia coach", "https://www.alsa.com/en/bus-schedules"],
+  ["madrid", "zaragoza-es", 320, 30, 230, "Madrid–Zaragoza coach", "https://www.alsa.com/en/madrid-zaragoza-barcelona"],
+  ["zaragoza-es", "barcelona", 310, 28, 225, "Zaragoza–Barcelona coach", "https://www.alsa.com/en/coach/saragossa-barcelona"],
+  ["sevilla-es", "ma-laga-es", 210, 22, 165, "Seville–Málaga coach", "https://www.alsa.com/en/web/bus/route/seville-malaga"],
+  ["milan", "genoa-it", 150, 18, 125, "Milan–Genoa coach", "https://global.flixbus.com/bus-routes/bus-milan-genoa"],
+  ["turin-it", "genoa-it", 170, 20, 145, "Turin–Genoa coach", "https://global.flixbus.com/bus-routes/bus-turin-genoa"],
+  ["berlin", "prague-cz", 350, 30, 270, "Berlin–Prague coach", "https://global.flixbus.com/bus-routes/bus-berlin-prague"],
+  ["munich-de", "prague-cz", 380, 35, 300, "Munich–Prague coach", "https://global.flixbus.com/bus-routes/bus-munich-prague"],
+  ["prague-cz", "vienna-at", 330, 30, 270, "Prague–Vienna coach", "https://global.flixbus.com/bus-routes/bus-prague-vienna"],
+  ["vienna-at", "budapest-hu", 245, 25, 190, "Vienna–Budapest coach", "https://global.flixbus.com/bus-routes/bus-vienna-budapest"],
+  ["vienna-at", "zagreb-hr", 375, 35, 300, "Vienna–Zagreb coach", "https://global.flixbus.com/bus-routes/bus-vienna-zagreb"],
+  ["zagreb-hr", "sarajevo-ba", 400, 40, 480, "Zagreb–Sarajevo coach; border time varies", "https://global.flixbus.com/bus-routes/bus-zagreb-sarajevo"],
+  ["zagreb-hr", "belgrade-rs", 395, 40, 360, "Zagreb–Belgrade coach; border time varies", "https://global.flixbus.com/bus-routes/bus-zagreb-belgrade"],
+  ["sofia-bg", "istanbul", 550, 40, 540, "Sofia–Istanbul coach; border time varies", "https://global.flixbus.com/bus-routes/bus-sofia-istanbul"],
+  ["athens", "sofia-bg", 827, 85, 720, "Athens–Sofia coach; border time varies", "https://global.flixbus.com/bus-routes/bus-athens-sofia"],
+  ["go-teborg-se", "oslo-no", 295, 30, 220, "Gothenburg–Oslo coach", "https://global.flixbus.com/bus-routes/bus-gothenburg-oslo"],
+  ["go-teborg-se", "stockholm-se", 470, 40, 390, "Gothenburg–Stockholm coach", "https://global.flixbus.com/bus-routes/bus-gothenburg-stockholm"],
+  ["warsaw-pl", "krako-w-pl", 295, 25, 270, "Warsaw–Kraków coach", "https://global.flixbus.com/bus-routes/bus-warsaw-krakow"],
+  ["warsaw-pl", "wroc-aw-pl", 355, 30, 300, "Warsaw–Wrocław coach", "https://global.flixbus.com/bus-routes/bus-warsaw-wroclaw"],
+  ["krako-w-pl", "wroc-aw-pl", 275, 25, 230, "Kraków–Wrocław coach", "https://global.flixbus.com/bus-routes/bus-krakow-wroclaw"],
+];
+
+const europeanFlightServices: EuropeanService[] = [
+  ["vienna-at", "sofia-bg", 820, 100, 210, "VIE–SOF nonstop", "https://www.flightsfrom.com/VIE/destinations"],
+  ["vienna-at", "belgrade-rs", 475, 95, 185, "VIE–BEG nonstop", "https://www.flightsfrom.com/VIE/destinations"],
+  ["vienna-at", "sarajevo-ba", 510, 105, 185, "VIE–SJJ nonstop", "https://www.flightsfrom.com/VIE/destinations"],
+  ["vienna-at", "budapest-hu", 215, 95, 175, "VIE–BUD nonstop", "https://www.flightsfrom.com/VIE/destinations"],
+  ["vienna-at", "zagreb-hr", 270, 95, 175, "VIE–ZAG nonstop; service may be seasonal", "https://www.flightsfrom.com/VIE/destinations"],
+  ["vienna-at", "bucharest-ro", 850, 105, 220, "VIE–OTP nonstop", "https://www.flightsfrom.com/VIE/destinations"],
+  ["vienna-at", "frankfurt-am-main-de", 600, 110, 195, "VIE–FRA nonstop", "https://www.flightsfrom.com/VIE/destinations"],
+  ["vienna-at", "berlin", 550, 100, 195, "VIE–BER nonstop", "https://www.flightsfrom.com/VIE/destinations"],
+  ["vienna-at", "stockholm-se", 1250, 120, 225, "VIE–ARN nonstop", "https://www.flightsfrom.com/VIE/destinations"],
+  ["prague-cz", "frankfurt-am-main-de", 410, 100, 180, "PRG–FRA nonstop", "https://www.flightsfrom.com/PRG/destinations"],
+  ["prague-cz", "krako-w-pl", 390, 90, 190, "PRG–KRK nonstop", "https://www.flightsfrom.com/PRG/destinations"],
+  ["prague-cz", "bucharest-ro", 1080, 105, 230, "PRG–OTP nonstop", "https://www.flightsfrom.com/PRG/destinations"],
+  ["prague-cz", "chisinau-md", 1190, 110, 235, "PRG–RMO nonstop", "https://www.flightsfrom.com/PRG/destinations"],
+  ["prague-cz", "palermo-it", 1440, 110, 255, "PRG–PMO nonstop", "https://www.flightsfrom.com/PRG/destinations"],
+  ["prague-cz", "copenhagen-dk", 640, 100, 225, "PRG–CPH nonstop", "https://www.flightsfrom.com/PRG/destinations"],
+  ["rome", "palermo-it", 425, 80, 180, "FCO–PMO nonstop", "https://www.flightsfrom.com/FCO/destinations"],
+  ["rome", "genoa-it", 400, 85, 185, "FCO–GOA nonstop", "https://www.flightsfrom.com/FCO"],
+  ["rome", "valencia-es", 1115, 110, 245, "FCO–VLC nonstop", "https://www.flightsfrom.com/FCO"],
+  ["madrid", "sevilla-es", 390, 80, 195, "MAD–SVQ nonstop", "https://www.flightsfrom.com/MAD"],
+  ["madrid", "ma-laga-es", 430, 80, 200, "MAD–AGP nonstop", "https://www.flightsfrom.com/MAD"],
+  ["warsaw-pl", "frankfurt-am-main-de", 900, 110, 225, "WAW–FRA nonstop", "https://www.flightsfrom.com/WAW/destinations"],
+  ["warsaw-pl", "copenhagen-dk", 670, 105, 205, "WAW–CPH nonstop", "https://www.flightsfrom.com/WAW/destinations"],
+  ["warsaw-pl", "amsterdam", 1100, 110, 235, "WAW–AMS nonstop", "https://www.flightsfrom.com/WAW/destinations"],
+  ["warsaw-pl", "paris", 1370, 120, 255, "WAW–CDG nonstop", "https://www.flightsfrom.com/WAW/destinations"],
+];
+
+for (const [mode, services] of [["train", europeanTrainServices], ["bus", europeanCoachServices], ["fly", europeanFlightServices]] as const) {
+  for (const [origin, destination, distance, fare, duration, description, source] of services) {
+    const evidence = `${description}; estimated one-way fare and travel time; service and schedules vary`;
+    const existing = connections.filter((edge) => edge.mode === mode &&
+      ((edge.origin === origin && edge.destination === destination) || (edge.origin === destination && edge.destination === origin)));
+    // Preserve a previously documented service rather than duplicating it.
+    if (existing.some((edge) => edge.sourceUrl)) continue;
+    for (const edge of existing) {
+      edge.distanceKm = distance;
+      edge.costUsd = fare;
+      edge.durationMinutes = duration;
+      edge.evidence = evidence;
+      edge.sourceUrl = source;
+      edge.checkedOn = "2026-12-25";
+    }
+    if (existing.length === 0) {
+      verifiedSources[`${mode}|${origin}|${destination}`] = source;
+      corridor(origin, destination, mode, distance, fare, duration, evidence);
+      for (const edge of connections.slice(-2)) edge.checkedOn = "2026-12-25";
+    }
+  }
+}
+
+// Regional services are based on published passenger routes. Prices are
+// representative one-way USD estimates, not live quotes; flight durations
+// include approximately two hours at airports unless noted otherwise.
+type SouthAmericaAfricaService = [string, string, number, number, number, string, string];
+const southAmericaAfricaTrainServices: SouthAmericaAfricaService[] = [
+  ["algiers-dz", "te-bessa-dz", 650, 12, 665, "SNTF overnight Algiers–Tébessa passenger train; limited weekly departures", "https://www.sntf.dz/index.php/component/sntf/?dd=20260911&ga=411&gd=37&h1=0000&h2=2359&o=hd&view=train"],
+];
+const southAmericaAfricaCoachServices: SouthAmericaAfricaService[] = [
+  ["trujillo-pe", "quito-ec", 1400, 75, 1400, "Trujillo–Quito international coach; limited departures and border delays vary", "https://www.rome2rio.com/s/Trujillo/Quito"],
+  ["medelli-n-co", "barranquilla-co", 700, 50, 810, "Medellín–Barranquilla coach", "https://www.busbud.com/en/bus-barranquilla-medellin/r/d3fy9e-d345rz"],
+  ["johannesburg-za", "durban-za", 570, 30, 500, "Johannesburg–Durban coach", "https://www.busbud.com/en-za/bus-johannesburg-durban/r/ke7fyn-kdwn4h"],
+  ["johannesburg-za", "cape-town-za", 1400, 55, 1140, "Johannesburg–Cape Town Intercape coach", "https://www.intercape.co.za/cape-town-to-johannesburg-by-bus/"],
+  ["johannesburg-za", "maputo-mz", 550, 40, 580, "Johannesburg–Maputo coach; border delays vary", "https://www.busbud.com/en-za/bus-johannesburg-maputo/r/ke7fyn-kerhm3"],
+  ["harare-zw", "bulawayo-zw", 440, 35, 390, "Harare–Bulawayo coach", "https://www.busbud.com/en/bus-bulawayo-harare/r/kskm67-ksy465"],
+  ["harare-zw", "lusaka-zm", 500, 130, 1140, "Harare–Lusaka coach; border delays vary", "https://www.busbud.com/en-za/bus-harare-lusaka/r/ksy465-ktk07e"],
+  ["nairobi-ke", "mombasa-ke", 490, 22, 525, "Nairobi–Mombasa coach", "https://www.busbud.com/en/bus-mombasa-nairobi/r/kzk0yt-kzf0ty"],
+  ["nairobi-ke", "kampala-ug", 660, 20, 930, "Nairobi–Kampala coach; border delays vary", "https://www.busbud.com/en/bus-nairobi-kampala/r/kzf0ty-s8p1v3"],
+  ["nairobi-ke", "dar-es-salaam-tz", 800, 45, 1010, "Nairobi–Dar es Salaam coach; border delays vary", "https://www.busbud.com/en-za/bus-nairobi-dar-es-salaam/r/kzf0ty-kygcjt"],
+  ["casablanca-ma", "marrakesh-ma", 245, 20, 215, "Casablanca–Marrakech CTM coach", "https://www.busbud.com/fr/bus-casablanca-marrakech/r/evfx4e-evd7cy"],
+  ["accra-gh", "lome-tg", 195, 30, 930, "Accra–Lomé coach; border delays and operator schedules vary", "https://www.busbud.com/en-gb/bus-accra-lome/r/ebzzg0-s10fgg"],
+  ["abidjan-ci", "bouake-ci", 350, 15, 360, "Abidjan–Bouaké UTS coach", "https://uts.monxpress.ci/"],
+];
+const southAmericaAfricaFlightServices: SouthAmericaAfricaService[] = [
+  ["santa-cruz-de-la-sierra-bo", "la-paz-bo", 550, 85, 185, "VVI–LPB nonstop", "https://www.flightsfrom.com/VVI/destinations"],
+  ["santa-cruz-de-la-sierra-bo", "cochabamba-bo", 330, 75, 175, "VVI–CBB nonstop", "https://www.flightsfrom.com/VVI/destinations"],
+  ["santa-cruz-de-la-sierra-bo", "lima-pe", 1900, 180, 290, "VVI–LIM nonstop", "https://www.flightsfrom.com/VVI/destinations"],
+  ["santa-cruz-de-la-sierra-bo", "sa-o-paulo-br", 2000, 190, 300, "VVI–GRU nonstop", "https://www.flightsfrom.com/VVI/destinations"],
+  ["santa-cruz-de-la-sierra-bo", "asuncio-n-py", 1000, 180, 230, "VVI–ASU nonstop", "https://www.flightsfrom.com/VVI/departures?departureDate=2026-12-22"],
+  ["buenos-aires-ar", "co-rdoba-ar", 650, 80, 205, "AEP–COR nonstop", "https://www.flightsfrom.com/AEP/departures?departureDate=2026-12-25"],
+  ["buenos-aires-ar", "mendoza-ar", 980, 100, 235, "AEP–MDZ nonstop", "https://www.flightsfrom.com/AEP/departures?departureDate=2026-12-25"],
+  ["buenos-aires-ar", "rosario-ar", 285, 75, 180, "AEP–ROS nonstop; limited departures", "https://www.flightsfrom.com/AEP/departures?departureDate=2026-12-25"],
+  ["buenos-aires-ar", "montevideo-uy", 220, 150, 175, "AEP–MVD nonstop", "https://www.flightsfrom.com/AEP/departures?departureDate=2026-12-25"],
+  ["quito-ec", "lima-pe", 1340, 160, 255, "UIO–LIM nonstop", "https://www.flightsfrom.com/UIO-LIM"],
+  ["accra-gh", "kumasi-gh", 200, 90, 165, "ACC–KMS nonstop", "https://www.flightsfrom.com/ACC"],
+  ["accra-gh", "abidjan-ci", 420, 170, 185, "ACC–ABJ nonstop", "https://www.flightsfrom.com/ACC"],
+  ["accra-gh", "lome-tg", 170, 150, 165, "ACC–LFW nonstop", "https://www.flightsfrom.com/ACC"],
+  ["accra-gh", "monrovia-lr", 1250, 240, 245, "ACC–ROB nonstop; includes estimated airport ground transfer", "https://www.flightsfrom.com/ACC"],
+  ["accra-gh", "freetown-sl", 1580, 250, 265, "ACC–FNA nonstop; airport-to-city transfer across the estuary estimated", "https://www.flightsfrom.com/ACC"],
+  ["algiers-dz", "oran-dz", 355, 85, 185, "ALG–ORN nonstop", "https://www.flightsfrom.com/ALG"],
+  ["algiers-dz", "tunis-tn", 630, 140, 205, "ALG–TUN nonstop", "https://www.flightsfrom.com/ALG-TUN"],
+  ["oran-dz", "tunis-tn", 985, 160, 230, "ORN–TUN nonstop; limited departures", "https://www.flightsfrom.com/ORN-TUN"],
+  ["bogota-co", "medelli-n-co", 230, 65, 175, "BOG–MDE nonstop", "https://www.flightsfrom.com/BOG/destinations"],
+  ["bogota-co", "cali-co", 280, 65, 180, "BOG–CLO nonstop", "https://www.flightsfrom.com/BOG/destinations"],
+  ["bogota-co", "barranquilla-co", 700, 75, 210, "BOG–BAQ nonstop", "https://www.flightsfrom.com/BOG/destinations"],
+  ["bogota-co", "quito-ec", 730, 155, 215, "BOG–UIO nonstop", "https://www.flightsfrom.com/BOG/destinations"],
+  ["bogota-co", "lima-pe", 1890, 200, 300, "BOG–LIM nonstop", "https://www.flightsfrom.com/BOG/destinations"],
+  ["bogota-co", "santiago-cl", 4240, 280, 480, "BOG–SCL nonstop", "https://www.flightsfrom.com/BOG/destinations"],
+  ["lima-pe", "arequipa-pe", 765, 65, 200, "LIM–AQP nonstop", "https://www.flightsfrom.com/LIM/destinations"],
+  ["lima-pe", "trujillo-pe", 490, 65, 190, "LIM–TRU nonstop", "https://www.flightsfrom.com/LIM/destinations"],
+  ["lima-pe", "santiago-cl", 2450, 190, 325, "LIM–SCL nonstop", "https://www.flightsfrom.com/LIM/destinations"],
+  ["lima-pe", "sa-o-paulo-br", 3470, 240, 400, "LIM–GRU nonstop", "https://www.flightsfrom.com/LIM/destinations"],
+  ["lima-pe", "buenos-aires-ar", 3150, 230, 380, "LIM–AEP nonstop", "https://www.flightsfrom.com/LIM/destinations"],
+  ["sa-o-paulo-br", "rio-de-janeiro-br", 340, 70, 175, "GRU–GIG nonstop", "https://www.flightsfrom.com/GRU/destinations"],
+  ["sa-o-paulo-br", "salvador-br", 1450, 110, 255, "GRU–SSA nonstop", "https://www.flightsfrom.com/GRU/destinations"],
+  ["sa-o-paulo-br", "fortaleza-br", 2370, 150, 315, "GRU–FOR nonstop", "https://www.flightsfrom.com/GRU/destinations"],
+  ["johannesburg-za", "durban-za", 480, 95, 185, "JNB–DUR nonstop", "https://www.flightsfrom.com/JNB/destinations"],
+  ["johannesburg-za", "harare-zw", 960, 180, 220, "JNB–HRE nonstop", "https://www.flightsfrom.com/JNB/destinations"],
+  ["johannesburg-za", "lusaka-zm", 1200, 200, 240, "JNB–LUN nonstop", "https://www.flightsfrom.com/JNB/destinations"],
+  ["johannesburg-za", "maputo-mz", 440, 160, 195, "JNB–MPM nonstop", "https://www.flightsfrom.com/JNB/destinations"],
+  ["johannesburg-za", "nairobi-ke", 2910, 300, 365, "JNB–NBO nonstop", "https://www.flightsfrom.com/JNB/destinations"],
+  ["nairobi-ke", "mombasa-ke", 425, 90, 175, "NBO–MBA nonstop", "https://www.flightsfrom.com/NBO/destinations"],
+  ["nairobi-ke", "kampala-ug", 520, 180, 245, "NBO–EBB nonstop; includes estimated Entebbe–Kampala ground transfer", "https://www.flightsfrom.com/NBO/destinations"],
+  ["nairobi-ke", "dar-es-salaam-tz", 670, 180, 200, "NBO–DAR nonstop", "https://www.flightsfrom.com/NBO/destinations"],
+  ["nairobi-ke", "kigali-rw", 760, 190, 210, "NBO–KGL nonstop", "https://www.flightsfrom.com/NBO/destinations"],
+  ["lagos-ng", "accra-gh", 400, 160, 180, "LOS–ACC nonstop", "https://www.flightsfrom.com/LOS/destinations"],
+  ["lagos-ng", "kano-ng", 830, 110, 190, "LOS–KAN nonstop", "https://www.flightsfrom.com/LOS/destinations"],
+  ["lagos-ng", "casablanca-ma", 3190, 350, 390, "LOS–CMN nonstop", "https://www.flightsfrom.com/LOS/destinations"],
+  ["casablanca-ma", "marrakesh-ma", 220, 100, 170, "CMN–RAK nonstop", "https://www.flightsfrom.com/CMN/destinations"],
+  ["casablanca-ma", "cairo-eg", 3670, 330, 415, "CMN–CAI nonstop", "https://www.flightsfrom.com/CMN/destinations"],
+  ["casablanca-ma", "dakar-sn", 2300, 280, 325, "CMN–DSS nonstop; includes estimated Dakar airport ground transfer", "https://www.flightsfrom.com/CMN/destinations"],
+  ["casablanca-ma", "bamako-ml", 2080, 270, 315, "CMN–BKO nonstop", "https://www.flightsfrom.com/CMN/destinations"],
+  ["casablanca-ma", "tunis-tn", 1660, 220, 265, "CMN–TUN nonstop", "https://www.flightsfrom.com/CMN/destinations"],
+];
+for (const [mode, services] of [["train", southAmericaAfricaTrainServices], ["bus", southAmericaAfricaCoachServices], ["fly", southAmericaAfricaFlightServices]] as const) {
+  for (const [origin, destination, distance, fare, duration, description, source] of services) {
+    const evidence = `${description}; one-way fare and travel time are estimates, schedules vary`;
+    const existing = connections.filter((edge) => edge.mode === mode &&
+      ((edge.origin === origin && edge.destination === destination) || (edge.origin === destination && edge.destination === origin)));
+    if (existing.some((edge) => edge.sourceUrl)) continue;
+    for (const edge of existing) {
+      edge.distanceKm = distance;
+      edge.costUsd = fare;
+      edge.durationMinutes = duration;
+      edge.evidence = evidence;
+      edge.sourceUrl = source;
+      edge.checkedOn = "2026-12-25";
+    }
+    if (existing.length === 0) {
+      verifiedSources[`${mode}|${origin}|${destination}`] = source;
+      corridor(origin, destination, mode, distance, fare, duration, evidence);
+      for (const edge of connections.slice(-2)) edge.checkedOn = "2026-12-25";
+    }
+  }
+}
+
+// The Ethiopian–Djibouti railway currently requires a change at Dire Dawa.
+// Eastbound typically requires an overnight wait; the reverse connection is
+// shorter. Timetables are date-sensitive and the two tickets are separate.
+for (const [origin, destination, duration] of [
+  ["addis-ababa-et", "djibouti-dj", 2580],
+  ["djibouti-dj", "addis-ababa-et", 1440],
+] as const) {
+  verifiedSources[`train|${origin}|${destination}`] = "https://ethiopiarailway.com/train-schedule/";
+  corridor(origin, destination, "train", 750, 60, duration,
+    "Two Ethiopian–Djibouti railway services with a change and separately purchased tickets at Dire Dawa; wait, fare and station transfers are estimates and vary by date", false);
+  connections[connections.length - 1].checkedOn = "2026-12-25";
+}
+
+// These motorway coach corridors pass through mapped intermediate cities.
+// Let the itinerary builder combine the shorter legs and count those stops.
+for (let index = connections.length - 1; index >= 0; index -= 1) {
+  const edge = connections[index];
+  const pair = new Set([edge.origin, edge.destination]);
+  if (edge.mode === "bus" && ((pair.has("madrid") && pair.has("barcelona")) ||
+    (pair.has("paris") && pair.has("marseille-fr")) ||
+    (pair.has("buenos-aires-ar") && pair.has("co-rdoba-ar")))) connections.splice(index, 1);
+}
+
 // These satellite cities overlap their larger neighboring cities on the map.
 // Keep the catalog intact for the curated source data, but remove their edges
 // before building itineraries so no journey passes through a hidden stop.
