@@ -288,6 +288,23 @@ describe("transport validation", () => {
     expect(honduras?.durationMinutes).toBeGreaterThan(300);
   });
 
+  it("connects Mexico City to North American airports in both directions", () => {
+    for (const [destination, airport] of [
+      ["guadalajara-mx", "GDL"], ["new-york", "JFK"], ["boston", "BOS"], ["philadelphia-us", "PHL"],
+      ["chicago", "ORD"], ["miami", "MIA"], ["houston-us", "IAH"], ["phoenix-us", "PHX"],
+      ["los-angeles", "LAX"], ["san-francisco", "SFO"], ["toronto-ca", "YYZ"],
+      ["montre-al-ca", "YUL"], ["calgary-ca", "YYC"],
+    ]) {
+      for (const [from, to] of [["mexico-city-mx", destination], [destination, "mexico-city-mx"]]) {
+        const flights = getConnections(from, to).filter((edge) => edge.mode === "fly");
+        expect(flights).toHaveLength(1);
+        expect(flights[0].sourceUrl).toBe(`https://www.flightsfrom.com/MEX-${airport}`);
+        expect(flights[0].costUsd).toBeGreaterThan(0);
+        expect(validateMove(from, to, "fly", [from], 0).valid).toBe(true);
+      }
+    }
+  });
+
   it("offers Los Angeles flights to European hubs in both directions", () => {
     for (const destination of ["london", "paris", "amsterdam", "rome", "frankfurt-am-main-de", "munich-de", "dublin", "madrid"]) {
       const outgoing = getConnections("los-angeles", destination).find((edge) => edge.mode === "fly");
