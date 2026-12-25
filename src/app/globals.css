@@ -233,7 +233,7 @@ a { color: inherit; text-decoration: none; }
 .traveler-glyph { display: grid; place-items: center; width: 30px; height: 30px; border: 2px solid white; border-radius: 50%; color: white; background: #264e42; box-shadow: 0 2px 9px rgba(19, 49, 37, 0.35); font-size: 16px; animation: traveler-pulse 820ms ease-in-out infinite alternate; }
 .leaflet-tooltip { padding: 5px 8px !important; border: 1px solid #d6dfd6 !important; border-radius: 2px !important; color: #294439 !important; background: rgba(251, 252, 248, 0.96) !important; box-shadow: 0 3px 9px rgba(30, 51, 41, 0.1) !important; font-size: 10px !important; }
 .leaflet-tooltip-top::before { border-top-color: #d6dfd6 !important; }
-.map-connections-toggle { position: absolute; z-index: 500; top: 38px; right: 12px; min-height: 44px; padding: 0 13px; border: 1px solid rgba(57, 78, 65, 0.25); border-radius: 6px; background: rgba(255, 254, 250, 0.96); box-shadow: 0 2px 8px rgba(37, 54, 44, 0.1); color: #254c3e; font-size: 12px; font-weight: 650; cursor: pointer; }
+.map-connections-toggle { position: absolute; z-index: 500; top: 38px; right: 12px; width: 44px; height: 44px; padding: 0; border: 1px solid rgba(57, 78, 65, 0.25); border-radius: 6px; background: rgba(255, 254, 250, 0.96); box-shadow: 0 2px 8px rgba(37, 54, 44, 0.1); color: #254c3e; font-size: 21px; font-weight: 700; cursor: pointer; }
 .map-connections-toggle[aria-pressed="true"] { border-color: #356e5c; background: #e7f1e9; }
 .map-connections-toggle:focus-visible { outline: 3px solid #356e5c; outline-offset: 2px; }
 .map-current-tag { position: absolute; z-index: 500; right: 14px; bottom: 40px; display: grid; grid-template-columns: 18px auto; align-items: center; column-gap: 6px; min-width: 142px; padding: 9px 11px; border: 1px solid rgba(65, 88, 73, 0.25); background: rgba(249, 251, 246, 0.9); box-shadow: 0 4px 15px rgba(31, 52, 42, 0.11); pointer-events: none; }
@@ -462,7 +462,7 @@ a { color: inherit; text-decoration: none; }
   .map-frame { height: clamp(260px, 39svh, 340px); min-height: 260px; border: 1px solid #cddbd2; border-radius: 10px; box-shadow: none; }
   .map-loading { min-height: 260px; }
   .map-topline { display: none; }
-  .map-connections-toggle { top: 11px; right: 11px; }
+  .map-connections-toggle { top: 65px; right: 11px; }
   .leaflet-control-zoom a { width: 44px !important; height: 44px !important; line-height: 44px !important; font-size: 20px !important; }
   .map-current-tag { top: 11px; right: 11px; bottom: auto; min-width: 0; max-width: 48%; padding: 8px 10px; border-radius: 7px; }
   .map-current-tag > span { font-size: 9px; }
