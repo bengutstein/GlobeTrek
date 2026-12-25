@@ -812,7 +812,7 @@ const asianWalkingEstimates: [string, string, number][] = [
   ["tokyo", "yokohama-jp", 35], ["tokyo", "nagoya-jp", 350], ["nagoya-jp", "kyoto-jp", 145], ["kyoto-jp", "osaka", 55],
   ["beijing-cn", "tianjin-cn", 140], ["beijing-cn", "shanghai-cn", 1250], ["shanghai-cn", "guangzhou-cn", 1500],
   ["seoul", "incheon-kr", 40], ["seoul", "daejeon-kr", 175], ["daejeon-kr", "daegu-kr", 155], ["daegu-kr", "busan-kr", 115],
-  ["taipei-tw", "taichung-tw", 175], ["taichung-tw", "tainan-tw", 180], ["tainan-tw", "kaohsiung-tw", 55],
+  ["taipei-tw", "taichung-tw", 175], ["taichung-tw", "tainan-tw", 180], ["tainan-tw", "kaohsiung-tw", 55], ["taichung-tw", "kaohsiung-tw", 235],
   ["jakarta-id", "bandung-id", 180], ["bandung-id", "surabaya-id", 760],
   ["hanoi-vn", "haiphong-vn", 120], ["hanoi-vn", "da-nang-vn", 790], ["da-nang-vn", "ho-chi-minh-city-vn", 970],
   ["delhi-in", "mumbai-in", 1450], ["delhi-in", "kolkata-in", 1550], ["mumbai-in", "bengaluru-in", 1000],
@@ -1079,6 +1079,28 @@ for (const [from, to, km, note] of [
   }
 }
 
+// These crossings have pedestrian facilities, but the full intercity paths,
+// border eligibility and distances are estimates, not walking directions.
+// Draw through the checkpoint instead of suggesting a straight border crossing.
+const asianPedestrianCrossings: [string, string, number, string, GeoPoint, string][] = [
+  ["almaty-kz", "bishkek-kg", 250, "Korday–Ak-Jol", [42.875, 74.606], "https://www.almaty-bishkek.org/uploads/reports/ABEC-BCP-Infrastructure-Kyrgyz-Republic-Report.pdf"],
+  ["delhi-in", "kathmandu-np", 1250, "Sunauli–Belahiya", [27.47, 83.455], "https://trade.ntb.gov.np/travel-essentials/traveling-by-roadentry-points/"],
+  ["bangkok-th", "kuala-lumpur-my", 1500, "Padang Besar", [6.66, 100.32], "https://www.mekongregion.com/hatyai/thailand-malaysia-checkpoints/"],
+  ["hanoi-vn", "guangzhou-cn", 1650, "Lao Cai–Hekou", [22.51, 103.96], "https://www.vietnamtourism.com/en/crossing-the-border-between-vietnam-and-china-routes-and-checkpoints"],
+];
+for (const [from, to, km, crossing, coordinates, source] of asianPedestrianCrossings) {
+  landWalk(from, to, km, Math.round(km / 4 * 60), `Estimated walking journey via ${crossing}; source describes the border crossing only. Full pedestrian route, distance and border access are not independently verified; excludes rest and accommodation`);
+  const waypoint = { ...cityById.get(from)!, coordinates };
+  for (const edge of connections.slice(-2)) {
+    edge.route = [
+      ...routeCoordinates(cityById.get(edge.origin)!, waypoint, "walk"),
+      ...routeCoordinates(waypoint, cityById.get(edge.destination)!, "walk"),
+    ];
+    edge.sourceUrl = source;
+    edge.checkedOn = "2026-12-24";
+  }
+}
+
 // These satellite cities overlap their larger neighboring cities on the map.
 // Keep the catalog intact for the curated source data, but remove their edges
 // before building itineraries so no journey passes through a hidden stop.
@@ -1086,6 +1108,8 @@ const omittedMetroCities = new Set([
   "soweto-za", "ecatepec-de-morelos-mx", "callao-pe", "karaj-ir",
   "caloocan-city-ph", "santo-domingo-oeste-do", "boumerdas-dz",
   "omdurman-sd", "klang-my", "kampung-baru-subang-my", "zarqa-jo", "matola-mz",
+  "yokohama-jp", "incheon-kr", "sharjah-ae", "tainan-tw", "rotterdam-nl",
+  "maracay-ve", "nottingham-gb", "sheffield-gb", "takeo-kh", "haiphong-vn",
 ]);
 for (let index = connections.length - 1; index >= 0; index -= 1) {
   if (omittedMetroCities.has(connections[index].origin) || omittedMetroCities.has(connections[index].destination)) connections.splice(index, 1);

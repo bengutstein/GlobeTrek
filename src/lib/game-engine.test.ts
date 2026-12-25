@@ -18,7 +18,7 @@ describe("transport validation", () => {
   });
 
   it("omits overlapping metro stops without leaving them in itineraries", () => {
-    const removed = new Set(["soweto-za", "ecatepec-de-morelos-mx", "callao-pe", "karaj-ir", "caloocan-city-ph", "santo-domingo-oeste-do", "boumerdas-dz", "omdurman-sd", "klang-my", "kampung-baru-subang-my", "zarqa-jo", "matola-mz"]);
+    const removed = new Set(["soweto-za", "ecatepec-de-morelos-mx", "callao-pe", "karaj-ir", "caloocan-city-ph", "santo-domingo-oeste-do", "boumerdas-dz", "omdurman-sd", "klang-my", "kampung-baru-subang-my", "zarqa-jo", "matola-mz", "yokohama-jp", "incheon-kr", "sharjah-ae", "tainan-tw", "rotterdam-nl", "maracay-ve", "nottingham-gb", "sheffield-gb", "takeo-kh", "haiphong-vn"]);
     for (const id of removed) expect(getCity(id)).toBeUndefined();
     for (const edge of transportConnections) {
       for (const step of expandConnection(edge)) {
@@ -302,7 +302,7 @@ describe("transport validation", () => {
         expect(validateMove(from, to, "bus", [from], 0).valid).toBe(true);
       }
     }
-    for (const [origin, destination] of [["lahore-pk", "faisalabad-pk"], ["dhaka-bd", "ra-jsha-hi-bd"], ["phnom-penh-kh", "takeo-kh"], ["tehran-ir", "isfahan-ir"], ["ankara-tr", "adana-tr"]]) {
+    for (const [origin, destination] of [["lahore-pk", "faisalabad-pk"], ["dhaka-bd", "ra-jsha-hi-bd"], ["taichung-tw", "kaohsiung-tw"], ["tehran-ir", "isfahan-ir"], ["ankara-tr", "adana-tr"]]) {
       const walk = getConnections(origin, destination).find((edge) => edge.mode === "walk");
       expect(walk, `${origin} -> ${destination}`).toBeDefined();
       expect(walk?.costUsd).toBe(0);
@@ -311,6 +311,21 @@ describe("transport validation", () => {
     }
     expect(getConnections("phnom-penh-kh", "ho-chi-minh-city-vn").some((edge) => edge.mode === "walk")).toBe(true);
     expect(getConnections("tokyo", "sapporo-jp").some((edge) => edge.mode === "bus" || edge.mode === "walk")).toBe(false);
+  });
+
+  it("connects selected Asian pedestrian border crossings in both directions", () => {
+    for (const [origin, destination, checkpoint] of [["almaty-kz", "bishkek-kg", [42.875, 74.606]], ["delhi-in", "kathmandu-np", [27.47, 83.455]], ["bangkok-th", "kuala-lumpur-my", [6.66, 100.32]], ["hanoi-vn", "guangzhou-cn", [22.51, 103.96]]] as const) {
+      for (const [from, to] of [[origin, destination], [destination, origin]]) {
+        const walk = getConnections(from, to).find((edge) => edge.mode === "walk");
+        expect(walk?.costUsd).toBe(0);
+        expect(walk?.sourceUrl).toMatch(/^https:\/\//);
+        expect(walk?.evidence).toContain("Full pedestrian route");
+        expect(walk?.route.some((segment) => segment.some((point) => Math.abs(point[0] - checkpoint[0]) < 0.00001 && Math.abs(point[1] - checkpoint[1]) < 0.00001))).toBe(true);
+      }
+    }
+    expect(getConnections("hanoi-vn", "shanghai-cn").some((edge) => edge.mode === "walk")).toBe(true);
+    expect(getConnections("singapore-sg", "bangkok-th").some((edge) => edge.mode === "walk")).toBe(false);
+    expect(getConnections("bangkok-th", "phnom-penh-kh").some((edge) => edge.mode === "walk")).toBe(false);
   });
 
   it("connects South American cities with sourced coaches, walking estimates, and operating rail", () => {
