@@ -451,9 +451,5 @@ export default function GamePage() {
     </section>
 
     <footer className="page-footer"><span>GlobalTourist</span><span>Prices and travel times are estimates.</span><span className="footer-results">{stats.results.slice(0, 3).map((result) => <span key={result.date}>#{result.number} · {result.score}</span>)}</span></footer>
-    <aside className="connection-dock" aria-label={`Available connections from ${currentCity.name}`}>
-      <div className="connection-dock-heading"><strong>From {currentCity.name}</strong><span>{helpDestinations.length} available · <a href="#connection-help">Filters</a></span></div>
-      {helpDestinations.length ? <div className="connection-dock-list" aria-label="Available destinations">{helpDestinations.map(({ city, modes: availableModes }) => <button key={city.id} type="button" className={selectedCityId === city.id ? "is-selected" : ""} disabled={finished || !!travelingLeg || journeyStatus !== "in-progress"} onClick={() => chooseHelpCity(city.id)} aria-label={`${cityLabel(city)}: ${availableModes.map((transport) => MODE_INFO[transport].label).join(", ")}`}><span>{city.name}</span><span className="connection-dock-modes" aria-hidden="true">{availableModes.map((transport) => <i key={transport} style={{ backgroundColor: MODE_COLORS[transport] }} />)}</span></button>)}</div> : <p className="connection-dock-empty">No available stops match these filters.</p>}
-    </aside>
   </main>;
 }
