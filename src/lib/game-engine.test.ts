@@ -249,6 +249,26 @@ describe("transport validation", () => {
     expect(getConnections("bangkok-th", "phnom-penh-kh").some((edge) => edge.mode === "bus" || edge.mode === "walk")).toBe(false);
   });
 
+  it("connects additional Asian bus corridors and pedestrian networks in both directions", () => {
+    for (const [origin, destination] of [["phnom-penh-kh", "ho-chi-minh-city-vn"], ["almaty-kz", "bishkek-kg"], ["lahore-pk", "faisalabad-pk"], ["kuala-lumpur-my", "kota-bharu-my"]]) {
+      for (const [from, to] of [[origin, destination], [destination, origin]]) {
+        const bus = getConnections(from, to).find((edge) => edge.mode === "bus");
+        expect(bus?.sourceUrl, `${from} -> ${to}`).toMatch(/^https:\/\//);
+        expect(bus?.costUsd).toBeGreaterThan(0);
+        expect(validateMove(from, to, "bus", [from], 0).valid).toBe(true);
+      }
+    }
+    for (const [origin, destination] of [["lahore-pk", "faisalabad-pk"], ["dhaka-bd", "ra-jsha-hi-bd"], ["phnom-penh-kh", "takeo-kh"], ["tehran-ir", "isfahan-ir"], ["istanbul", "adana-tr"]]) {
+      const walk = getConnections(origin, destination).find((edge) => edge.mode === "walk");
+      expect(walk, `${origin} -> ${destination}`).toBeDefined();
+      expect(walk?.costUsd).toBe(0);
+      expect(walk?.evidence).toContain("not independently verified");
+      expect(validateMove(destination, origin, "walk", [destination], 0).valid).toBe(true);
+    }
+    expect(getConnections("phnom-penh-kh", "ho-chi-minh-city-vn").some((edge) => edge.mode === "walk")).toBe(false);
+    expect(getConnections("tokyo", "sapporo-jp").some((edge) => edge.mode === "bus" || edge.mode === "walk")).toBe(false);
+  });
+
   it("provides direct transport between Rome and Naples", () => {
     const connection = getConnections("rome", "naples-it").find((connection) => connection.mode === "train" || connection.mode === "fly");
     expect(connection).toBeDefined();

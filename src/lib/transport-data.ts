@@ -213,6 +213,10 @@ const knownCoachServices: [string, string, number, number, string][] = [
   ["los-angeles", "san-francisco", 83, 465, "https://www.flixbus.com/bus-routes/bus-los-angeles-ca-san-francisco-ca"],
   ["tokyo", "osaka", 35, 540, "https://willer-travel.com/en/bus_search/tokyo/all/osaka/all/"],
   ["singapore-sg", "kuala-lumpur-my", 25, 420, "https://www.busonlineticket.com/booking/singapore-to-kuala-lumpur-bus-tickets.aspx"],
+  ["phnom-penh-kh", "ho-chi-minh-city-vn", 28, 420, "https://12go.asia/en/travel/phnom-penh/ho-chi-minh-giant-ibis"],
+  ["almaty-kz", "bishkek-kg", 15, 330, "https://12go.asia/en/travel/almaty/bishkek"],
+  ["lahore-pk", "faisalabad-pk", 6, 180, "https://pkbuses.com/4-best-bus-companies-between-lahore-and-faisalabad"],
+  ["kuala-lumpur-my", "kota-bharu-my", 15, 570, "https://12go.asia/en/travel/kuala-lumpur/kota-bharu"],
 ];
 const landDrive = (from: string, to: string, km: number, _vehicleCost: number, minutes: number, _roadEvidence: string) => {
   void _roadEvidence;
@@ -723,6 +727,10 @@ const asianRoadCorridors: [string, string, number, number, number, string, strin
   ["hanoi-vn", "da-nang-vn", 770, 95, 780, "Vietnam north–south road corridor"],
   ["da-nang-vn", "ho-chi-minh-city-vn", 950, 120, 960, "Vietnam north–south road corridor"],
   ["hanoi-vn", "ho-chi-minh-city-vn", 1594, 195, 1500, "Vietnam National Highway 1 corridor", "https://www.vietnamairlines.com/en-fr/travel-from-hanoi-to-ho-chi-minh"],
+  ["phnom-penh-kh", "ho-chi-minh-city-vn", 240, 28, 420, "Cambodia–Vietnam cross-border coach corridor"],
+  ["almaty-kz", "bishkek-kg", 240, 15, 330, "Kazakhstan–Kyrgyzstan cross-border coach corridor"],
+  ["lahore-pk", "faisalabad-pk", 180, 6, 180, "Lahore–Faisalabad coach corridor"],
+  ["kuala-lumpur-my", "kota-bharu-my", 450, 15, 570, "Kuala Lumpur–Kota Bharu coach corridor"],
   ["singapore-sg", "kuala-lumpur-my", 357, 45, 300, "Causeway and Malaysian expressway; border access and delays vary", "https://sgmylimotaxi.com/malaysia-road-trip-from-singapore/"],
   ["bangkok-th", "kuala-lumpur-my", 1453, 150, 1200, "Thailand–Malaysia road corridor; border access and delays vary", "https://www.rome2rio.com/s/Bangkok/Kuala-Lumpur"],
   ["delhi-in", "mumbai-in", 1420, 145, 1260, "Delhi–Mumbai highway corridor"],
@@ -755,6 +763,15 @@ const asianWalkingEstimates: [string, string, number][] = [
   ["karachi-pk", "lahore-pk", 1250], ["lahore-pk", "rawalpindi-pk", 290], ["dhaka-bd", "chittagong-bd", 260],
   ["kuala-lumpur-my", "klang-my", 40], ["kuala-lumpur-my", "kampung-baru-subang-my", 30],
   ["quezon-city-ph", "caloocan-city-ph", 18],
+  ["lahore-pk", "faisalabad-pk", 190], ["karachi-pk", "faisalabad-pk", 1150],
+  ["dhaka-bd", "khulna-bd", 225], ["dhaka-bd", "ra-jsha-hi-bd", 260],
+  ["bengaluru-in", "kolkata-in", 1900],
+  ["kuala-lumpur-my", "kota-bharu-my", 470], ["klang-my", "kampung-baru-subang-my", 30],
+  ["phnom-penh-kh", "takeo-kh", 80],
+  ["davao-ph", "budta-ph", 280],
+  ["tehran-ir", "karaj-ir", 50], ["tehran-ir", "isfahan-ir", 460], ["tehran-ir", "mashhad-ir", 900],
+  ["amman-jo", "zarqa-jo", 35],
+  ["istanbul", "ankara-tr", 460], ["istanbul", "bursa-tr", 240], ["ankara-tr", "adana-tr", 500], ["ankara-tr", "i-zmir-tr", 590],
 ];
 for (const [origin, destination, distance] of asianWalkingEstimates) {
   landWalk(origin, destination, distance, Math.round(distance / 4 * 60), "Estimated walking journey; pedestrian route and access not independently verified, time excludes rests and accommodation");
