@@ -268,7 +268,7 @@ export default function GamePage() {
   }
 
   function confirmLeg() {
-    if (!currentQuote || !selectedMode || travelingLeg || finished || journeyStatus !== "in-progress") return;
+    if (!currentQuote || !selectedMode || travelingLeg || finished || journeyStatus === "leg-limit") return;
     const validation = validateMove(currentCityId, selectedCityId, selectedMode, visited, legs.length, moveRule);
     if (!validation.valid) return;
     setTravelingLeg(validation.connection);
@@ -407,7 +407,7 @@ export default function GamePage() {
             </div>
             <p className="current-location"><LocateFixed size={13} />You are in <strong>{currentCity.name}</strong>{selectedVisited && selectedCityId !== currentCityId && <span className="warning-text"> · Already visited</span>}</p>
             {mode === "daily" && <p className="current-location">Daily rule: reach {destination.name} in at least {DAILY_MIN_LEGS} legs.</p>}
-            {journeyStatus !== "in-progress" && <p className="warning-text" role="status">{journeyStatus === "leg-limit" ? `You have used all ${MAX_LEGS} legs.` : "No route to the destination remains with your current stops."} Undo a leg in your journey log to choose another route.</p>}
+            {journeyStatus === "leg-limit" && <p className="warning-text" role="status">You have used all {MAX_LEGS} legs. Undo a leg in your journey log to choose another route.</p>}
 
             <div className="section-rule"><span>HOW WILL YOU TRAVEL?</span><span className="rule-line" /></div>
             <div className="transport-options">
@@ -427,7 +427,7 @@ export default function GamePage() {
               <div className="quote-city-line"><span>{currentCity.name}</span><ArrowRight size={14} /><span>{selectedCity?.name}</span></div>
               {currentQuote.segments && <p className="current-location">Via {currentQuote.segments.slice(0, -1).map((leg) => getCity(leg.destination)?.name).join(" → ")} · {currentQuote.segments.length} legs</p>}
               <div className="quote-values"><span><strong>{formatMoney(currentQuote.costUsd)}</strong><small>COST</small></span><span><strong>{formatDuration(currentQuote.durationMinutes)}</strong><small>DURATION</small></span><span><strong>{currentQuote.distanceKm.toLocaleString()} km</strong><small>DISTANCE</small></span></div>
-              <button className="confirm-button" onClick={confirmLeg} disabled={!selectedMode || !currentQuote || !!travelingLeg || journeyStatus !== "in-progress"}>
+              <button className="confirm-button" onClick={confirmLeg} disabled={!selectedMode || !currentQuote || !!travelingLeg || journeyStatus === "leg-limit"}>
                 {travelingLeg ? <><span className="button-spinner" />On the way</> : <>Confirm journey leg<ArrowRight size={17} /></>}
               </button>
               <p className="estimate-note">{currentQuote.evidence}. Fixed game estimates; fares vary and exclude meals and accommodation. {currentQuote.sourceUrl ? <>Service reference: <a href={currentQuote.sourceUrl} target="_blank" rel="noreferrer">view source</a> (checked {currentQuote.checkedOn}); price is an estimate.</> : "This connection has not yet been source-verified."}</p>
@@ -473,7 +473,7 @@ export default function GamePage() {
             return <button key={transport} type="button" className={`help-filter ${active ? "is-active" : ""}`} aria-pressed={active} onClick={() => toggleHelpMode(transport)}><i style={{ backgroundColor: MODE_COLORS[transport] }} /><Icon size={13} style={{ color: MODE_COLORS[transport] }} />{option.label}</button>;
           })}</div>
           {helpDestinations.length ? <ul className="help-destinations">{helpDestinations.map(({ city, modes: availableModes, visited: alreadyVisited }) => <li key={city.id}>
-            <button className={`help-destination ${selectedCityId === city.id ? "is-selected" : ""}`} type="button" disabled={alreadyVisited || finished || !!travelingLeg || journeyStatus !== "in-progress"} onClick={() => chooseHelpCity(city.id)}>
+            <button className={`help-destination ${selectedCityId === city.id ? "is-selected" : ""}`} type="button" disabled={alreadyVisited || finished || !!travelingLeg || journeyStatus === "leg-limit"} onClick={() => chooseHelpCity(city.id)}>
               <span className="help-city"><strong>{city.name}</strong><small>{cityCountry(city)}{alreadyVisited ? " · Visited" : ""}</small></span>
               <span className="help-city-modes">{availableModes.map((transport) => <span key={transport} className="help-mode-badge"><i style={{ backgroundColor: MODE_COLORS[transport] }} />{MODE_INFO[transport].label}</span>)}</span>
               <ArrowRight size={15} className="help-city-arrow" />
